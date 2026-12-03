@@ -13,6 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/art.css">
+  <link rel="stylesheet" href="/medusa-story.css">
   <script>
     // Apply the saved theme before first paint (dark is the default).
     try { var t = JSON.parse(localStorage.getItem('troy.theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
@@ -32,6 +33,7 @@
       <nav class="nav" aria-label="Main">
         <a href="/explore" data-link data-nav="/explore">Explore</a>
         <a href="/artists" data-link data-nav="/artists">Artists</a>
+        <a href="/legends" data-link data-nav="/legends">Legends</a>
         <a href="/timeline" data-link data-nav="/timeline">Timeline</a>
         <a href="/today" data-link data-nav="/today">Today</a>
         <a href="/about" data-link data-nav="/about">About</a>
@@ -65,6 +67,7 @@
 
   <div id="modal-root"></div>
   <script src="/art.js" defer></script>
+  <script src="/medusa-story.js" defer></script>
   <script src="/app.js" defer></script>
   <script data-goatcounter="https://troy.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

@@ -645,6 +645,271 @@
     return stop;
   }
 
+  /* ---------- Legends (local trial section; text lives in data/legends.json) ---------- */
+  const vf = (t) => esc(t).replace(/\[VERIFY[^\]]*\]/g, (m) => `<mark class="verify">${m}</mark>`);   // makes [VERIFY] notes easy to spot
+  const paras = (t) => String(t || '').split(/\n\s*\n/).filter(Boolean).map((x) => `<p>${vf(x)}</p>`).join('');
+  const notWritten = '<p class="muted">Not written yet. <mark class="verify">[VERIFY]</mark></p>';
+  function legendsView() {
+    return `<div class="container"><div class="page-head" style="padding-bottom:24px"><h1>Legends</h1><p>Where old stories about monsters and myths came from, what the sources say, and what we know today.</p></div>
+      <div class="toolbar legend-toolbar" id="legend-toolbar"><div class="q-wrap"><input class="field" id="lq" type="search" autocomplete="off" placeholder="Search legends, monsters, myths…" aria-label="Search legends"></div></div>
+      <p class="muted legend-count" id="legend-count" aria-live="polite"></p>
+      <div class="legend-grid" id="legend-list"><p class="muted">Loading…</p></div></div>`;
+  }
+  async function fillLegends() {
+    const box = $('#legend-list'); if (!box) return;
+    try {
+      const list = await searchLegends();
+      const plate = (e) => {
+        const paintings = (e.relatedPaintingIds || []).map((id) => state.byId?.get(id)).filter(Boolean);
+        const ps = [...paintings, ...(e.artworks || []).map((work) => ({ ...work, thumb: work.image }))];
+        const main = ps[0];
+        const art = main
+          ? `<div class="lp-main"><img src="${esc(main.thumb)}" alt="${esc(main.title)}${main.artist ? ' by ' + esc(main.artist) : ''}" loading="lazy" decoding="async"></div>${ps.length > 1 ? `<div class="lp-more">${ps.slice(1, 4).map((p) => `<img src="${esc(p.thumb)}" alt="${esc(p.title)}" loading="lazy" decoding="async">`).join('')}</div>` : ''}`
+          : '<div class="lp-main lp-empty"><span>Artwork not chosen yet</span></div>';
+        return `<a class="legend-plate" href="/legends/${esc(e.slug)}" data-link>
+          <div class="lp-art">${art}</div>
+          <div class="lp-text"><span class="legend-label">${esc(e.label || 'Legend')}</span><h3>${esc(e.title)}</h3>
+            <p class="lp-sum">${vf(e.summary)}</p>${e.legend ? `<p class="lp-body">${vf(e.legend)}</p>` : ''}<span class="lp-go">Read the full story →</span></div></a>`;
+      };
+      const searchable = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+      const hasArt = (entry) => Boolean(entry.artworks?.length || entry.relatedPaintingIds.some((id) => state.byId?.has(id)));
+      const count = $('#legend-count');
+      const show = (w) => {
+        const t = searchable(w.trim());
+        const hits = t ? list.filter((e) => searchable(`${e.title} ${e.tradition} ${e.label} ${e.summary} ${e.legend}`).includes(t)) : list;
+        const groups = new Map();
+        for (const entry of hits) {
+          const group = entry.tradition || 'Legends';
+          if (!groups.has(group)) groups.set(group, []);
+          groups.get(group).push(entry);
+        }
+        box.innerHTML = hits.length ? [...groups].map(([name, entries]) => {
+          entries.sort((a, b) => Number(hasArt(b)) - Number(hasArt(a)));
+          return `<section class="legend-group"><h2>${esc(name)}</h2>${entries.map(plate).join('')}</section>`;
+        }).join('') : '<p class="muted">No legends match your search.</p>';
+        if (count) count.textContent = t ? `${hits.length} of ${list.length} legends` : `${list.length} legends`;
+        watchImages(box);
+      };
+      const input = box.closest('.container').querySelector('#lq') || $('#lq');
+      if (!box.isConnected || !input) return;
+      show(input.value);
+      input.addEventListener('input', () => show(input.value));
+    } catch { box.innerHTML = '<p class="muted">Could not load the entries.</p>'; }
+  }
+  const legendEditions = {
+    cyclops: {
+      figure: 'The single eye',
+      observation: 'An oversized brow frames the eye. In stone, that single opening holds your attention just as the giant’s gaze does in Redon’s painting.',
+      setting: 'The cave at dawn',
+      context: 'In Homer’s story, Odysseus and his crew wait until the sheep are let out. They cling beneath the animals as the blinded Polyphemus feels along their backs.',
+      hero: '/legend-cyclops-painted-cutout.webp',
+      sketch: '/legend-cyclops-graphite-figure.webp',
+      connector: '/medusa-olive-study.webp',
+      deck: 'A giant keeps watch over a cave. Odysseus has to get past him.',
+      sculpture: '/legend-cyclops-stone.webp',
+      heroAlt: 'Painted portrait of Polyphemus with a single central eye and a windswept beard',
+      sculptureAlt: 'Imagined marble bust of Polyphemus with a single eye and a carved beard',
+      settingAlt: 'Imagined rocky island shore with sheep leaving a cavern at dawn'
+    },
+    minotaur: {
+      figure: 'The bull of Crete',
+      observation: 'Look at the curve from the horns to the shoulders. In stone, the bull’s heavy head and the human torso feel as though they were always one form.',
+      setting: 'The Labyrinth',
+      context: 'Ariadne’s thread turns a place designed to trap people into a route that can be retraced. Follow the line back from the centre.',
+      hero: '/legend-minotaur-painted.webp',
+      sketch: '/legend-minotaur-graphite.webp',
+      sculpture: '/legend-minotaur-stone.webp',
+      heroAlt: 'Painted close-up of a dark bull-headed Minotaur turning toward the viewer',
+      sculptureAlt: 'Contemporary limestone-style bust of the Minotaur',
+      settingAlt: 'Imagined stone labyrinth with Ariadne’s red thread winding through it'
+    },
+    kraken: {
+      figure: 'Below the surface',
+      observation: 'Follow the carved arms from the mantle to the tips. The deep gaps between the coils give the stone the movement of something rising through water.',
+      setting: 'When the water turns',
+      context: 'The empty water is the most unsettling part of Pontoppidan’s account. The danger announces itself through the movement of the sea.',
+      hero: '/legend-kraken-painted.webp',
+      sketch: '/legend-kraken-graphite.webp',
+      sculpture: '/legend-kraken-stone.webp',
+      heroAlt: 'Painted Kraken with curling blue-green arms and a copper eye',
+      sculptureAlt: 'Contemporary limestone-style sculpture of a Kraken with coiled arms',
+      settingAlt: 'A small sailing ship beside a disturbance in the northern sea'
+    },
+    'dragons-saint-george': {
+      figure: 'Knight and dragon',
+      observation: 'Look at the space beneath the horse. The dragon curls into that opening, while the diagonal lance draws your eye down from the rider to the creature.',
+      setting: 'Outside Silene',
+      context: 'The princess’s belt is easy to miss. In the Golden Legend, she uses it to lead the dragon into town after George subdues it.',
+      hero: '/legend-george-painted.webp',
+      sketch: '/legend-george-graphite.webp',
+      sculpture: '/legend-george-stone.webp',
+      heroAlt: 'Painting of Saint George in chainmail beside a coiling dragon',
+      sculptureAlt: 'Contemporary limestone-style sculpture of Saint George on horseback above a dragon',
+      settingAlt: 'An imagined city gate at Silene with a belt and the shadow of a dragon'
+    },
+    leviathan: {
+      figure: 'The twisting serpent',
+      observation: 'Follow the scales down the neck. The serpent’s body loops back into the carved waves, making it hard to tell where the creature ends and the sea begins.',
+      setting: 'The unmeasured sea',
+      context: 'Job measures human power against a creature that cannot be caught. Psalm 104 places the same creature in a sea full of life.',
+      hero: '/legend-leviathan-user-cover.png',
+      sketch: '/legend-leviathan-graphite.webp',
+      sculpture: '/legend-leviathan-stone.webp',
+      heroAlt: 'Coiled blue-green sea dragon with bronze fins and a closed jaw',
+      sculptureAlt: 'Contemporary limestone-style sculpture of Leviathan curling over carved waves',
+      settingAlt: 'An imagined sea with a vast serpentine form beneath its currents'
+    }
+  };
+
+  function legendEdition(e, edition) {
+    const hero = edition.hero || `/legend-${e.slug}.webp`;
+    return `
+      <section class="medusa-poster${edition.connector ? "" : " legend-edition-poster"}" aria-labelledby="legend-edition-title">
+        ${edition.connector ? `<img class="medusa-connector" src="${esc(edition.connector)}" alt="" decoding="async">` : ""}
+        <div class="medusa-poster-copy">
+          <a class="medusa-poster-back" href="/legends" data-link>← TROY Legends</a>
+          <img class="medusa-underdrawing" src="${edition.sketch || hero}" alt="" decoding="async">
+          <div class="medusa-poster-title">
+            <p class="medusa-poster-label">${esc(e.tradition)}</p>
+            <h1 id="legend-edition-title">${esc(e.title)}</h1>
+            <p class="medusa-poster-deck">${esc(edition.deck || e.summary)}</p>
+            <a class="medusa-poster-enter" href="#medusa-images">Enter the story <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <figure class="medusa-poster-figure"><img src="${hero}" alt="${esc(edition.heroAlt)}" fetchpriority="high"></figure>
+      </section>
+      <button class="medusa-menu" type="button" aria-expanded="false" aria-controls="medusa-site-header">Menu</button>
+      <section class="medusa-spread medusa-sculpture legend-edition-study" id="medusa-images" aria-labelledby="legend-edition-study">
+        <figure class="medusa-scene-art"><img src="${edition.sculpture || hero}" alt="${esc(edition.sculptureAlt || edition.heroAlt)}" loading="lazy" decoding="async"></figure>
+        <div class="medusa-scene-copy">
+          <p class="medusa-credit">${edition.sculpture ? 'Contemporary sculptural interpretation' : 'Contemporary illustration'}</p>
+          <h2 id="legend-edition-study">${esc(edition.figure)}</h2>
+          <p>${esc(edition.observation)}</p>
+          <a href="#medusa-description">Read the story ↓</a>
+        </div>
+      </section>
+      <section class="medusa-spread medusa-discovery" aria-labelledby="legend-edition-setting">
+        <div class="medusa-scene-copy">
+          <h2 id="legend-edition-setting">${esc(edition.setting)}</h2>
+          <p>${esc(edition.context)}</p>
+        </div>
+        <figure class="medusa-scene-art">
+          <img src="/legend-${e.slug}-scene.jpg" alt="${esc(edition.settingAlt)}" loading="lazy" decoding="async">
+          <figcaption>Artistic interpretation</figcaption>
+        </figure>
+      </section>`;
+  }
+
+  function legendView() { return '<div class="container" id="legend-page"><p class="muted" style="padding-block:60px">Loading…</p></div>'; }
+  async function fillLegend(slug) {
+    const box = $('#legend-page'); if (!box) return;
+    let e;
+    try { const r = await fetch(`/api/legends/${encodeURIComponent(slug)}`); if (!r.ok) throw new Error(); e = await r.json(); }
+    catch { box.innerHTML = '<div class="empty">Entry not found. <a href="/legends" data-link>See all legends</a></div>'; return; }
+    if (!box.isConnected) return;
+    document.title = state.title = `${e.title} · TROY`;
+    const rel = e.relatedPaintingIds.map((id) => state.paintings.find((p) => p.id === id)).filter(Boolean);
+    setCtx(rel);
+    const museumArt = (e.artworks || []).map((work) => `<figure class="legend-museum-work">
+      <a href="${esc(work.url)}" target="_blank" rel="noopener noreferrer">
+        <img src="${esc(work.image)}" alt="${esc(work.title)}" loading="lazy" decoding="async">
+      </a>
+      <figcaption>
+        <a href="${esc(work.url)}" target="_blank" rel="noopener noreferrer">${esc(work.title)} ↗</a>
+        <p class="muted">${esc([work.artist, work.date, work.medium].filter(Boolean).join(" · "))}</p>
+        <p class="muted">${esc(work.museum)} · ${work.licenseUrl ? `<a href="${esc(work.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(work.rights)}</a>` : esc(work.rights)}</p>
+        ${work.note ? `<p>${esc(work.note)}</p>` : ""}
+      </figcaption>
+    </figure>`).join("");
+    const src = e.sources.length
+      ? `<ul class="legend-sources">${e.sources.map((x) => `<li>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title || x.url)} ↗</a>` : esc(x.title)}</li>`).join('')}</ul>`
+      : '<p class="muted">No sources added yet. <mark class="verify">[VERIFY]</mark></p>';
+    const isMedusa = slug === "medusa";
+    const edition = legendEditions[slug];
+    const illustrated = isMedusa || Boolean(edition);
+    box.classList.toggle("medusa-story", illustrated);
+    if (edition) box.dataset.legendEdition = slug;
+    box.innerHTML = `${isMedusa ? `
+      <section class="medusa-poster" aria-labelledby="medusa-title">
+        <img class="medusa-connector" src="/medusa-olive-study.webp" alt="" decoding="async">
+        <div class="medusa-poster-copy">
+          <a class="medusa-poster-back" href="/legends" data-link>← TROY Legends</a>
+          <img class="medusa-underdrawing" src="/medusa-graphite-drapery.webp" alt="" decoding="async">
+          <div class="medusa-poster-title">
+            <p class="medusa-poster-label">Greek mythology</p>
+            <h1 id="medusa-title">Medusa</h1>
+            <p class="medusa-poster-deck">A gaze that turns<br>the living to stone.</p>
+            <a class="medusa-poster-enter" href="#medusa-images">Enter the story <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <figure class="medusa-poster-figure">
+          <img src="/medusa-painted-portrait.webp" alt="Close-up of Medusa’s painted face and blue and green serpents" fetchpriority="high">
+        </figure>
+      </section>
+      <button class="medusa-menu" type="button" aria-expanded="false" aria-controls="medusa-site-header">Menu</button>
+      <section class="medusa-spread medusa-sculpture" id="medusa-images" aria-labelledby="medusa-sculpture-title">
+        <figure class="medusa-scene-art">
+          <img src="/medusa-marble-bust.png" alt="An imagined marble bust of Medusa, with carved serpents in her hair" loading="lazy" decoding="async">
+        </figure>
+        <div class="medusa-scene-copy">
+          <p class="medusa-credit">Contemporary illustration</p>
+          <h2 id="medusa-sculpture-title">The imagined face</h2>
+          <p>Look at the eyes. The blank stone gives the gaze its force, even though there are no pupils to meet yours.</p>
+          <a href="#medusa-description">Read the story ↓</a>
+        </div>
+      </section>
+      <section class="medusa-spread medusa-discovery" aria-labelledby="medusa-discovery-title">
+        <div class="medusa-scene-copy">
+          <p class="medusa-credit">Corfu · 1911</p>
+          <h2 id="medusa-discovery-title">Unearthed</h2>
+          <p>In 1911, excavators near the monastery of Aghioi Theodoroi uncovered the Temple of Artemis’s stone pediment, with the Gorgon at its centre. It is now displayed at the Archaeological Museum of Corfu.</p>
+          <a href="https://www.hh.gr/en/destinations/corfu-museum/" target="_blank" rel="noopener noreferrer">See the museum’s account ↗</a>
+        </div>
+        <figure class="medusa-scene-art">
+          <img src="/medusa-marble-corfu.jpg" alt="Artistic interpretation of the discovery of the Gorgon pediment" loading="lazy" decoding="async">
+          <figcaption>Artistic interpretation</figcaption>
+        </figure>
+      </section>` : edition ? legendEdition(e, edition) : `<div class="page-head" style="padding-bottom:24px"><p class="eyebrow"><a href="/legends" data-link>← All legends</a></p>
+        <p class="legend-label">${esc(e.label || "Legend")}</p><h1>${esc(e.title)}</h1></div>`}
+      ${illustrated ? '<div class="medusa-editorial">' : ""}
+      <div class="prose legend-prose${illustrated ? " medusa-description" : ""}"${illustrated ? ' id="medusa-description"' : ""}>
+
+        ${slug === "medusa" ? `<h2>Why the shield matters</h2>${paras(e.inArt)}` : ""}
+        <h2>The legend</h2>${paras(e.legend) || notWritten}
+        <h2>Where it first appears</h2>${paras(e.origins) || notWritten}
+        <h2>What later turned up, and what we know today</h2>${paras(e.today) || notWritten}
+        ${slug === "medusa" ? "" : `<h2>In art and writing</h2>${paras(e.inArt) || notWritten}`}
+      </div>
+      ${illustrated ? `
+        <aside class="medusa-artworks" aria-labelledby="medusa-artworks-title">
+          <h2 id="medusa-artworks-title">Related artwork</h2>
+          ${rel.map(p => `<figure class="medusa-artwork">
+            <a href="/painting/${p.id}" data-open="${p.id}"><img src="${esc(p.thumb)}" alt="${esc(p.title + ' by ' + p.artist)}" loading="lazy" decoding="async"></a>
+            <figcaption><a href="/painting/${p.id}" data-open="${p.id}">${esc(p.title)} ↗</a><p>${esc(p.artist)}</p></figcaption>
+          </figure>`).join('')}
+          ${museumArt ? `<div class="legend-museum-grid">${museumArt}</div>` : ""}
+          ${rel.length || museumArt ? "" : '<p class="muted">No related artwork chosen yet. <mark class="verify">[VERIFY]</mark></p>'}
+        </aside>
+      </div>` : `
+        <h2 class="legend-h">Related artwork</h2>
+        ${rel.length ? `<div class="masonry" id="grid">${rel.map(card).join("")}</div>` : ""}
+        ${museumArt ? `<div class="legend-museum-grid">${museumArt}</div>` : ""}
+        ${rel.length || museumArt ? "" : '<p class="muted">No related artwork chosen yet. <mark class="verify">[VERIFY]</mark></p>'}
+      `}
+      <div class="prose legend-prose"><h2>Sources</h2>${src}${e.imageCredit ? `<p class="muted">Image credit: ${vf(e.imageCredit)}</p>` : ''}</div>`;
+    if (illustrated) state.cleanup = window.mountMedusaStory?.(box);
+    watchImages(view); syncSaves();
+  }
+
+  let legendRequest;
+  function searchLegends() {
+    legendRequest ??= fetch('/api/legends').then((response) => {
+      if (!response.ok) throw new Error('Could not load legends');
+      return response.json();
+    }).catch((error) => { legendRequest = null; throw error; });
+    return legendRequest;
+  }
+
   /* ---------- router ---------- */
   const PAGES = {
     '/': { title: 'TROY', render: homeView, after() { const s = $('#slider'); if (s) state.cleanup = startSlider(s); watchImages(view); } },
@@ -658,6 +923,7 @@
     '/privacy': { title: 'Privacy & safety · TROY', render: privacyView, after() {} },
     '/terms': { title: 'Terms · TROY', render: termsView, after() {} },
     '/contact': { title: 'Contact · TROY', render: contactView, after() {} },
+    '/legends': { title: 'Legends · TROY', render: legendsView, after: fillLegends },
     '/feedback': { title: 'Feedback · TROY', render: feedbackView, after: wireFeedback },
   };
 
@@ -665,14 +931,15 @@
     if (path === '/feedback' && state.bgPath && state.bgPath !== '/feedback') { try { sessionStorage.setItem('troy.fbfrom', state.bgPath); } catch { /* ignore */ } }
     state.cleanup?.(); state.cleanup = null; state.refresh = null;
     const am = /^\/artist\/([a-z0-9-]+)$/.exec(path);
-    const page = am ? { title: 'Artist · TROY', render: () => artistView(am[1]), after: () => watchImages(view) } : PAGES[path] || { title: 'Not found · TROY', render: () => '<div class="container empty">Page not found. <a href="/" data-link>Go home</a></div>', after() {} };
+    const lm = /^\/legends\/([a-z0-9-]+)$/.exec(path);
+    const page = lm ? { title: 'Legends · TROY', render: legendView, after: () => fillLegend(lm[1]) } : am ? { title: 'Artist · TROY', render: () => artistView(am[1]), after: () => watchImages(view) } : PAGES[path] || { title: 'Not found · TROY', render: () => '<div class="container empty">Page not found. <a href="/" data-link>Go home</a></div>', after() {} };
     state.bgPath = path; state.title = page.title;
     document.title = page.title;
     view.innerHTML = page.render();
     page.after();
     initReveal();
     document.querySelectorAll('[data-nav]').forEach((a) => {
-      if (a.dataset.nav === path) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (a.dataset.nav === path || (lm && a.dataset.nav === '/legends')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     syncSaves();
   }

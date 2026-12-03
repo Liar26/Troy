@@ -1,0 +1,307 @@
+/* Legends (trial) */
+.legend-grid { display: grid; grid-template-columns: 1fr; gap: 20px; padding-bottom: 48px; }
+.legend-card { display: grid; gap: 8px; align-content: start; padding: 22px; border: 1px solid var(--line); border-radius: 12px; transition: border-color .3s var(--ease), color .3s var(--ease); }
+.legend-card:hover { border-color: var(--accent); }
+.legend-card h2 { font-size: 1.25rem; font-weight: 300; letter-spacing: -.02em; }
+.legend-card p { color: var(--muted); font-size: .92rem; }
+.legend-label { color: var(--muted); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
+.legend-prose h2, .legend-h { font-size: 1.2rem; font-weight: 400; letter-spacing: -.01em; }
+.legend-h { margin: 40px 0 16px; }
+.legend-sources { padding-left: 1.1em; display: grid; gap: 6px; }
+.legend-toolbar { margin-bottom: 12px; }
+.legend-count { font-size: .85rem; margin: 0 0 16px; }
+/* Legend plates: wide rectangular tiles, painting left, text right */
+.legend-plate { display: grid; grid-template-columns: minmax(240px, 38%) 1fr; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); transition: border-color .3s var(--ease); }
+.legend-plate:hover { border-color: var(--accent); }
+.lp-art { background: var(--frame); display: grid; grid-template-rows: 1fr auto; gap: 8px; padding: 14px; min-height: 240px; }
+.lp-main { display: grid; place-items: center; min-height: 200px; }
+.lp-main img { max-width: 100%; max-height: 300px; width: auto; height: auto; object-fit: contain; }   /* whole painting, never cropped */
+.lp-empty span { color: var(--muted); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; border: 1px dashed var(--line); border-radius: 8px; padding: 18px 14px; }
+.lp-more { display: flex; gap: 8px; justify-content: center; }
+.lp-more img { height: 52px; width: auto; max-width: 30%; object-fit: contain; opacity: .85; }
+.lp-text { display: grid; gap: 10px; align-content: center; padding: 28px 32px; }
+.lp-text h3 { font-size: 1.6rem; font-weight: 300; letter-spacing: -.02em; }
+.lp-sum { color: var(--text); }
+.lp-body { color: var(--muted); font-size: .95rem; line-height: 1.6; }
+.lp-go { color: var(--accent); font-size: .85rem; margin-top: 4px; }
+@media (max-width: 700px) { .legend-plate { grid-template-columns: 1fr; } .lp-text { padding: 20px; } }
+mark.verify { background: transparent; color: var(--accent); border: 1px dashed var(--line); border-radius: 4px; padding: 0 4px; font-size: .85em; }
+
+.legend-group { display: grid; gap: 20px; padding-block: 8px 20px; }
+.legend-group > h2 { font-size: 1.2rem; font-weight: 400; margin: 0; }
+
+.legend-museum-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px; margin-bottom: 28px; }
+.legend-museum-work { margin: 0; }
+.legend-museum-work > a { display: grid; place-items: center; padding: 16px; background: var(--frame); border: 1px solid var(--line); border-radius: 8px; }
+.legend-museum-work img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(60vh, 540px); object-fit: contain; }
+.legend-museum-work figcaption { margin-top: 10px; }
+.legend-museum-work figcaption p { margin: 4px 0 0; }
+
+body:has(.medusa-story) .art, body:has(.medusa-story) .art-glow { display:none; }
+body:has(.medusa-story) .site-header {
+  position:fixed; inset:0 0 auto; width:100%;
+  transform:translateY(calc(-100% + 10px)); opacity:0;
+  transition:transform .22s ease,opacity .18s ease;
+}
+body:has(.medusa-story[data-menu-open]) .site-header {
+  transform:none; opacity:1; visibility:visible;
+}
+@media(hover:hover) and (pointer:fine) {
+  body:has(.medusa-story) .site-header:is(:hover,:focus-within) { transform:none; opacity:1; }
+}
+.medusa-menu { display:none; }
+@media(any-hover:none),(pointer:coarse) {
+  body:has(.medusa-story) .site-header { visibility:hidden; }
+  body:has(.medusa-story[data-menu-open]) .site-header { visibility:visible; }
+  .medusa-menu {
+    display:block; position:fixed; z-index:21; top:14px; right:16px;
+    border:1px solid #344b43; background:#f4f3ef; color:#203b33; padding:.4em .7em; cursor:pointer;
+  }
+  .medusa-story[data-menu-open] .medusa-menu { top:calc(var(--medusa-header-height,105px) + 8px); }
+}
+@media(prefers-reduced-motion:reduce) { body:has(.medusa-story) .site-header { transition:none; } }
+#view:has(.medusa-poster) { container-type:inline-size; }
+.medusa-poster {
+  --poster-paper:#f4f3ef;
+  position:relative; isolation:isolate; overflow:hidden;
+  display:grid; grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);
+  width:100cqw; min-height:100svh;
+  margin-inline:calc(50% - 50cqw);
+  color:#172b34; background:var(--poster-paper);
+}
+.medusa-poster-copy {
+  display:flex; flex-direction:column; position:relative; z-index:1;
+  justify-content:center; padding:clamp(24px,5vw,110px);
+}
+.medusa-poster-back,.medusa-poster-label,.medusa-poster-enter {
+  font:600 clamp(.72rem,1.2vw,.87rem)/1.3 'Courier New',monospace;
+}
+.medusa-poster-back { position:absolute; top:clamp(20px,5vh,55px); color:#263c43; text-underline-offset:5px; }
+.medusa-poster-title { padding-block:40px 18px; }
+.medusa-connector {
+  position:absolute; pointer-events:none; inset:10% auto auto 41%;
+  width:18%; height:80%; object-fit:contain; opacity:.42;
+  transform:rotate(-13deg); mix-blend-mode:multiply;
+}
+.medusa-underdrawing {
+  position:absolute; z-index:-2; display:block; pointer-events:none; inset:0;
+  width:100%; height:100%; object-fit:cover; object-position:center top;
+  opacity:.54; mix-blend-mode:multiply;
+  mask-image:linear-gradient(90deg,#000 78%,transparent);
+}
+.medusa-poster-copy::before {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse at 27% 52%,#f4f3efbd,#f4f3ef40 51%,transparent 78%);
+}
+.medusa-poster-label { margin:0 0 12px; text-transform:uppercase; letter-spacing:.14em; }
+.medusa-poster h1 {
+  font:400 clamp(5rem,11.8vw,16rem)/.91 Impact,'Arial Narrow',sans-serif;
+  margin:0 0 .08em -.035em; text-transform:uppercase; letter-spacing:-.035em; white-space:nowrap;
+}
+.medusa-poster-deck { font:400 clamp(1.4rem,2.5vw,2.7rem)/1.03 Georgia,serif; letter-spacing:-.04em; margin:.65em 0 .85em; }
+.medusa-poster-enter {
+  display:inline-flex; gap:25px; align-items:center; padding:8px 9px 8px 18px;
+  border-radius:999px; background:#20433b; color:#f5f6ed; text-decoration:none;
+}
+.medusa-poster-enter span {
+  display:grid; place-items:center; width:34px; height:34px;
+  border-radius:50%; background:#d3e2d2; color:#1d3a31; font-size:1.05rem;
+}
+.medusa-poster-enter:hover { background:#315f50; }
+.medusa-poster-figure { position:relative; min-width:0; margin:0; }
+.medusa-poster-figure img {
+  position:absolute; inset:0; display:block; width:100%; height:100%;
+  object-fit:cover; object-position:right 58%;
+}
+.medusa-poster :is(a,button):focus-visible { outline:2px solid #915d22; outline-offset:4px; }
+#medusa-images { scroll-margin-top:0; }
+@media(max-width:690px) {
+  .medusa-poster { grid-template-columns:1fr; grid-template-rows:auto minmax(245px,1fr); }
+  .medusa-poster-copy { padding:22px clamp(20px,6vw,42px) 4px; }
+  .medusa-poster-back { position:static; align-self:flex-start; }
+  .medusa-poster-title { padding:24px 0 0; }
+  .medusa-poster h1 { font-size:clamp(3.7rem,19vw,8rem); }
+  .medusa-poster-figure img { object-position:right 70%; }
+  .medusa-connector { inset:29% auto auto 2%; width:33%; height:34%; opacity:.32; transform:rotate(13deg); }
+  .medusa-underdrawing { mask-image:linear-gradient(#000 76%,transparent); opacity:.49; }
+  .medusa-poster-copy::before { background:linear-gradient(90deg,#f4f3efcf 3%,#f4f3ef66 55%,transparent 94%); }
+}
+
+.medusa-spread,.medusa-editorial {
+  --spread-pad:clamp(24px,6vw,120px);
+  width:100cqw; margin-inline:calc(50% - 50cqw);
+  min-height:100svh;
+  display:grid; grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr);
+  align-items:center; gap:clamp(24px,5vw,100px); padding:var(--spread-pad);
+}
+.medusa-spread { background:#ece8de; color:#182831; overflow:clip; }
+.medusa-sculpture { position:relative; isolation:isolate; }
+.medusa-sculpture::before {
+  content:""; z-index:-1; position:absolute; inset:26% 35% auto 0; height:30%;
+  background:linear-gradient(110deg,#b7b6a8,#d2cbbb 69%,transparent);
+}
+.medusa-scene-art { min-width:0; margin:0; }
+.medusa-scene-art img { display:block; width:100%; height:auto; }
+.medusa-sculpture img { width:min(100%,620px); height:clamp(275px,calc(100svh - var(--spread-pad) * 2),780px); object-fit:contain; margin-inline:auto; filter:drop-shadow(10px 15px 14px #292b283a); }
+.medusa-scene-copy { max-width:36rem; }
+.medusa-scene-copy h2 { font:400 clamp(3.7rem,8.5vw,10rem)/.9 Impact,'Arial Narrow',sans-serif; text-transform:uppercase; letter-spacing:-.035em; margin:.18em 0; }
+.medusa-scene-copy p:not(.medusa-credit) { font:400 clamp(1.12rem,1.7vw,1.55rem)/1.46 Georgia,serif; max-width:33ch; margin-bottom:1.25em; }
+.medusa-credit,.medusa-scene-art figcaption { font:650 .73rem/1.4 'Courier New',monospace; text-transform:uppercase; letter-spacing:.1em; }
+.medusa-scene-copy a,.medusa-artwork figcaption a { color:inherit; text-underline-offset:.3em; }
+.medusa-discovery { grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr); background:#20241f; color:#f4ebd7; }
+.medusa-discovery .medusa-scene-art img { aspect-ratio:1.2; max-height:clamp(260px,calc(100svh - var(--medusa-header-height,65px) - var(--spread-pad) * 2 - 30px),700px); object-fit:cover; object-position:67% center; }
+.medusa-scene-art figcaption { margin-top:10px; }
+.medusa-editorial { align-items:start; grid-template-columns:minmax(0,1fr) minmax(0,1fr); background:#131513; color:#f1e8d9; }
+.medusa-editorial .legend-prose { max-width:64ch; width:100%; margin:0; }
+.medusa-editorial h2 { font:400 clamp(1.65rem,3.3vw,3.6rem)/1.01 'Arial Narrow',Arial,sans-serif; letter-spacing:-.04em; margin-top:1.2em; }
+.medusa-editorial h2:first-child { margin-top:0; }
+.medusa-artworks { min-width:0; }
+.medusa-artworks > h2 { color:#ebbf89; }
+.medusa-artwork { margin:0 0 34px; }
+.medusa-artwork > a { display:block; overflow:hidden; background:#20231a; }
+.medusa-artwork img { display:block; width:100%; max-height:55svh; object-fit:contain; }
+.medusa-artwork figcaption { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px 15px; padding:12px 0; border-bottom:1px solid #746756; }
+.medusa-artwork figcaption p { color:#cfc0a6; }
+#medusa-description { scroll-margin-top:16px; }
+.medusa-story > .legend-prose { margin-block:40px; }
+
+@supports(animation-timeline:view()) {
+  @media(prefers-reduced-motion:no-preference) {
+    .medusa-scene-art img,.medusa-artwork img {
+      animation:medusa-reveal linear both;
+      animation-timeline:view();
+      animation-range:entry 0% entry 65%;
+    }
+  }
+}
+@keyframes medusa-reveal {
+  from { opacity:.46; transform:translateY(38px) scale(1.035); clip-path:inset(11% 0 7%); }
+  to { opacity:1; transform:none; clip-path:inset(0); }
+}
+@media(max-width:760px) {
+  .medusa-spread,.medusa-editorial { grid-template-columns:minmax(0,1fr); align-content:center; padding:35px 20px; }
+  .medusa-sculpture::before { inset:20% 12% auto 0; height:22%; }
+  .medusa-sculpture img { height:clamp(240px,48svh,490px); }
+  .medusa-discovery .medusa-scene-art { grid-row:1; }
+  .medusa-scene-copy h2 { font-size:clamp(3.3rem,13vw,5.2rem); }
+  .medusa-editorial { align-content:start; gap:45px; }
+}
+
+/* The other illustrated stories share the Medusa layout and have their own palette. */
+[data-legend-edition="minotaur"] { --edition-paper:#eeeae2; --edition-ink:#302824; --edition-accent:#743f34; --edition-dark:#292420; --edition-band:#c9bbb0; }
+[data-legend-edition="kraken"] { --edition-paper:#e0e9e9; --edition-ink:#162c35; --edition-accent:#244e60; --edition-dark:#132b34; --edition-band:#97b5bd; }
+[data-legend-edition="dragons-saint-george"] { --edition-paper:#eee5d6; --edition-ink:#332720; --edition-accent:#704337; --edition-dark:#35231f; --edition-band:#c8ab83; }
+[data-legend-edition="leviathan"] { --edition-paper:#e1e9e2; --edition-ink:#142e2c; --edition-accent:#2a5146; --edition-dark:#172f30; --edition-band:#9db5a7; }
+
+.legend-edition-poster { --poster-paper:var(--edition-paper); color:var(--edition-ink); }
+.legend-edition-poster .medusa-poster-copy::before {
+  background:radial-gradient(ellipse at 35% 52%,var(--edition-paper),transparent 80%);
+}
+.legend-edition-poster .medusa-underdrawing {
+  opacity:.24; filter:grayscale(1); transform:scaleX(-1);
+  object-position:center 30%; mask-image:linear-gradient(90deg,transparent,#000 24%);
+}
+.legend-edition-poster h1 {
+  font-size:clamp(4rem,10vw,13rem); line-height:.87; white-space:normal; text-wrap:balance;
+}
+[data-legend-edition="dragons-saint-george"] .legend-edition-poster h1 { font-size:clamp(3.6rem,7.9vw,11rem); }
+.legend-edition-poster .medusa-poster-deck { max-width:23ch; font-size:clamp(1.3rem,2.15vw,2.25rem); }
+.legend-edition-poster .medusa-poster-enter { background:var(--edition-accent); }
+.legend-edition-poster .medusa-poster-enter:hover { filter:brightness(1.18); }
+.legend-edition-poster .medusa-poster-figure img { object-fit:contain; object-position:85% bottom; }
+[data-legend-edition] .medusa-spread { background:var(--edition-paper); color:var(--edition-ink); }
+[data-legend-edition] .medusa-sculpture::before { background:linear-gradient(110deg,var(--edition-band),transparent); }
+[data-legend-edition] .medusa-discovery { background:var(--edition-dark); color:#f2eddf; }
+[data-legend-edition] .medusa-scene-copy h2 { font-size:clamp(2.9rem,6.3vw,8rem); text-wrap:balance; }
+[data-legend-edition] .medusa-artworks .legend-museum-grid { grid-template-columns:minmax(0,1fr); }
+[data-legend-edition] .medusa-artworks .legend-museum-work a { color:inherit; }
+[data-legend-edition] .medusa-artworks .legend-museum-work img { max-height:56svh; object-fit:contain; }
+@media(max-width:760px) {
+  [data-legend-edition] .medusa-scene-copy h2 { font-size:clamp(2.8rem,12vw,4.6rem); }
+}
+@media(max-width:690px) {
+  .legend-edition-poster h1 { font-size:clamp(3.6rem,16vw,7.75rem); }
+  [data-legend-edition="dragons-saint-george"] .legend-edition-poster h1 { font-size:clamp(3rem,12.5vw,6rem); }
+  .legend-edition-poster .medusa-poster-figure img { object-position:center bottom; }
+  .legend-edition-poster .medusa-underdrawing { mask-image:linear-gradient(#000 74%,transparent); }
+}
+
+[data-legend-edition="minotaur"] .medusa-underdrawing {
+  transform:none; opacity:.49; object-position:center top;
+  mask-image:linear-gradient(90deg,#000 72%,transparent);
+}
+[data-legend-edition="minotaur"] .medusa-poster-copy::before {
+  background:radial-gradient(ellipse at 30% 51%,#eeeae2d9,#eeeae24d 54%,transparent 86%);
+}
+[data-legend-edition="minotaur"] .medusa-poster-figure img {
+  object-fit:cover; object-position:58% top;
+  transform:scaleX(-1);
+}
+@media(max-width:690px) {
+  [data-legend-edition="minotaur"] .medusa-underdrawing {
+    opacity:.43; mask-image:linear-gradient(#000 72%,transparent);
+  }
+  [data-legend-edition="minotaur"] .medusa-poster-figure img { object-position:57% top; }
+}
+
+[data-legend-edition="kraken"] .medusa-underdrawing {
+  transform:none; opacity:.43; object-position:center 22%;
+  mask-image:linear-gradient(90deg,#000 72%,transparent);
+}
+[data-legend-edition="kraken"] .medusa-poster-figure img {
+  object-position:center bottom;
+}
+
+[data-legend-edition="leviathan"] .medusa-underdrawing {
+  transform:none; opacity:.43; object-position:center 29%;
+  mask-image:linear-gradient(90deg,#000 74%,transparent);
+}
+[data-legend-edition="leviathan"] .medusa-poster-figure img { object-position:center bottom; }
+@media(max-width:690px) {
+  [data-legend-edition="leviathan"] .medusa-underdrawing {
+    opacity:.34; object-position:center 40%; mask-image:linear-gradient(#000 72%,transparent);
+  }
+}
+
+[data-legend-edition="dragons-saint-george"] .medusa-underdrawing {
+  transform:none; opacity:.42; object-position:center 24%;
+  mask-image:linear-gradient(90deg,#000 72%,transparent);
+}
+[data-legend-edition="dragons-saint-george"] .medusa-poster-figure img { object-position:center bottom; }
+@media(max-width:690px) {
+  [data-legend-edition="dragons-saint-george"] .medusa-underdrawing {
+    opacity:.34; object-position:center 36%; mask-image:linear-gradient(#000 72%,transparent);
+  }
+}
+@media(max-width:690px) {
+  [data-legend-edition="kraken"] .medusa-underdrawing {
+    opacity:.33; object-position:center 40%;
+    mask-image:linear-gradient(#000 72%,transparent);
+  }
+}
+
+
+[data-legend-edition="cyclops"] {
+  --edition-paper: #ece9da;
+  --edition-ink: #293127;
+  --edition-accent: #47563a;
+  --edition-dark: #28283b;
+  --edition-band: #bab6a2;
+}
+[data-legend-edition="cyclops"] .medusa-underdrawing {
+  object-position: center top;
+}
+[data-legend-edition="cyclops"] .medusa-poster-figure img {
+  object-position: right center;
+}
+@media (max-width: 690px) {
+  [data-legend-edition="cyclops"] .medusa-poster {
+    grid-template-rows: auto minmax(350px,1fr);
+  }
+  [data-legend-edition="cyclops"] .medusa-poster-title {
+    padding-bottom: 12px;
+  }
+  [data-legend-edition="cyclops"] .medusa-poster-figure img {
+    object-position: center 32%;
+  }
+}

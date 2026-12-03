@@ -1,0 +1,1070 @@
+[
+  {
+    "slug": "medusa",
+    "title": "Medusa",
+    "label": "Legend",
+    "summary": "In Greek myth, meeting Medusa’s gaze could turn a person to stone. Caravaggio painted her on a shield.",
+    "legend": "In the version retold by the Uffizi, Perseus looks at Medusa indirectly, using a reflection to avoid her gaze. After he cuts off her head, Athena places it on her own shield.",
+    "origins": "One of the earliest surviving Greek texts to name Medusa is Hesiod’s Theogony, composed around 700 BCE. Hesiod names three Gorgon sisters: Stheno, Euryale, and Medusa. Medusa alone is mortal. When Perseus kills her, Pegasus and Chrysaor spring from her body.",
+    "today": "The Gorgon’s face could be a sign of protection. Ancient artists put it on shields, armor, and buildings, where its stare was meant to ward off danger. Early Greek images often show a wide face with tusks and a protruding tongue. From the fifth century BCE, artists increasingly gave Medusa a more human face, while keeping the direct gaze that confronts the viewer.",
+    "inArt": "The shield brings the last part of the story into the gallery. After Perseus defeats Medusa, Athena displays the Gorgon’s head on her shield. Caravaggio gives that image a physical form by painting it on a convex wooden shield.\n\nLook at Medusa’s open mouth and wide eyes. Caravaggio catches her at the moment of the strike, while the curved surface brings her face into the viewer’s space.",
+    "relatedPaintingIds": [
+      32293905,
+      30647202
+    ],
+    "sources": [
+      {
+        "title": "Uffizi Galleries — Caravaggio’s Shield with the Head of Medusa",
+        "url": "https://www.uffizi.it/mostre-virtuali/sguardi-dal-mondo"
+      },
+      {
+        "title": "Hesiod, Theogony, lines 270–281 — the Gorgons beyond Ocean",
+        "url": "https://polyglotta.uio.no/index.php?cid=457326&mid=816622&page=fulltext&vid=485&view=fulltext"
+      },
+      {
+        "title": "The Metropolitan Museum of Art — Medusa in Ancient Greek Art",
+        "url": "https://www.metmuseum.org/essays/medusa-in-ancient-greek-art"
+      },
+      {
+        "title": "Hellenic Heritage — Archaeological Museum of Corfu",
+        "url": "https://www.hh.gr/en/destinations/corfu-museum/"
+      },
+      {
+        "title": "Visit Corfu — Gorgon pediment excavation",
+        "url": "https://visit.corfu.gr/museums/archaeological-museum/"
+      }
+    ],
+    "imageCredit": "",
+    "tradition": "Greek mythology"
+  },
+  {
+    "slug": "minotaur",
+    "title": "The Minotaur",
+    "label": "Legend",
+    "summary": "At the heart of a Cretan labyrinth waits a creature with the head of a bull and the body of a man.",
+    "legend": "King Minos confines the Minotaur in a labyrinth built by Daedalus. Theseus goes to Crete with the Athenians sent as tribute. Ariadne gives him thread to unwind as he enters the maze. After killing the Minotaur, he follows it back to the entrance.",
+    "origins": "The struggle between Theseus and the Minotaur already appears on Greek pottery by about 540 BCE. The ancient collection attributed to Apollodorus preserves a written version of the story in which Ariadne seeks advice from Daedalus before giving Theseus the thread.",
+    "today": "When Arthur Evans began excavating at Knossos in 1900, he drew connections between the palace and Cretan legends. The palace is archaeological evidence of Bronze Age Crete. Its association with the mythical Labyrinth is an interpretation.",
+    "inArt": "On the Met’s black-figure amphora, Theseus and the Minotaur meet face to face. The painter gives the Minotaur a stone to hold, a small detail that makes the fight feel less like a contest between equals.",
+    "relatedPaintingIds": [],
+    "sources": [
+      {
+        "title": "Apollodorus, Epitome 1.7–9",
+        "url": "https://beta.perseus.tufts.edu/urn%3Acts%3AgreekLit%3Atlg0548.tlg002.perseus-eng2/"
+      },
+      {
+        "title": "The Ashmolean Museum — Myths and legends of Crete",
+        "url": "https://www.ashmolean.org/node/3605096"
+      },
+      {
+        "title": "The Metropolitan Museum of Art — Terracotta amphora",
+        "url": "https://www.metmuseum.org/art/collection/search/254870"
+      }
+    ],
+    "imageCredit": "",
+    "tradition": "Greek mythology",
+    "artworks": [
+      {
+        "title": "Terracotta amphora with Theseus and the Minotaur",
+        "artist": "Attributed to Group E",
+        "date": "ca. 540 BCE",
+        "medium": "Black-figure terracotta",
+        "museum": "The Metropolitan Museum of Art",
+        "image": "https://images.metmuseum.org/CRDImages/gr/web-large/DP-16975-087.jpg",
+        "url": "https://www.metmuseum.org/art/collection/search/254870",
+        "rights": "CC0"
+      }
+    ]
+  },
+  {
+    "slug": "hydra",
+    "title": "Lernaean Hydra",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "A many-headed serpent fought by Heracles. In some accounts, severed heads grow back. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [
+      35906551
+    ],
+    "sources": [],
+    "imageCredit": ""
+  },
+  {
+    "slug": "cerberus",
+    "title": "Cerberus",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "The hound of Hades guards the underworld. He is often depicted with three heads. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Hercules Capturing Cerberus",
+        "artist": "Sebald Beham",
+        "date": "1545",
+        "medium": "Engraving",
+        "museum": "The Metropolitan Museum of Art",
+        "image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP841145.jpg",
+        "url": "https://www.metmuseum.org/art/collection/search/415090",
+        "rights": "CC0"
+      }
+    ]
+  },
+  {
+    "slug": "chimera",
+    "title": "Chimera",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "A fire-breathing creature combining features of a lion, a goat and a serpent. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Bellerophon Slays the Chimera",
+        "artist": "Marius Holleman",
+        "date": "",
+        "medium": "Print",
+        "museum": "Rijksmuseum",
+        "image": "https://iiif.micr.io/eKDHU/full/800,/0/default.jpg",
+        "url": "https://id.rijksmuseum.nl/200309697",
+        "rights": "Public domain"
+      }
+    ]
+  },
+  {
+    "slug": "sirens",
+    "title": "Sirens",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "Singers who lure sailors to danger. Greek artists often depicted them as part bird. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Scylla and Sirens",
+        "artist": "Unknown Flemish illuminator",
+        "date": "ca. 1475",
+        "medium": "Manuscript illumination",
+        "museum": "J. Paul Getty Museum",
+        "image": "https://media.getty.edu/iiif/image/3a02c2e7-128b-4a71-be9b-c5bed7562de9/full/!800,800/0/default.jpg",
+        "url": "https://www.getty.edu/art/collection/object/103S9S",
+        "rights": "CC0"
+      }
+    ]
+  },
+  {
+    "slug": "scylla-and-charybdis",
+    "title": "Scylla and Charybdis",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "A many-headed monster and a deadly whirlpool threaten sailors on opposite sides of a narrow passage. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Scylla and Sirens",
+        "artist": "Unknown Flemish illuminator",
+        "date": "ca. 1475",
+        "medium": "Manuscript illumination",
+        "museum": "J. Paul Getty Museum",
+        "image": "https://media.getty.edu/iiif/image/3a02c2e7-128b-4a71-be9b-c5bed7562de9/full/!800,800/0/default.jpg",
+        "url": "https://www.getty.edu/art/collection/object/103S9S",
+        "rights": "CC0",
+        "note": "This illumination shows Scylla and the Sirens."
+      }
+    ]
+  },
+  {
+    "slug": "lamia",
+    "title": "Lamia",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "A figure remembered in some Greek stories as a queen who became a danger to children. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Lamia",
+        "artist": "John William Waterhouse",
+        "date": "1905",
+        "medium": "Oil painting",
+        "museum": "Via Wikimedia Commons",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/John_Waterhouse_-_Lamia_-_Google_Art_Project.jpg/960px-John_Waterhouse_-_Lamia_-_Google_Art_Project.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:John_Waterhouse_-_Lamia_-_Google_Art_Project.jpg",
+        "rights": "Public domain",
+        "note": ""
+      }
+    ]
+  },
+  {
+    "slug": "empusa",
+    "title": "Empusa",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "A frightening shape-shifter described in some accounts with a metal leg. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": ""
+  },
+  {
+    "slug": "lycaon",
+    "title": "Lycaon",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "A king transformed into a wolf in a Greek story told in several forms. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Lycaon Changes into a Wolf",
+        "artist": "Workshop of Hendrick Goltzius",
+        "date": "1589",
+        "medium": "Engraving",
+        "museum": "Rijksmuseum",
+        "image": "https://iiif.micr.io/CXrpW/full/800,/0/default.jpg",
+        "url": "https://id.rijksmuseum.nl/200428494",
+        "rights": "Public domain"
+      }
+    ]
+  },
+  {
+    "slug": "cyclops",
+    "title": "Cyclops",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "Polyphemus traps Odysseus in his cave. In another telling, the one-eyed giant longs for the sea nymph Galatea, the scene Odilon Redon brings to life.",
+    "legend": "In Homer’s Odyssey, Polyphemus shuts Odysseus and his crew inside a cave. Odysseus gives his name as “Nobody,” then blinds the giant. When Polyphemus cries that Nobody is hurting him, the other Cyclopes leave him alone. The survivors escape beneath his sheep.",
+    "origins": "Book 9 of Homer’s Odyssey tells the story of the cave. Book 13 of Ovid’s Metamorphoses follows Galatea, who loves Acis. When Polyphemus sees them together, he crushes Acis with a rock. Galatea transforms Acis into a river.",
+    "today": "The two versions give artists different moments to work with. Turner follows Homer and paints Odysseus’s ship pulling away from the Cyclops. Redon turns to Galatea’s story and builds the scene around a single eye.",
+    "inArt": "In The Cyclops, painted around 1914, Odilon Redon shows Polyphemus looking over a ridge at the sleeping Galatea. Start with the giant’s eye, then follow the slope down to her small figure among the flowers. The bright hillside makes the watchful giant feel even more out of place.",
+    "relatedPaintingIds": [
+      33793426,
+      34003071,
+      33132791
+    ],
+    "sources": [
+      {
+        "title": "Kröller-Müller Museum — Odilon Redon’s The Cyclops",
+        "url": "https://www.krollermuller.nl/en/collection/odilon-redon-the-cyclops-km-103-098"
+      },
+      {
+        "title": "Homer — Odyssey, Book 9",
+        "url": "https://bpb-us-e2.wpmucdn.com/sites.middlebury.edu/dist/b/3639/files/2015/09/odyssey-book-9.pdf"
+      },
+      {
+        "title": "Ovid — Metamorphoses, Book 13",
+        "url": "https://ovid.lib.virginia.edu/va1717/Bk13gt.html"
+      },
+      {
+        "title": "The National Gallery — Turner’s Ulysses deriding Polyphemus",
+        "url": "https://www.nationalgallery.org.uk/paintings/joseph-mallord-william-turner-ulysses-deriding-polyphemus-homer-s-odyssey"
+      }
+    ],
+    "imageCredit": ""
+  },
+  {
+    "slug": "harpies",
+    "title": "Harpies",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "Winged beings who, in the story of Phineus, spoil or snatch away his food. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "The Harpies Driven from the Table of King Phineus",
+        "artist": "François-Alexandre Verdier",
+        "date": "",
+        "medium": "Drawing",
+        "museum": "The Metropolitan Museum of Art",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/The_Harpies_Driven_from_the_Table_of_King_Phineus_by_Zetes_and_Calais_MET_DP812262.jpg/960px-The_Harpies_Driven_from_the_Table_of_King_Phineus_by_Zetes_and_Calais_MET_DP812262.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:The_Harpies_Driven_from_the_Table_of_King_Phineus_by_Zetes_and_Calais_MET_DP812262.jpg",
+        "rights": "CC0",
+        "note": ""
+      }
+    ]
+  },
+  {
+    "slug": "sphinx",
+    "title": "Sphinx",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "In the Greek story of Oedipus, the Sphinx poses a deadly riddle. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [
+      35818528
+    ],
+    "sources": [
+      {
+        "title": "Musée du Louvre — Ingres’s Oedipus and the Sphinx",
+        "url": "https://collections.louvre.fr/en/ark%3A/53355/cl010059986"
+      }
+    ],
+    "imageCredit": ""
+  },
+  {
+    "slug": "typhon",
+    "title": "Typhon",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "A monstrous opponent of Zeus in Greek stories about the struggle for divine rule. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Zeus and Typhon",
+        "artist": "",
+        "date": "",
+        "medium": "Painted Greek vase",
+        "museum": "Staatliche Antikensammlungen, Munich",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Zeus_Typhon_Staatliche_Antikensammlungen_596.jpg/960px-Zeus_Typhon_Staatliche_Antikensammlungen_596.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Zeus_Typhon_Staatliche_Antikensammlungen_596.jpg",
+        "rights": "Public domain",
+        "note": "Photograph by Bibi Saint-Pol."
+      }
+    ]
+  },
+  {
+    "slug": "centaurs",
+    "title": "Centaurs",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "Beings with a human upper body and a horse’s body appear in Greek myth and later allegorical painting. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [
+      32426058
+    ],
+    "sources": [
+      {
+        "title": "Uffizi Galleries — Botticelli’s Pallas and the Centaur",
+        "url": "https://www.uffizi.it/en/artworks/pallas-and-the-centaur"
+      }
+    ],
+    "imageCredit": ""
+  },
+  {
+    "slug": "actaeon",
+    "title": "Actaeon",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "A hunter transformed into a stag after encountering Artemis, known as Diana in Roman tradition. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [
+      32528177
+    ],
+    "sources": [],
+    "imageCredit": ""
+  },
+  {
+    "slug": "nemean-lion",
+    "title": "Nemean Lion",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "A formidable lion defeated by Heracles as one of his labours. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [
+      35906548
+    ],
+    "sources": [],
+    "imageCredit": ""
+  },
+  {
+    "slug": "satyrs",
+    "title": "Satyrs",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "Woodland companions of Dionysus, later depicted in European painting alongside nymphs. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [
+      20108555,
+      31713754
+    ],
+    "sources": [],
+    "imageCredit": ""
+  },
+  {
+    "slug": "leda-and-the-swan",
+    "title": "Leda and the Swan",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "In this Greek myth, Zeus approaches Leda in the form of a swan. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [
+      435594,
+      435891
+    ],
+    "sources": [],
+    "imageCredit": ""
+  },
+  {
+    "slug": "echo-and-narcissus",
+    "title": "Echo and Narcissus",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "A story of a nymph whose speech becomes an echo and a young man captivated by his reflection. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [
+      35817081,
+      435829
+    ],
+    "sources": [],
+    "imageCredit": ""
+  },
+  {
+    "slug": "calypso",
+    "title": "Calypso",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "A nymph who shelters and detains Odysseus on her island in the Odyssey. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [
+      20156420
+    ],
+    "sources": [],
+    "imageCredit": ""
+  },
+  {
+    "slug": "pegasus",
+    "title": "Pegasus",
+    "tradition": "Greek mythology",
+    "label": "Legend",
+    "summary": "The winged horse ridden by Bellerophon in stories of his fight with the Chimera. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Bellerophon Slays the Chimera",
+        "artist": "Marius Holleman",
+        "date": "",
+        "medium": "Print",
+        "museum": "Rijksmuseum",
+        "image": "https://iiif.micr.io/eKDHU/full/800,/0/default.jpg",
+        "url": "https://id.rijksmuseum.nl/200309697",
+        "rights": "Public domain"
+      }
+    ]
+  },
+  {
+    "slug": "kraken",
+    "title": "The Kraken",
+    "label": "Folklore",
+    "summary": "In stories from the northern seas, the water itself can rise beneath a ship.",
+    "legend": "The Kraken was said to be so immense that the part above the water might be mistaken for a shoal. In the account collected by Erik Pontoppidan, the real danger comes when the creature goes under and draws the water down with it.",
+    "origins": "An influential written account appears in Erik Pontoppidan’s eighteenth-century Natural History of Norway. He treated the Kraken as part of the natural world, alongside reports of sea serpents and mermaids.",
+    "today": "The giant squid is a real animal often associated with the legend. In September 2004, Tsunemi Kubodera and Kyoichi Mori photographed one alive in its natural habitat off Japan. Their observation was published in 2005.",
+    "inArt": "Pierre Dénys de Montfort depicts an immense octopus wrapping its arms around a ship. The rigging and human figures give the viewer a scale for the imagined animal.",
+    "relatedPaintingIds": [],
+    "sources": [
+      {
+        "title": "Royal Collection Trust — Pontoppidan’s Natural History of Norway",
+        "url": "https://www.rct.uk/collection/stories/the-libraries-of-george-iii/the-natural-history-of-norway-in-two-parts-bound-together/translated-from-the-danish-original-of-the"
+      },
+      {
+        "title": "Kubodera and Mori — First-ever observations of a live giant squid in the wild",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1559985/"
+      },
+      {
+        "title": "Pierre Dénys de Montfort — Le Poulpe Colossal",
+        "url": "https://commons.wikimedia.org/wiki/File:Colossal_octopus_by_Pierre_Denys_de_Montfort.jpg"
+      }
+    ],
+    "imageCredit": "",
+    "tradition": "Norse and Northern European traditions",
+    "artworks": [
+      {
+        "title": "Le Poulpe Colossal",
+        "artist": "Pierre Dénys de Montfort",
+        "medium": "Book illustration",
+        "museum": "Wikimedia Commons",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Colossal_octopus_by_Pierre_Denys_de_Montfort.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Colossal_octopus_by_Pierre_Denys_de_Montfort.jpg",
+        "rights": "Public domain",
+        "note": "An illustration of a giant octopus attacking a ship, associated with later imagery of the Kraken."
+      }
+    ]
+  },
+  {
+    "slug": "fenrir",
+    "title": "Fenrir",
+    "tradition": "Norse and Northern European traditions",
+    "label": "Legend",
+    "summary": "A monstrous wolf foretold to kill Odin at Ragnarök. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Fenrir Bound",
+        "artist": "",
+        "date": "17th century",
+        "medium": "Icelandic manuscript illustration",
+        "museum": "Árni Magnússon Institute",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Fenrir_bound_manuscript_image.jpg/960px-Fenrir_bound_manuscript_image.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Fenrir_bound_manuscript_image.jpg",
+        "rights": "Public domain",
+        "note": ""
+      }
+    ]
+  },
+  {
+    "slug": "jormungandr",
+    "title": "Jörmungandr",
+    "tradition": "Norse and Northern European traditions",
+    "label": "Legend",
+    "summary": "The world serpent encircles the human world and is an adversary of Thor. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Jörmungandr and the Ox-Head Bait",
+        "date": "17th century",
+        "medium": "Icelandic manuscript illustration",
+        "museum": "Árni Magnússon Institute · via Wikimedia Commons",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/9/96/Jormungandr.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Jormungandr.jpg",
+        "rights": "Public domain"
+      }
+    ]
+  },
+  {
+    "slug": "draugr",
+    "title": "Draugr",
+    "tradition": "Norse and Northern European traditions",
+    "label": "Legend",
+    "summary": "An undead figure in Norse saga traditions, sometimes associated with burial mounds. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": ""
+  },
+  {
+    "slug": "werewolf",
+    "title": "Werewolf",
+    "tradition": "Norse and Northern European traditions",
+    "label": "Legend",
+    "summary": "European tales of people who take wolf form include the French loup-garou. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "The Werewolf",
+        "artist": "Lucas Cranach the Elder",
+        "date": "ca. 1512",
+        "medium": "Woodcut",
+        "museum": "Herzogliches Museum, Gotha",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Werwolf.png/960px-Werwolf.png",
+        "url": "https://commons.wikimedia.org/wiki/File:Werwolf.png",
+        "rights": "Public domain",
+        "note": ""
+      }
+    ]
+  },
+  {
+    "slug": "fafnir",
+    "title": "Fáfnir",
+    "tradition": "Norse and Northern European traditions",
+    "label": "Legend",
+    "summary": "A figure who takes dragon form and guards a treasure in the story of Sigurd. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "The Ramsund Carving",
+        "artist": "",
+        "date": "",
+        "medium": "Published illustration of a rock carving",
+        "museum": "Nordisk familjebok",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Sigurd.jpg/960px-Sigurd.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Sigurd.jpg",
+        "rights": "Public domain",
+        "note": "The scene shows Sigurd piercing Fáfnir from below."
+      }
+    ]
+  },
+  {
+    "slug": "lamassu",
+    "title": "Lamassu",
+    "tradition": "Mesopotamian traditions",
+    "label": "Legend",
+    "summary": "Protective Assyrian guardians often take the form of winged bulls with human heads. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Human-headed winged lion (lamassu)",
+        "artist": "",
+        "date": "ca. 883–859 BCE",
+        "medium": "Gypsum alabaster",
+        "museum": "The Metropolitan Museum of Art",
+        "image": "https://images.metmuseum.org/CRDImages/an/web-large/DT880.jpg",
+        "url": "https://www.metmuseum.org/art/collection/search/322609",
+        "rights": "CC0"
+      }
+    ]
+  },
+  {
+    "slug": "anzu",
+    "title": "Anzu",
+    "tradition": "Mesopotamian traditions",
+    "label": "Legend",
+    "summary": "A powerful bird, often portrayed with a lion’s head, who steals the Tablet of Destinies in a Mesopotamian myth. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Vase of Enmetena",
+        "artist": "",
+        "date": "",
+        "medium": "Detail of a silver vessel",
+        "museum": "Musée du Louvre",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Vase_dedicated_to_Ningirsu_by_Entemena-Anzu-AO_2674-IMG_9135.jpg/960px-Vase_dedicated_to_Ningirsu_by_Entemena-Anzu-AO_2674-IMG_9135.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Vase_dedicated_to_Ningirsu_by_Entemena-Anzu-AO_2674-IMG_9135.jpg",
+        "rights": "CC BY-SA 3.0 France",
+        "note": "Photograph by Rama, via Wikimedia Commons.",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/fr/"
+      }
+    ]
+  },
+  {
+    "slug": "ammit",
+    "title": "Ammit",
+    "tradition": "Egyptian traditions",
+    "label": "Legend",
+    "summary": "A creature who devours the hearts of those judged unworthy in Egyptian funerary traditions. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "The Weighing of the Heart, from the Papyrus of Ani",
+        "artist": "",
+        "date": "",
+        "medium": "Painted papyrus",
+        "museum": "The British Museum",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/BD_Weighing_of_the_Heart.jpg/960px-BD_Weighing_of_the_Heart.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:BD_Weighing_of_the_Heart.jpg",
+        "rights": "Public domain",
+        "note": "Ammit is shown beside the scales."
+      }
+    ]
+  },
+  {
+    "slug": "apep",
+    "title": "Apep",
+    "tradition": "Egyptian traditions",
+    "label": "Legend",
+    "summary": "Also called Apophis, this serpent of chaos threatens the sun god Ra’s passage. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "The Sun God as a Cat Slaying the Serpent",
+        "artist": "",
+        "date": "ca. 1275 BCE",
+        "medium": "Detail of a painted papyrus",
+        "museum": "The British Museum",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Papyrus_of_Hunefer%2C_detail.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Papyrus_of_Hunefer,_detail.jpg",
+        "rights": "Public domain",
+        "note": "From the Papyrus of Hunefer. Photograph by Jon Bodsworth."
+      }
+    ]
+  },
+  {
+    "slug": "basilisk",
+    "title": "Basilisk",
+    "tradition": "Greco-Roman traditions",
+    "label": "Legend",
+    "summary": "A deadly serpent described in ancient writing and reimagined in later European folklore. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Basilisk, from Serpentum et draconum historia",
+        "artist": "",
+        "date": "1640",
+        "medium": "Book illustration",
+        "museum": "Via Wikimedia Commons",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/1/14/Basilisk_aldrovandi.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Basilisk_aldrovandi.jpg",
+        "rights": "Public domain",
+        "note": ""
+      }
+    ]
+  },
+  {
+    "slug": "phoenix",
+    "title": "Phoenix",
+    "tradition": "Greco-Roman traditions",
+    "label": "Legend",
+    "summary": "A long-lived bird whose later stories tell of renewal through fire and rebirth from ashes. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Phoenix, from the Aberdeen Bestiary",
+        "artist": "",
+        "date": "",
+        "medium": "Manuscript illumination",
+        "museum": "University of Aberdeen",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/6/61/Phoenix_detail_from_Aberdeen_Bestiary.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Phoenix_detail_from_Aberdeen_Bestiary.jpg",
+        "rights": "Public domain",
+        "note": ""
+      }
+    ]
+  },
+  {
+    "slug": "dragons-saint-george",
+    "title": "Dragons and Saint George",
+    "label": "Legend",
+    "summary": "A dragon holds a town in fear until a passing knight intervenes.",
+    "legend": "In the Golden Legend, a dragon terrorizes the city of Silene. When the king’s daughter is chosen as its next victim, George subdues the dragon. The princess leads it into the city on her belt, and George kills it after the townspeople agree to convert to Christianity.",
+    "origins": "The version retold here comes from the Golden Legend, a medieval collection of saints’ lives compiled by Jacopo da Varagine in the thirteenth century. Other versions place the encounter in different locations or have George kill the dragon on the spot.",
+    "today": "In European Christian art, the dragon is commonly understood as a symbol of evil. It also identifies George at a glance, especially when he is shown mounted with a lance.",
+    "inArt": "Paolo Uccello compresses two moments into a single painting. George attacks the dragon while the princess already holds it on a leash. The Met’s Ethiopian pendant icon offers another setting for George’s image, in a small painted object made to be worn.",
+    "relatedPaintingIds": [
+      309529
+    ],
+    "sources": [
+      {
+        "title": "The National Gallery — Paolo Uccello, Saint George and the Dragon",
+        "url": "https://www.nationalgallery.org.uk/painting-items/paolo-uccello-saint-george-and-the-dragon"
+      },
+      {
+        "title": "The National Gallery — The dragon as a saint’s attribute",
+        "url": "https://www.nationalgallery.org.uk/paintings/learn-about-art/paintings-in-depth/painting-saints/recognising-saints-animals-and-the-body/recognising-saints-dragon"
+      },
+      {
+        "title": "The Metropolitan Museum of Art — Pendant icon with St. George",
+        "url": "https://www.metmuseum.org/art/collection/search/309529"
+      }
+    ],
+    "imageCredit": "",
+    "tradition": "Christian legends"
+  },
+  {
+    "slug": "golem",
+    "title": "Golem",
+    "tradition": "Jewish traditions",
+    "label": "Legend",
+    "summary": "A figure made from earth or clay and brought to life in Jewish folklore. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Golem and Rabbi Löw",
+        "artist": "Mikoláš Aleš",
+        "date": "1899",
+        "medium": "Book illustration",
+        "museum": "National Library of the Czech Republic",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Golem_a_Rabi_L%C3%B6w_%E2%80%93_Mikol%C3%A1%C5%A1_Ale%C5%A1%2C_1899_%28V%C4%9Bnec_pra%C5%BEsk%C3%BDch_pov%C4%9Bst%C3%AD%2C_1908%29.jpg/960px-Golem_a_Rabi_L%C3%B6w_%E2%80%93_Mikol%C3%A1%C5%A1_Ale%C5%A1%2C_1899_%28V%C4%9Bnec_pra%C5%BEsk%C3%BDch_pov%C4%9Bst%C3%AD%2C_1908%29.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Golem_a_Rabi_L%C3%B6w_%E2%80%93_Mikol%C3%A1%C5%A1_Ale%C5%A1,_1899_(V%C4%9Bnec_pra%C5%BEsk%C3%BDch_pov%C4%9Bst%C3%AD,_1908).jpg",
+        "rights": "Public domain",
+        "note": ""
+      }
+    ]
+  },
+  {
+    "slug": "leviathan",
+    "title": "Leviathan",
+    "label": "Legend",
+    "summary": "An untamable creature moves through the seas of ancient Hebrew poetry.",
+    "legend": "In the Book of Job, God asks whether a human can draw Leviathan out with a hook. A series of questions about the creature and its strength puts the limits of human power into perspective.",
+    "origins": "Leviathan appears in several books of the Hebrew Bible. Isaiah 27 pictures a twisting serpent that God will defeat. Psalm 104 gives a different image, placing Leviathan in a sea teeming with the creatures God has made.",
+    "today": "The passages give Leviathan different roles. Job emphasizes its power, Isaiah makes it an adversary, and the psalm sets it among the living things of the sea. Each writer uses the same name to a different effect.",
+    "inArt": "William Blake places Leviathan below Behemoth in his engraving for the Book of Job. The circular body in the lower half gives the sea creature a world of its own beneath the heavy land animal above.",
+    "relatedPaintingIds": [],
+    "sources": [
+      {
+        "title": "Book of Job — Leviathan",
+        "url": "https://www.sefaria.org/Job.38-42"
+      },
+      {
+        "title": "Isaiah 27 — The twisting serpent",
+        "url": "https://www.sefaria.org/Isaiah.27?no_applink=1"
+      },
+      {
+        "title": "Psalm 104 — Leviathan in the sea",
+        "url": "https://www.sefaria.org/Psalms.104?lang2=en"
+      },
+      {
+        "title": "The Metropolitan Museum of Art — William Blake, Behemoth and Leviathan",
+        "url": "https://www.metmuseum.org/art/collection/search/383509"
+      }
+    ],
+    "imageCredit": "",
+    "tradition": "Jewish traditions",
+    "artworks": [
+      {
+        "title": "Behemoth and Leviathan",
+        "artist": "William Blake",
+        "date": "1825–26",
+        "medium": "Engraving",
+        "museum": "The Metropolitan Museum of Art",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Behemoth_and_Leviathan%2C_from_Illustrations_of_the_Book_of_Job_MET_DP816554.jpg/960px-Behemoth_and_Leviathan%2C_from_Illustrations_of_the_Book_of_Job_MET_DP816554.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Behemoth_and_Leviathan,_from_Illustrations_of_the_Book_of_Job_MET_DP816554.jpg",
+        "rights": "CC0",
+        "note": ""
+      }
+    ]
+  },
+  {
+    "slug": "rakshasa",
+    "title": "Rakshasa",
+    "tradition": "South Asian traditions",
+    "label": "Legend",
+    "summary": "Supernatural beings in South Asian epics and religious traditions, often depicted as able to change shape. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Rama and Lakshmana Fighting Ravana",
+        "date": "ca. 1765",
+        "medium": "Gum tempera and gold on paper",
+        "museum": "Cleveland Museum of Art",
+        "image": "https://openaccess-cdn.clevelandart.org/1953.357/1953.357_web.jpg",
+        "url": "https://www.clevelandart.org/art/1953.357",
+        "rights": "CC0",
+        "note": "Ravana is the rakshasa ruler in the Ramayana."
+      }
+    ]
+  },
+  {
+    "slug": "garuda",
+    "title": "Garuda",
+    "tradition": "South Asian traditions",
+    "label": "Legend",
+    "summary": "A mighty bird figure associated with Vishnu in Hindu tradition and with distinct stories across Asia. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "Lintel with Garuda",
+        "date": "875–925",
+        "medium": "Sandstone",
+        "museum": "Cleveland Museum of Art",
+        "image": "https://openaccess-cdn.clevelandart.org/1967.37/1967.37_web.jpg",
+        "url": "https://www.clevelandart.org/art/1967.37",
+        "rights": "CC0"
+      }
+    ]
+  },
+  {
+    "slug": "yeti",
+    "title": "Yeti",
+    "tradition": "Himalayan folklore",
+    "label": "Folklore",
+    "summary": "A mysterious mountain being of Himalayan folklore, later popularised internationally as a cryptid. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": ""
+  },
+  {
+    "slug": "bunyip",
+    "title": "Bunyip",
+    "tradition": "Australian folklore",
+    "label": "Folklore",
+    "summary": "A water-dwelling being with varied descriptions in Australian traditions and later retellings. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [],
+    "sources": [],
+    "imageCredit": "",
+    "artworks": [
+      {
+        "title": "The Bunyip",
+        "artist": "J. Macfarlane",
+        "date": "1890",
+        "medium": "Illustrated newspaper print",
+        "museum": "State Library Victoria",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Bunyip_1890.jpg/960px-Bunyip_1890.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Bunyip_1890.jpg",
+        "rights": "Public domain",
+        "note": "A colonial-era newspaper illustration of the Bunyip."
+      }
+    ]
+  },
+  {
+    "slug": "east-asian-dragons",
+    "title": "East Asian Dragons",
+    "tradition": "East Asian traditions",
+    "label": "Legend",
+    "summary": "Chinese and Japanese dragon depictions offer a view of how different artists pictured these legendary beings. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [
+      20135431,
+      20135592,
+      91390796
+    ],
+    "sources": [],
+    "imageCredit": ""
+  },
+  {
+    "slug": "east-asian-phoenix",
+    "title": "East Asian Phoenix",
+    "tradition": "East Asian traditions",
+    "label": "Legend",
+    "summary": "The bird often called a phoenix in English appears in East Asian visual traditions, including Japanese festival art. [VERIFY]",
+    "legend": "",
+    "origins": "",
+    "today": "",
+    "inArt": "",
+    "relatedPaintingIds": [
+      91394072
+    ],
+    "sources": [],
+    "imageCredit": ""
+  }
+]

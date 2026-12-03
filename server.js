@@ -12,9 +12,9 @@ const PUBLIC = path.join(__dirname, 'public');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
-  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png',
+  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg',
 };
-const PAGES = /^\/(explore|today|about|saves|artists|timeline|c|privacy|terms|contact|feedback)?\/?$|^\/artist\/[a-z0-9-]+\/?$|^\/painting\/\d+\/?$/;
+const PAGES = /^\/(explore|today|about|saves|artists|timeline|c|privacy|terms|contact|feedback)?\/?$|^\/artist\/[a-z0-9-]+\/?$|^\/legends(\/[a-z0-9-]+)?\/?$|^\/painting\/\d+\/?$/;
 
 const crypto = require('crypto');
 const SUPPORT_EMAIL = process.env.TROY_EMAIL || '';   // shown on the Contact page; set it before you go public
@@ -66,7 +66,50 @@ const json = (res, code, data) => {
 const lite = (p) => ({ id: p.id, title: p.title, artist: p.artist, nationality: p.nationality,
   date: p.date, year: p.year, medium: p.medium, museum: p.museum, region: region(p.nationality), famous: isFamous(p.artist) || undefined, thumb: p.thumb, ratio: p.ratio });
 
+// ---- Legends (trial section): entries live in data/legends.json (plain text, edit by hand) ----
+const LEGENDS_FILE = process.env.TROY_LEGENDS || path.join(path.dirname(db.FILE), 'legends.json');
+let legends = [], legendsStamp = 0;
+function readLegends() {
+  try {
+    const m = fs.statSync(LEGENDS_FILE).mtimeMs;
+    if (m !== legendsStamp) { const d = JSON.parse(fs.readFileSync(LEGENDS_FILE, 'utf8')); legends = Array.isArray(d) ? d.filter((e) => e && /^[a-z0-9-]+$/.test(e.slug || '')) : []; legendsStamp = m; }
+  } catch { legends = []; }
+  return legends;
+}
+const str = (v) => (typeof v === 'string' ? v : '');
+function artworkUrl(value) {
+  try {
+    const url = new URL(str(value));
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
+}
+function legendArtworks(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter(Boolean).map((work) => ({
+    title: str(work.title), artist: str(work.artist), date: str(work.date), medium: str(work.medium),
+    museum: str(work.museum), image: artworkUrl(work.image), url: artworkUrl(work.url),
+    rights: str(work.rights), licenseUrl: artworkUrl(work.licenseUrl), note: str(work.note)
+  })).filter((work) => work.title && work.museum && work.image && work.url && work.rights);
+}
+function legendPublic(e) {
+  return { slug: e.slug, tradition: str(e.tradition), title: str(e.title), label: str(e.label), summary: str(e.summary), legend: str(e.legend), origins: str(e.origins), today: str(e.today), inArt: str(e.inArt),
+    artworks: legendArtworks(e.artworks),
+    relatedPaintingIds: (Array.isArray(e.relatedPaintingIds) ? e.relatedPaintingIds : []).map(Number).filter(Number.isInteger),
+    sources: (Array.isArray(e.sources) ? e.sources : []).map((x) => ({ title: str(x && x.title), url: /^https?:\/\//.test(str(x && x.url)) ? x.url : '' })).filter((x) => x.title || x.url),
+    imageCredit: str(e.imageCredit) };
+}
+
+function visibleLegends() {
+  const entries = readLegends().map(legendPublic).filter((entry) =>
+    [entry.summary, entry.legend, entry.origins, entry.today, entry.inArt].every((section) => section.trim()));
+  const paintingIds = new Set(visible().filter((painting) => painting.thumb).map((painting) => painting.id));
+  return entries.filter((entry) => entry.artworks.length || entry.relatedPaintingIds.some((id) => paintingIds.has(id)));
+}
+
 async function api(req, res, url) {
+  if (url.pathname === '/api/legends') return json(res, 200, visibleLegends().map((l) => ({ slug: l.slug, tradition: l.tradition, title: l.title, label: l.label, summary: l.summary, legend: l.legend, relatedPaintingIds: l.relatedPaintingIds, artworks: l.artworks.map(({ title, artist, image }) => ({ title, artist, image })) })));
+  const lm = /^\/api\/legends\/([a-z0-9-]+)$/.exec(url.pathname);
+  if (lm) { const e = visibleLegends().find((x) => x.slug === lm[1]); return e ? json(res, 200, e) : json(res, 404, { error: 'Not found' }); }
   if (url.pathname === '/api/paintings') return json(res, 200, visible().map(lite));
   if (url.pathname === '/api/site') return json(res, 200, { email: SUPPORT_EMAIL });
   if (url.pathname === '/api/status') return json(res, 200, { ...db.meta(), source: 'database' });
@@ -104,7 +147,7 @@ function servePage(req, res, url, code = 200) {
   // Titles/descriptions/images for link previews (WhatsApp, X, Facebook ...) so shared links look good.
   const title = p ? `${p.title} · TROY` : 'TROY';
   const desc = p ? [p.artist, p.date, p.museum].filter(Boolean).join(', ') : 'A calm gallery of public-domain paintings from museums around the world, shown in their original proportions.';
-  const image = p ? p.thumb : `${base}/logo.png`;
+  const image = p ? (p.thumb.startsWith('/') ? base + p.thumb : p.thumb) : `${base}/logo.png`;
   const tags = `<title>${esc(title)}</title>
 <meta property="og:site_name" content="TROY">
 <meta property="og:type" content="website">
@@ -115,6 +158,14 @@ function servePage(req, res, url, code = 200) {
 <link rel="canonical" href="${esc(base + url.pathname)}">
 <meta name="twitter:card" content="${p ? 'summary_large_image' : 'summary'}">`;
   html = html.replace('<title>TROY</title>', tags);
+  if (/^\/legends(\/|$)/.test(url.pathname)) {
+    const match = /^\/legends\/([a-z0-9-]+)/.exec(url.pathname);
+    const entry = match && visibleLegends().find(legend => legend.slug === match[1]);
+    if (match && !entry) code = 404;
+    const legendTitle = entry ? entry.title : 'Legends';
+    html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(legendTitle)} · TROY</title>`)
+      .replace('<head>', '<head>\n<meta name="robots" content="noindex">');
+  }
   res.writeHead(code, { 'Content-Type': MIME['.html'], 'Content-Security-Policy': csp() });
   res.end(html);
 }
