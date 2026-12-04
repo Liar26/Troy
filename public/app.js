@@ -78,8 +78,8 @@
 
 
   /* ---------- share (site or painting) ---------- */
-  let shareEl = null;
-  function closeShare() { shareEl?.remove(); shareEl = null; }
+  let shareEl = null, shareFocus = null;
+  function closeShare() { if (!shareEl) return; shareEl.remove(); shareEl = null; if (shareFocus?.isConnected) shareFocus.focus(); shareFocus = null; }
   function openShare(kind) {
     closeShare();
     const cur = kind === 'painting' && state.cur;
@@ -98,6 +98,7 @@
       ['Pinterest', `https://pinterest.com/pin/create/button/?url=${u}&description=${t}${cur?.thumb ? '&media=' + encodeURIComponent(cur.thumb) : ''}`],
       ['Email', `mailto:?subject=${encodeURIComponent(title)}&body=${t}%0A${u}`],
     ];
+    shareFocus = document.activeElement;
     shareEl = document.createElement('div');
     shareEl.className = 'share-back';
     shareEl.innerHTML = `<div class="share-sheet" role="dialog" aria-modal="true" aria-label="Share">
@@ -133,7 +134,7 @@
           <label>Email (optional, only if you want a reply)
             <input name="email" type="email" maxlength="120" autocomplete="email"></label>
           <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <p class="muted fb-note">We save only what you type here, plus the page you were on. No tracking. <a href="/privacy" data-link>Privacy</a></p>
+          <p class="muted fb-note">We save only what you type here, plus the page you were on, and pass it to the email or chat service we use to receive it. No tracking. <a href="/privacy" data-link>Privacy</a></p>
           <button class="btn btn-primary" type="submit" id="fb-send">Send feedback</button>
           <p id="fb-msg" role="status" class="fb-msg"></p>
         </form>
@@ -142,7 +143,8 @@
   function wireFeedback() {
     const f = $('#fb'); if (!f) return;
     let rating = 0;
-    const from = sessionStorage.getItem('troy.fbfrom') || '';
+    let from = '/feedback';
+    try { const page = sessionStorage.getItem('troy.fbfrom'); if (page && page.startsWith('/') && page.length <= 200) from = page; } catch { /* private mode */ }
     f.addEventListener('click', (e) => {
       const b = e.target.closest('[data-star]'); if (!b) return;
       rating = +b.dataset.star; f.querySelectorAll('.star').forEach((s) => s.classList.toggle('on', +s.dataset.star <= rating));
@@ -227,8 +229,12 @@
   }
 
   /* ---------- theme ---------- */
-  $('#theme-toggle').addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  const labThemeSelect = $('#theme-toggle');
+  labThemeSelect.value = document.documentElement.dataset.theme;
+
+  labThemeSelect.addEventListener('change', () => {
+    const next = labThemeSelect.value;
+    if (next !== 'dark' && next !== 'light') return;
     document.documentElement.dataset.theme = next;
     store.set('troy.theme', next);
   });
@@ -248,7 +254,7 @@
   const ritual = visit();
 
   /* ---------- data ---------- */
-  fetch('/api/site').then((r) => r.json()).then((d) => { state.email = d.email || ''; if (state.bgPath === '/contact') renderPage('/contact'); }).catch(() => {});
+  fetch('/api/site').then((r) => r.json()).then((d) => { state.email = d.email || ''; state.owner = d.owner || ''; if (state.bgPath === '/contact' || state.bgPath === '/privacy') renderPage(state.bgPath); }).catch(() => {});
   const ready = fetch('/api/paintings')
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((list) => { state.paintings = list; state.byId = new Map(list.map((p) => [p.id, p])); if (list.length && window.TroyArt) window.TroyArt.setGlow(pick(list, 'today').thumb); })
@@ -257,7 +263,7 @@
   /* ---------- view helpers ---------- */
   const emptyGallery = () => `<div class="container empty">${state.error
     ? 'The gallery server could not be reached. Please try again in a moment.'
-    : 'The gallery is empty. Run <code>npm run import</code> in the project folder, then refresh.'}</div>`;
+    : 'The gallery is temporarily empty. Please check back soon.'}</div>`;
 
   const frame = (p, { eager = false } = {}) => `
     <figure class="frame-wrap">
@@ -287,16 +293,21 @@
     if (hero.id === today.id && list.length > 1) hero = list[(list.indexOf(hero) + 1) % list.length];
     state.heroId = hero.id;
     return `
-      <section class="container hero">
+      <section class="container hero lab-hero">
         <div class="hero-copy" id="slider">
           <p class="eyebrow">A quiet gallery of public-domain paintings</p>
-          <div class="quotes">${QUOTES.map(([t, a], i) => `<figure class="quote${i ? '' : ' is-active'}"><blockquote>“${esc(t)}”</blockquote><figcaption>${esc(a)}</figcaption></figure>`).join('')}</div>
+          <h1 class="lab-title">Art, at your own pace.</h1><p class="lab-intro">Discover centuries of art. Find something that stays with you.</p><div class="quotes">${QUOTES.map(([t, a], i) => `<figure class="quote${i ? '' : ' is-active'}"><blockquote>“${esc(t)}”</blockquote><figcaption>${esc(a)}</figcaption></figure>`).join('')}</div>
           <div class="dots">${QUOTES.map((_, i) => `<button class="dot-btn" aria-label="Show quote ${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div>
           <div class="hero-actions"><a class="btn btn-primary" href="/explore" data-link>Explore the collection</a></div>
         </div>
         <div>${frame(hero, { eager: true })}<p class="caption" style="margin:14px auto 0"><strong>${esc(hero.title)}</strong>${hero.artist ? ', ' + esc(hero.artist) : ''}</p></div>
       </section>
       ${todaySection(today)}
+      <section class="container section" aria-labelledby="home-legends">
+        <header class="section-head"><h2 id="home-legends">Legends</h2></header>
+        <p class="muted">Read the myths and folklore behind works in the gallery.</p>
+        <div class="hero-actions"><a class="btn" href="/legends" data-link>Explore Legends</a></div>
+      </section>
       ${ritualSection()}`;
   }
 
@@ -317,10 +328,11 @@
         <header class="section-head"><h2>Today’s Selection</h2><span class="muted">${esc(label)}</span></header>
         <div class="today-grid">
           ${frame(p)}
-          <div class="today-info">
+          <div class="today-info"><p class="eyebrow">Spend a moment with art</p>
             <h3>${esc(p.title)}</h3>
             ${p.artist ? `<p class="by">${esc(p.artist)}</p>` : ''}
             <p class="meta">${esc([p.date, p.nationality].filter(Boolean).join(' · '))}</p>
+<p class="lab-reflection">Take a moment. Notice the light, the colours, the details.</p>
             <div class="hero-actions" style="margin-top:10px">
               <a class="btn btn-primary" href="/painting/${p.id}" data-open="${p.id}">View details</a>
               ${saveBtn(p.id)}
@@ -335,15 +347,26 @@
       <section class="container section">
         <header class="section-head"><h2>Your Daily Ritual</h2></header>
         <div class="ritual-body">
-          <p class="streak"><span class="num">${ritual.streak}</span><span class="unit">day streak</span></p>
-          <p class="muted">${ritual.total} ${ritual.total === 1 ? 'day' : 'days'} visited in total · best streak ${ritual.best}. Come back tomorrow to keep it going.</p>
+          <div class="lab-ritual-stat">
+  <span class="lab-stat-num">${ritual.streak}</span>
+  <span class="lab-stat-label">Day streak</span>
+</div>
+<div class="lab-ritual-stat">
+  <span class="lab-stat-num">${ritual.total}</span>
+  <span class="lab-stat-label">Days visited</span>
+</div>
+<div class="lab-ritual-stat">
+  <span class="lab-stat-num">${ritual.best}</span>
+  <span class="lab-stat-label">Best streak</span>
+</div>
+<p class="lab-ritual-note">There is always another painting waiting for you.</p>
         </div>
       </section>`;
   }
 
   function todayView() {
     if (!state.paintings.length) return emptyGallery();
-    return `<div class="container page-head"><h1>Today</h1><p>One painting, chosen for today. It changes at midnight.</p></div>${todaySection(pick(state.paintings, 'today'), true)}${ritualSection()}`;
+    return `<div class="container page-head lab-today-head"><p class="eyebrow">A moment for yourself</p><h1>Today</h1><p>One day. One painting. A moment of quiet.</p></div>${todaySection(pick(state.paintings, 'today'), true)}${ritualSection()}`;
   }
 
   function aboutView() {
@@ -363,30 +386,48 @@
 
     /* ---------- privacy, terms, contact ---------- */
   function privacyView() {
+    const mail = state.email ? `<a href="mailto:${esc(state.email)}?subject=${encodeURIComponent('TROY privacy request')}">${esc(state.email)}</a>` : 'the address on the <a href="/contact" data-link>Contact</a> page';
     return `
-      <div class="container page-head"><h1>Privacy &amp; safety</h1><p>The short version: no accounts, no ads, no cookies, and only anonymous page-view counts.</p></div>
+      <div class="container page-head"><h1>Privacy &amp; safety</h1><p>The short version: no accounts, no ads, no cookies, and only anonymous page-view counts. We only receive personal information if you send us feedback.</p></div>
       <div class="container prose">
-        <h2>What TROY collects</h2>
-        <p>Nothing about you is sent to us or stored on our server, except a message you choose to send through the <a href="/feedback" data-link>Feedback</a> form (your message, optional email, rating and the page you were on, used only to improve TROY or reply to you). There are no accounts, no sign-up, no advertising and no cookies.</p>
-        <h2>Page-view counts</h2>
-        <p>TROY uses <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>, a cookie-free, privacy-friendly counter, to see how many times each page and painting is viewed. It records only the page address, the referring site, a rough browser and screen size, and the country. It stores nothing on your device, creates no profile, and cannot follow you between sites. Nothing else is measured. If you block it, TROY works the same.</p>
-        <h2>What stays in your browser</h2>
-        <p>To remember your choices, TROY saves a few small items in your own browser (local storage): your saved paintings and collections, light or dark theme, your background choice, your daily-visit streak, and the colours it has read from paintings. They never leave your device unless you export them or share a link yourself. You can erase everything by clearing this site’s data in your browser settings.</p>
-        <h2>Third parties, honestly</h2>
-        <p>The paintings are loaded directly from the museums’ own servers, and the text font (Inter) comes from Google Fonts. When your browser fetches those, the museum or Google can see your internet address, as with any website. TROY asks your browser not to tell them which page you were on. The only third-party script allowed on this site is the GoatCounter counter described above; no other scripts, trackers or ads can run.</p>
-        <h2>Ads</h2>
-        <p>There are none, and TROY’s security rules block ad and tracking scripts from loading at all (apart from the anonymous GoatCounter counter described above).</p>
+        <h2>Who runs TROY</h2>
+        <p>${state.owner ? `TROY is run by ${esc(state.owner)}. ` : ''}You can reach us at ${mail}.</p>
+        <h2>What we collect, and why</h2>
+        <ul>
+          <li><b>Feedback you send.</b> Your message, the type and star rating you chose, your email only if you type it, the page you were on, and the time. We use it to read it, improve TROY and reply to you.</li>
+          <li><b>Anonymous page-view counts.</b> <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a> is a cookie-free counter. It records the page address, the site you came from, a rough browser and screen size, and your country, so we can see which pages and paintings are viewed. It stores nothing on your device and creates no profile. If you block it, TROY works the same.</li>
+          <li><b>Technical data.</b> To keep the site running and stop abuse, our server briefly counts requests per internet address (in memory, cleared within about a minute), and our hosting company, Render, processes server logs that include your internet address.</li>
+          <li><b>Items in your own browser.</b> Your saved paintings and collections, theme, background choice, daily-visit streak and colours read from paintings are kept in your browser (local storage). We cannot see them. Clear this site’s data in your browser settings to erase them.</li>
+        </ul>
+        <h2>Who we share it with</h2>
+        <ul>
+          <li><b>Museums and image sources.</b> Paintings load straight from the servers of the Metropolitan Museum of Art, the Art Institute of Chicago, the Cleveland Museum of Art and Wikimedia Commons. They can see your internet address when your browser fetches an image. TROY asks your browser not to tell them which page you were on.</li>
+          <li><b>GoatCounter</b> (page-view counts) and <b>Render</b> (hosting), as described above.</li>
+          <li><b>Feedback delivery.</b> Your feedback is passed to the email or chat service we use to receive it. Those services see what you wrote, including your email if you gave one.</li>
+          <li>We do not sell your information and we do not use it for advertising. The text font is hosted by TROY itself, so Google is not contacted.</li>
+        </ul>
+        <h2>How long we keep it</h2>
+        <ul>
+          <li><b>Feedback:</b> stored on TROY?s server. You can ask us to delete it, including copies we hold in our email or chat service.</li>
+          <li><b>Page-view counts:</b> anonymous, with no message or email in them.</li>
+          <li><b>Server logs:</b> kept by Render under its own rules.</li>
+          <li><b>Items in your browser:</b> until you clear them.</li>
+        </ul>
+        <h2>Your rights and how to use them</h2>
+        <p>Because there are no accounts, the only personal information we may hold about you is feedback you sent. You can ask us what we hold, ask us to correct it, or ask us to delete it. Email ${mail} with roughly when you sent it and the email address you used (if any), and we will reply and act on it. You can also complain to your local data protection authority.</p>
+        <h2>Children</h2>
+        <p>TROY has no accounts, does not ask anyone’s age, and does not knowingly collect personal information from children. The gallery shows historic artworks, and some show nudity, violence or religious scenes, as museums do. If a child has sent us feedback with personal details, email us and we will delete it.</p>
         <h2>Safety</h2>
         <ul>
+          <li>No ads: TROY’s security rules block ad and tracking scripts from loading at all (apart from the anonymous GoatCounter counter).</li>
           <li>Links to the museums open in a new tab and cannot control this page.</li>
-          <li>Share links contain only painting numbers and a collection name, never personal data.</li>
+          <li>Share links contain painting numbers and may include a collection name. Collection names are free text in the URL. Leave personal or sensitive information out of names you share.</li>
           <li>Imported files are checked before use. Only a TROY export file is accepted.</li>
           <li>Only a TROY server administrator can change what the gallery shows.</li>
         </ul>
-        <h2>Children</h2>
-        <p>TROY shows historic paintings from museum collections. Some artworks depict nudity, violence or religious scenes, as museums do. TROY does not collect anything from anyone, including children.</p>
-        <h2>Questions or concerns</h2>
+        <h2>Contact, and paintings that should not be here</h2>
         <p>See <a href="/contact" data-link>Contact</a>. If a painting should not be shown, tell us its page address and we will review and remove it.</p>
+        <p class="muted">Changes to this policy appear on this page.</p>
       </div>`;
   }
   function termsView() {
@@ -419,231 +460,10 @@
         <p><strong>Why is a famous painting missing?</strong> TROY only shows works that museums publish as public domain with a usable image, and each museum owns different paintings. Many famous works are in museums that do not publish open data.</p>
         <p><strong>How do I remove my saves?</strong> They live only in your browser. Delete a collection on the Saves page, or clear this site’s data in your browser settings.</p>
         <p><strong>The page looks wrong or won’t load.</strong> Refresh with Ctrl+F5. If it still fails, tell us your browser and what you saw.</p>
-        <p><strong>Is my data safe?</strong> We do not collect it. See <a href="/privacy" data-link>Privacy &amp; safety</a>.</p>
+        <p><strong>Is my data safe?</strong> See what TROY collects and how it is used in <a href="/privacy" data-link>Privacy &amp; safety</a>.</p>
       </div>`;
   }
 
-  /* Explore (and Saves: the same grid for Saved + your collections) */
-  const SORTS = [['', 'Mixed (new every visit)'], ['old', 'Oldest first'], ['new', 'Newest first'], ['artist', 'Artist A–Z']];
-  const shuffleKey = new Map();
-  function sortList(list, mode) {
-    const out = [...list];
-    if (mode === 'old') out.sort((a, b) => (a.year || 9999) - (b.year || 9999));
-    else if (mode === 'new') out.sort((a, b) => (b.year || 0) - (a.year || 0));
-    else if (mode === 'artist') out.sort((a, b) => (a.artist || '~').localeCompare(b.artist || '~') || (a.year || 0) - (b.year || 0));
-    else { out.forEach((p) => { if (!shuffleKey.has(p.id)) shuffleKey.set(p.id, Math.random()); }); out.sort((a, b) => shuffleKey.get(a.id) - shuffleKey.get(b.id)); }
-    return out;
-  }
-
-  function collectionBar() {
-    if (!colById(state.col) && state.col !== 'saves') state.col = 'saves';
-    const tabs = [['saves', 'Saved', state.saves.size], ...state.cols.map((c) => [c.id, c.name, c.ids.length])];
-    return `
-      <div class="col-bar" role="group" aria-label="Collections">${tabs.map(([id, n, c]) => `<button class="tab" data-col="${esc(id)}" aria-pressed="${state.col === id}">${esc(n)} <span>${c}</span></button>`).join('')}<button class="tab tab-new" id="col-new">+ New collection</button></div>
-      <div class="col-actions">
-        <button class="btn" data-slideshow>Slideshow</button>
-        <button class="btn" id="col-share">Copy share link</button>
-        ${state.col !== 'saves' ? '<button class="btn" id="col-rename">Rename</button><button class="btn" id="col-del">Delete</button>' : ''}
-      </div>`;
-  }
-  const backupBox = () => `
-    <section class="backup">
-      <h2>Take your collections with you</h2>
-      <p class="muted">There are no accounts, so everything lives in this browser. Export a file and import it on another device to move your saves and collections.</p>
-      <div class="col-actions"><button class="btn" id="col-export">Export file</button><label class="btn" for="col-import">Import file</label><input type="file" id="col-import" accept="application/json,.json" hidden><span class="muted" id="backup-msg" aria-live="polite"></span></div>
-    </section>`;
-
-  function exploreView(savedPage = false) {
-    if (!state.paintings.length) return emptyGallery();
-    const f = state.filters;
-    const centuries = [...new Set(state.paintings.map((p) => centuryOf(p.year)).filter(Boolean))].sort((a, b) => a - b);
-    const nats = [...new Set(state.paintings.map((p) => p.nationality).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-    const regions = [...new Set(state.paintings.map((p) => p.region).filter(Boolean))].sort();
-    const museums = [...new Set(state.paintings.map((p) => p.museum).filter(Boolean))].sort();
-    return `
-      <div class="container">
-        <div class="page-head" style="padding-bottom:24px"><h1>${savedPage ? 'My Saves' : 'Explore'}</h1>${savedPage ? '<p>Kept on this device only.</p>' : ''}</div>
-        ${savedPage ? collectionBar() : `
-        <div class="toolbar">
-          <div class="q-wrap"><input class="field" id="q" type="search" autocomplete="off" placeholder="Search title, artist, medium…" aria-label="Search" value="${esc(f.q)}"><div class="sugg" id="sugg" hidden></div></div>
-          <select class="field" id="century" aria-label="Century"><option value="">All centuries</option>${centuries.map((c) => `<option value="${c}"${String(c) === f.century ? ' selected' : ''}>${ordinal(c)} century</option>`).join('')}</select>
-          <select class="field" id="region" aria-label="Region"><option value="">Whole world</option>${regions.map((r) => `<option${r === f.region ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>
-          <select class="field" id="nat" aria-label="Nationality"><option value="">All nationalities</option>${nats.map((n) => `<option${n === f.nat ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
-          ${museums.length > 1 ? `<select class="field" id="museum" aria-label="Museum"><option value="">All museums</option>${museums.map((m) => `<option${m === f.museum ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select>` : ''}
-          <select class="field" id="sort" aria-label="Sort">${SORTS.map(([v, l]) => `<option value="${v}"${v === f.sort ? ' selected' : ''}>${l}</option>`).join('')}</select>
-          <button class="btn" id="masters" role="switch" aria-checked="${f.masters}" aria-pressed="${f.masters}" title="Leonardo, Rembrandt, Van Gogh, Monet and other famous painters">Masters only</button>
-          <button class="btn" id="savedOnly" role="switch" aria-checked="${f.savedOnly}" aria-pressed="${f.savedOnly}">Saved only</button>
-        </div>
-        <div class="tool-row">
-          <div class="chips" role="group" aria-label="Colour"><span class="muted">Colour</span>${COLOURS.map(([n, c]) => `<button class="chip" data-colour="${n}" aria-pressed="${f.colour === n}" aria-label="Colour: ${n}" title="${n}"><i style="background:${c}"></i></button>`).join('')}<span class="muted" id="colour-status" aria-live="polite"></span></div>
-          <button class="btn" data-slideshow>Slideshow</button>
-        </div>`}
-        <p class="count" id="count" aria-live="polite"></p>
-        <div class="masonry" id="grid"></div>
-        ${savedPage ? backupBox() : ''}
-      </div>`;
-  }
-
-  const card = (p) => `
-    <figure class="card">
-      <a class="ph" href="/painting/${p.id}" data-open="${p.id}" style="aspect-ratio:${p.ratio ? (1 / p.ratio).toFixed(4) : '0.8'}" aria-label="Open ${esc(p.title)}">
-        <img src="${esc(p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" loading="lazy" decoding="async">
-      </a>
-      <figcaption>
-        <div><a class="t" href="/painting/${p.id}" data-open="${p.id}">${esc(p.title)}</a><span class="m">${esc([p.artist, p.date].filter(Boolean).join(' · '))}</span></div>
-        <button class="icon-btn" data-save="${p.id}" aria-pressed="${isSaved(p.id)}" aria-label="${isSaved(p.id) ? 'Remove from saves' : 'Save painting'}">${bookmark}</button>
-      </figcaption>
-    </figure>`;
-
-  function wireExplore(savedPage) {
-    const grid = $('#grid'); if (!grid) return;
-    const f = state.filters;
-    watchImages(grid);
-    const members = savedPage ? new Set(currentIds()) : null;
-    const hay = (p) => `${p.title} ${p.artist} ${p.medium || ''} ${p.nationality} ${p.region || ''} ${p.museum || ''} ${p.date}`.toLowerCase();
-    const update = () => {
-      const terms = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      let out = state.paintings.filter((p) => savedPage ? members.has(p.id) :
-        (!terms.length || terms.every((t) => hay(p).includes(t))) &&
-        (!f.century || centuryOf(p.year) === +f.century) &&
-        (!f.nat || p.nationality === f.nat) &&
-        (!f.region || p.region === f.region) &&
-        (!f.museum || p.museum === f.museum) &&
-        (!f.masters || p.famous) &&
-        (!f.savedOnly || isSaved(p.id)) &&
-        (!f.colour || (state.colours[p.id] || []).includes(f.colour)));
-      if (!savedPage) out = sortList(out, f.sort);
-      setCtx(out);
-      grid.innerHTML = out.map(card).join('');
-      $('#count').textContent = out.length
-        ? `${out.length} ${out.length === 1 ? 'painting' : 'paintings'}`
-        : savedPage ? 'Nothing here yet. Tap the bookmark on any painting, or use “Add to collection” in its window.'
-          : f.colour && analysing ? 'Still reading colours…' : 'No paintings match your search.';
-    };
-    state.refresh = update;
-    if (!savedPage) {
-      const q = $('#q'), sg = $('#sugg');
-      const hq = $('#hq'), hsg = $('#hsugg'), hwrap = $('#hdr-search'), tb = $('.toolbar');
-      let t;
-      const suggest = (sgEl = sg) => {
-        const w = f.q.trim().toLowerCase();
-        if (w.length < 2) { sgEl.hidden = true; return; }
-        const arts = [...new Set(state.paintings.map((p) => p.artist).filter((a) => a && a.toLowerCase().includes(w)))].slice(0, 4);
-        const titles = state.paintings.filter((p) => p.title.toLowerCase().includes(w)).slice(0, 4).map((p) => p.title);
-        const items = [...arts.map((a) => ['Artist', a]), ...titles.map((x) => ['Title', x])];
-        sgEl.innerHTML = items.map(([k, v]) => `<button type="button" class="sg-item" data-sg="${esc(v)}"><span>${k}</span>${esc(v)}</button>`).join('');
-        sgEl.hidden = !items.length;
-      };
-      // The page search box and the one in the top bar are the same search: they mirror each other.
-      const wire = (input, sgEl, other) => {
-        input.addEventListener('input', (e) => { f.q = e.target.value; other.value = f.q; clearTimeout(t); t = setTimeout(update, 120); suggest(sgEl); });
-        input.addEventListener('blur', () => setTimeout(() => { sgEl.hidden = true; }, 150));
-        input.addEventListener('keydown', (e) => { if (e.key === 'Escape') sgEl.hidden = true; });
-        sgEl.addEventListener('pointerdown', (e) => {
-          const b = e.target.closest('[data-sg]'); if (!b) return;
-          e.preventDefault(); f.q = b.dataset.sg; q.value = f.q; hq.value = f.q; sgEl.hidden = true; update();
-        });
-      };
-      wire(q, sg, hq); wire(hq, hsg, q);
-      // When the filters scroll out of sight, a search box slides into the top bar.
-      if ('IntersectionObserver' in window && tb) {
-        const io = new IntersectionObserver(([en]) => {
-          const away = !en.isIntersecting && en.boundingClientRect.top < 0;
-          if (away) hq.value = f.q;
-          hwrap.hidden = !away; document.body.classList.toggle('hdr-searching', away);
-          if (!away) hsg.hidden = true;
-        }, { rootMargin: '-72px 0px 0px 0px' });
-        io.observe(tb);
-        state.cleanup = () => { io.disconnect(); hwrap.hidden = true; document.body.classList.remove('hdr-searching'); };
-      }
-      $('#century').addEventListener('change', (e) => { f.century = e.target.value; update(); });
-      $('#nat').addEventListener('change', (e) => { f.nat = e.target.value; update(); });
-      $('#region').addEventListener('change', (e) => { f.region = e.target.value; update(); });
-      $('#museum')?.addEventListener('change', (e) => { f.museum = e.target.value; update(); });
-      $('#sort').addEventListener('change', (e) => { f.sort = e.target.value; update(); });
-      $('#masters').addEventListener('click', (e) => { f.masters = !f.masters; e.currentTarget.setAttribute('aria-checked', f.masters); e.currentTarget.setAttribute('aria-pressed', f.masters); update(); });
-      $('#savedOnly').addEventListener('click', (e) => { f.savedOnly = !f.savedOnly; e.currentTarget.setAttribute('aria-checked', f.savedOnly); e.currentTarget.setAttribute('aria-pressed', f.savedOnly); update(); });
-      document.querySelectorAll('[data-colour]').forEach((b) => b.addEventListener('click', () => {
-        f.colour = f.colour === b.dataset.colour ? '' : b.dataset.colour;
-        document.querySelectorAll('[data-colour]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.colour === f.colour));
-        if (f.colour) analyseColours();
-        update();
-      }));
-      if (f.colour) analyseColours();
-    }
-    update();
-  }
-
-  /* Shared collection (a link someone sent: /c?n=Name&ids=1,2,3) */
-  function sharedView() {
-    const sp = new URLSearchParams(location.search);
-    const name = (sp.get('n') || 'Shared collection').slice(0, 60);
-    const list = (sp.get('ids') || '').split(',').map(Number).filter(Boolean).slice(0, 500).map((id) => state.byId.get(id)).filter(Boolean);
-    setCtx(list);
-    if (!list.length) return '<div class="container empty">This shared collection has no paintings we can show. <a href="/explore" data-link>Explore the gallery</a></div>';
-    return `<div class="container"><div class="page-head" style="padding-bottom:24px"><p class="eyebrow">Shared with you</p><h1>${esc(name)}</h1></div>
-      <div class="col-actions"><button class="btn btn-primary" id="shared-keep">Keep as my collection</button><button class="btn" data-slideshow>Slideshow</button></div>
-      <p class="count">${list.length} ${list.length === 1 ? 'painting' : 'paintings'}</p><div class="masonry" id="grid">${list.map(card).join('')}</div></div>`;
-  }
-
-  /* Artists index, artist page, timeline (all built from the museum's own fields) */
-  const slug = (n) => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  function artistGroups() {
-    const g = new Map();
-    for (const p of state.paintings) {
-      if (!p.artist) continue;
-      const k = slug(p.artist); if (!k) continue;
-      if (!g.has(k)) g.set(k, { slug: k, name: p.artist, nationality: p.nationality, list: [] });
-      g.get(k).list.push(p);
-    }
-    return [...g.values()].sort((a, b) => (b.list[0].famous ? 1 : 0) - (a.list[0].famous ? 1 : 0) || b.list.length - a.list.length || a.name.localeCompare(b.name));
-  }
-  function artistsView() {
-    if (!state.paintings.length) return emptyGallery();
-    const rows = artistGroups().map((a) => `
-      <li><a class="artist-row" href="/artist/${a.slug}" data-link>
-        <span class="an">${esc(a.name)}</span>
-        <span class="am">${esc(a.nationality || '')}</span>
-        <span class="ac">${a.list.length} ${a.list.length === 1 ? 'painting' : 'paintings'}</span>
-        <span class="at">${a.list.slice(0, 4).map((p) => `<img src="${esc(p.thumb)}" alt="" loading="lazy" decoding="async">`).join('')}</span>
-      </a></li>`).join('');
-    return `<div class="container"><div class="page-head" style="padding-bottom:24px"><h1>Artists</h1><p>Famous painters first, then everyone else with a painting in the gallery.</p></div><ul class="artist-list">${rows}</ul></div>`;
-  }
-  function artistView(sl) {
-    const a = artistGroups().find((x) => x.slug === sl);
-    if (!a) return '<div class="container empty">Artist not found. <a href="/artists" data-link>See all artists</a></div>';
-    const list = [...a.list].sort((x, y) => (x.year || 0) - (y.year || 0));
-    const bio = list[0].artistBio; setCtx(list);
-    return `<div class="container"><div class="page-head" style="padding-bottom:24px"><p class="eyebrow"><a href="/artists" data-link>← All artists</a></p><h1>${esc(a.name)}</h1>${bio ? `<p>${esc(bio)}</p>` : ''}</div>
-      <div class="col-actions"><button class="btn" data-slideshow>Slideshow</button></div><p class="count">${list.length} ${list.length === 1 ? 'painting' : 'paintings'}</p><div class="masonry" id="grid">${list.map(card).join('')}</div></div>`;
-  }
-  function timelineView() {
-    if (!state.paintings.length) return emptyGallery();
-    const by = new Map();
-    for (const p of state.paintings) { const c = centuryOf(p.year); if (!c) continue; if (!by.has(c)) by.set(c, []); by.get(c).push(p); }
-    setCtx([...by.keys()].sort((a, b) => a - b).flatMap((c) => [...by.get(c)].sort((x, y) => x.year - y.year)));
-    const secs = [...by.keys()].sort((a, b) => a - b).map((c) => {
-      const list = by.get(c).sort((x, y) => x.year - y.year);
-      return `<section class="tl-sec"><header class="section-head"><h2>${ordinal(c)} century</h2><span class="muted">${list.length} ${list.length === 1 ? 'painting' : 'paintings'}</span></header>
-        <div class="tl-strip">${list.map((p) => `<a class="tl-item" href="/painting/${p.id}" data-open="${p.id}" title="${esc(p.title)}">
-          <img src="${esc(p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" loading="lazy" decoding="async" style="aspect-ratio:${p.ratio ? (1 / p.ratio).toFixed(4) : '0.8'}"><span>${esc(p.date || p.year)}</span></a>`).join('')}</div></section>`;
-    }).join('');
-    return `<div class="container"><div class="page-head" style="padding-bottom:24px"><h1>Timeline</h1><p>The collection through the centuries. Scroll each row sideways.</p></div>${secs}</div>`;
-  }
-
-  /* Quote slider: slow, pauses on hover/focus, no autoplay with reduced motion. */
-  function startSlider(root) {
-    const qs = [...root.querySelectorAll('.quote')], dots = [...root.querySelectorAll('.dot-btn')];
-    let i = 0, timer = null;
-    const show = (n) => { i = (n + qs.length) % qs.length; qs.forEach((q, k) => q.classList.toggle('is-active', k === i)); dots.forEach((d, k) => d.setAttribute('aria-current', k === i)); };
-    const stop = () => clearInterval(timer);
-    const play = () => { stop(); if (!reduceMotion) timer = setInterval(() => show(i + 1), 8000); };
-    dots.forEach((d, k) => d.addEventListener('click', () => { show(k); play(); }));
-    ['mouseenter', 'focusin'].forEach((ev) => root.addEventListener(ev, stop));
-    ['mouseleave', 'focusout'].forEach((ev) => root.addEventListener(ev, play));
-    play();
-    return stop;
-  }
 
   /* ---------- Legends (local trial section; text lives in data/legends.json) ---------- */
   const vf = (t) => esc(t).replace(/\[VERIFY[^\]]*\]/g, (m) => `<mark class="verify">${m}</mark>`);   // makes [VERIFY] notes easy to spot
@@ -693,7 +513,23 @@
       const input = box.closest('.container').querySelector('#lq') || $('#lq');
       if (!box.isConnected || !input) return;
       show(input.value);
-      input.addEventListener('input', () => show(input.value));
+      // Same behaviour as Explore: the page search box and a box in the top bar mirror each other.
+      const lq = $('#lq'), tb = $('#legend-toolbar'), hwrap = $('#hdr-search'), old = $('#hq');
+      if (lq && old && hwrap) {
+        const hq = old.cloneNode(true); old.replaceWith(hq);             // drop any Explore listeners on the top-bar box
+        const oldPh = hq.placeholder; hq.placeholder = 'Search legends…';
+        lq.addEventListener('input', (e) => { hq.value = e.target.value; show(e.target.value); });
+        hq.addEventListener('input', (e) => { lq.value = e.target.value; show(e.target.value); });
+        if ('IntersectionObserver' in window && tb) {
+          const io = new IntersectionObserver(([en]) => {
+            const away = !en.isIntersecting && en.boundingClientRect.top < 0;
+            if (away) hq.value = lq.value;
+            hwrap.hidden = !away; document.body.classList.toggle('hdr-searching', away);
+          }, { rootMargin: '-72px 0px 0px 0px' });
+          io.observe(tb);
+          state.cleanup = () => { io.disconnect(); hwrap.hidden = true; document.body.classList.remove('hdr-searching'); hq.value = ''; hq.placeholder = oldPh; };
+        }
+      } else { input.addEventListener('input', () => show(input.value)); }
     } catch { box.innerHTML = '<p class="muted">Could not load the entries.</p>'; }
   }
   const legendEditions = {
@@ -910,14 +746,515 @@
     return legendRequest;
   }
 
+  /* Explore (and Saves: the same grid for Saved + your collections) */
+  const SORTS = [['', 'Mixed (new every visit)'], ['old', 'Oldest first'], ['new', 'Newest first'], ['artist', 'Artist A–Z']];
+  const shuffleKey = new Map();
+  function sortList(list, mode) {
+    const out = [...list];
+    if (mode === 'old') out.sort((a, b) => (a.year || 9999) - (b.year || 9999));
+    else if (mode === 'new') out.sort((a, b) => (b.year || 0) - (a.year || 0));
+    else if (mode === 'artist') out.sort((a, b) => (a.artist || '~').localeCompare(b.artist || '~') || (a.year || 0) - (b.year || 0));
+    else { out.forEach((p) => { if (!shuffleKey.has(p.id)) shuffleKey.set(p.id, Math.random()); }); out.sort((a, b) => shuffleKey.get(a.id) - shuffleKey.get(b.id)); }
+    return out;
+  }
+
+  function collectionBar() {
+    if (!colById(state.col) && state.col !== 'saves') state.col = 'saves';
+    const tabs = [['saves', 'Saved', state.saves.size], ...state.cols.map((c) => [c.id, c.name, c.ids.length])];
+    return `
+      <div class="col-bar" role="group" aria-label="Collections">${tabs.map(([id, n, c]) => `<button class="tab" data-col="${esc(id)}" aria-pressed="${state.col === id}">${esc(n)} <span>${c}</span></button>`).join('')}<button class="tab tab-new" id="col-new">+ New collection</button></div>
+      <div class="col-actions">
+        <button class="btn" data-slideshow>Slideshow</button>
+        <button class="btn" id="col-share">Copy share link</button>
+        ${state.col !== 'saves' ? '<button class="btn" id="col-rename">Rename</button><button class="btn" id="col-del">Delete</button>' : ''}
+      </div>`;
+  }
+  const backupBox = () => `
+    <section class="backup">
+      <h2>Take your collections with you</h2>
+      <p class="muted">There are no accounts, so everything lives in this browser. Export a file and import it on another device to move your saves and collections.</p>
+      <div class="col-actions"><button class="btn" id="col-export">Export file</button><label class="btn" for="col-import">Import file</label><input type="file" id="col-import" accept="application/json,.json" hidden><span class="muted" id="backup-msg" aria-live="polite"></span></div>
+    </section>`;
+
+  function exploreView(savedPage = false) {
+    if (!state.paintings.length) return emptyGallery();
+    const f = state.filters;
+    const centuries = [...new Set(state.paintings.map((p) => centuryOf(p.year)).filter(Boolean))].sort((a, b) => a - b);
+    const nats = [...new Set(state.paintings.map((p) => p.nationality).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const regions = [...new Set(state.paintings.map((p) => p.region).filter(Boolean))].sort();
+    const museums = [...new Set(state.paintings.map((p) => p.museum).filter(Boolean))].sort();
+    return `
+      <div class="container">
+        <div class="page-head" style="padding-bottom:24px"><h1>${savedPage ? 'My Saves' : 'Explore'}</h1>${savedPage ? '<p>Kept on this device only.</p>' : '<p>Follow your curiosity. Discover something worth spending time with.</p>'}</div>
+        ${savedPage ? collectionBar() : `
+        <div class="toolbar lab-explore-tools">
+          <div class="q-wrap"><input class="field" id="q" type="search" autocomplete="off" placeholder="Search title, artist, medium…" aria-label="Search" value="${esc(f.q)}"><div class="sugg" id="sugg" hidden></div></div>
+                    <select class="field" id="sort" aria-label="Sort">${SORTS.map(([v, l]) => `<option value="${v}"${v === f.sort ? ' selected' : ''}>${l}</option>`).join('')}</select>
+<details class="lab-refine"${f.century || f.region || f.nat || f.museum || f.masters || f.savedOnly ? ' open' : ''}>
+<summary>Refine your discovery</summary>
+<div class="lab-refine-grid">
+<select class="field" id="century" aria-label="Century"><option value="">All centuries</option>${centuries.map((c) => `<option value="${c}"${String(c) === f.century ? ' selected' : ''}>${ordinal(c)} century</option>`).join('')}</select>
+          <select class="field" id="region" aria-label="Region"><option value="">Whole world</option>${regions.map((r) => `<option${r === f.region ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>
+          <select class="field" id="nat" aria-label="Nationality"><option value="">All nationalities</option>${nats.map((n) => `<option${n === f.nat ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+          ${museums.length > 1 ? `<select class="field" id="museum" aria-label="Museum"><option value="">All museums</option>${museums.map((m) => `<option${m === f.museum ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select>` : ''}
+
+          <button class="btn" id="masters" role="switch" aria-checked="${f.masters}" aria-pressed="${f.masters}" title="Leonardo, Rembrandt, Van Gogh, Monet and other famous painters">Masters only</button>
+          <button class="btn" id="savedOnly" role="switch" aria-checked="${f.savedOnly}" aria-pressed="${f.savedOnly}">Saved only</button></div></details>
+        </div>
+        <div class="tool-row">
+          <div class="chips" role="group" aria-label="Colour"><span class="muted">Colour</span>${COLOURS.map(([n, c]) => `<button class="chip" data-colour="${n}" aria-pressed="${f.colour === n}" aria-label="Colour: ${n}" title="${n}"><i style="background:${c}"></i></button>`).join('')}<span class="muted" id="colour-status" aria-live="polite"></span></div>
+          <button class="btn" data-slideshow>Slideshow</button>
+        </div>`}
+        <p class="count" id="count" aria-live="polite"></p>
+        <div class="masonry" id="grid"></div>
+        ${savedPage ? backupBox() : ''}
+      </div>`;
+  }
+
+  const card = (p) => `
+    <figure class="card">
+      <a class="ph" href="/painting/${p.id}" data-open="${p.id}" style="aspect-ratio:${p.ratio ? (1 / p.ratio).toFixed(4) : '0.8'}" aria-label="Open ${esc(p.title)}">
+        <img src="${esc(p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" loading="lazy" decoding="async">
+      </a>
+      <figcaption>
+        <div><a class="t" href="/painting/${p.id}" data-open="${p.id}">${esc(p.title)}</a><span class="m">${esc([p.artist, p.date].filter(Boolean).join(' · '))}</span></div>
+        <button class="icon-btn" data-save="${p.id}" aria-pressed="${isSaved(p.id)}" aria-label="${isSaved(p.id) ? 'Remove from saves' : 'Save painting'}">${bookmark}</button>
+      </figcaption>
+    </figure>`;
+
+  function wireExplore(savedPage) {
+    const grid = $('#grid'); if (!grid) return;
+    const f = state.filters;
+    watchImages(grid);
+    const members = savedPage ? new Set(currentIds()) : null;
+    const hay = (p) => `${p.title} ${p.artist} ${p.medium || ''} ${p.nationality} ${p.region || ''} ${p.museum || ''} ${p.date}`.toLowerCase();
+    const update = () => {
+      const terms = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      let out = state.paintings.filter((p) => savedPage ? members.has(p.id) :
+        (!terms.length || terms.every((t) => hay(p).includes(t))) &&
+        (!f.century || centuryOf(p.year) === +f.century) &&
+        (!f.nat || p.nationality === f.nat) &&
+        (!f.region || p.region === f.region) &&
+        (!f.museum || p.museum === f.museum) &&
+        (!f.masters || p.famous) &&
+        (!f.savedOnly || isSaved(p.id)) &&
+        (!f.colour || (state.colours[p.id] || []).includes(f.colour)));
+      if (!savedPage) out = sortList(out, f.sort);
+      setCtx(out);
+      grid.innerHTML = out.map(card).join('');
+      $('#count').textContent = out.length
+        ? `${out.length} ${out.length === 1 ? 'painting' : 'paintings'}`
+        : savedPage ? 'Nothing here yet. Tap the bookmark on any painting, or use “Add to collection” in its window.'
+          : f.colour && analysing ? 'Still reading colours…' : 'No paintings match your search.';
+    };
+    state.refresh = update;
+    if (!savedPage) {
+      const q = $('#q'), sg = $('#sugg');
+      const oldHq = $('#hq'), oldHsg = $('#hsugg');
+      const hq = oldHq.cloneNode(true), hsg = oldHsg.cloneNode(false);
+      oldHq.replaceWith(hq); oldHsg.replaceWith(hsg);
+      hq.placeholder = 'Search paintings…'; hsg.hidden = true;
+      const hwrap = $('#hdr-search'), tb = $('.toolbar');
+      let t;
+      const suggest = (sgEl = sg) => {
+        const w = f.q.trim().toLowerCase();
+        if (w.length < 2) { sgEl.hidden = true; return; }
+        const arts = [...new Set(state.paintings.map((p) => p.artist).filter((a) => a && a.toLowerCase().includes(w)))].slice(0, 4);
+        const titles = state.paintings.filter((p) => p.title.toLowerCase().includes(w)).slice(0, 4).map((p) => p.title);
+        const items = [...arts.map((a) => ['Artist', a]), ...titles.map((x) => ['Title', x])];
+        sgEl.innerHTML = items.map(([k, v]) => `<button type="button" class="sg-item" data-sg="${esc(v)}"><span>${k}</span>${esc(v)}</button>`).join('');
+        sgEl.hidden = !items.length;
+      };
+      // The page search box and the one in the top bar are the same search: they mirror each other.
+      const wire = (input, sgEl, other) => {
+        const wrap = input.parentElement;
+
+        input.addEventListener('input', (e) => {
+          f.q = e.target.value;
+          other.value = f.q;
+          clearTimeout(t);
+          t = setTimeout(update, 120);
+          suggest(sgEl);
+        });
+
+        wrap.addEventListener('focusout', () => {
+          setTimeout(() => {
+            if (!wrap.contains(document.activeElement)) {
+              sgEl.hidden = true;
+            }
+          }, 0);
+        });
+
+        wrap.addEventListener('keydown', (e) => {
+          if (sgEl.hidden) return;
+
+          const items = [...sgEl.querySelectorAll('[data-sg]')];
+          const n = items.indexOf(document.activeElement);
+
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            input.focus();
+            sgEl.hidden = true;
+          }
+
+          if (!items.length) return;
+
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            items[(n + 1) % items.length].focus();
+          }
+
+          if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            items[n <= 0 ? items.length - 1 : n - 1].focus();
+          }
+        });
+
+        sgEl.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('[data-sg]')) {
+            e.preventDefault();
+          }
+        });
+
+        sgEl.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-sg]');
+          if (!b) return;
+
+          clearTimeout(t);
+          f.q = b.dataset.sg;
+          q.value = f.q;
+          hq.value = f.q;
+          input.focus();
+          sgEl.hidden = true;
+          update();
+        });
+      };
+      wire(q, sg, hq); wire(hq, hsg, q);
+      // When the filters scroll out of sight, a search box slides into the top bar.
+      if ('IntersectionObserver' in window && tb) {
+        const io = new IntersectionObserver(([en]) => {
+          const away = !en.isIntersecting && en.boundingClientRect.top < 0;
+          if (away) hq.value = f.q;
+          hwrap.hidden = !away; document.body.classList.toggle('hdr-searching', away);
+          if (!away) hsg.hidden = true;
+        }, { rootMargin: '-72px 0px 0px 0px' });
+        io.observe(tb);
+        state.cleanup = () => { clearTimeout(t); io.disconnect(); hwrap.hidden = true; hsg.hidden = true; document.body.classList.remove('hdr-searching'); };
+      }
+      $('#century').addEventListener('change', (e) => { f.century = e.target.value; update(); });
+      $('#nat').addEventListener('change', (e) => { f.nat = e.target.value; update(); });
+      $('#region').addEventListener('change', (e) => { f.region = e.target.value; update(); });
+      $('#museum')?.addEventListener('change', (e) => { f.museum = e.target.value; update(); });
+      $('#sort').addEventListener('change', (e) => { f.sort = e.target.value; update(); });
+      $('#masters').addEventListener('click', (e) => { f.masters = !f.masters; e.currentTarget.setAttribute('aria-checked', f.masters); e.currentTarget.setAttribute('aria-pressed', f.masters); update(); });
+      $('#savedOnly').addEventListener('click', (e) => { f.savedOnly = !f.savedOnly; e.currentTarget.setAttribute('aria-checked', f.savedOnly); e.currentTarget.setAttribute('aria-pressed', f.savedOnly); update(); });
+      document.querySelectorAll('[data-colour]').forEach((b) => b.addEventListener('click', () => {
+        f.colour = f.colour === b.dataset.colour ? '' : b.dataset.colour;
+        document.querySelectorAll('[data-colour]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.colour === f.colour));
+        if (f.colour) analyseColours();
+        update();
+      }));
+      if (f.colour) analyseColours();
+    }
+    update();
+  }
+
+  /* Shared collection (a link someone sent: /c?n=Name&ids=1,2,3) */
+  function decodeSharedCollection() {
+    const sp = new URLSearchParams(location.search);
+    const ids = new Set();
+    for (const raw of (sp.get('ids') || '').split(',')) {
+      if (!/^\d+$/.test(raw)) continue;
+      const id = Number(raw);
+      if (!Number.isSafeInteger(id) || id <= 0 || !state.byId.has(id)) continue;
+      ids.add(id);
+      if (ids.size === 500) break;
+    }
+    return { name: (sp.get('n') || 'Shared collection').slice(0, 60), ids: [...ids] };
+  }
+  function sharedView() {
+    const { name, ids } = decodeSharedCollection();
+    const list = ids.map((id) => state.byId.get(id));
+    setCtx(list);
+    if (!list.length) return '<div class="container empty">This shared collection has no paintings we can show. <a href="/explore" data-link>Explore the gallery</a></div>';
+    return `<div class="container"><div class="page-head" style="padding-bottom:24px"><p class="eyebrow">Shared with you</p><h1>${esc(name)}</h1></div>
+      <div class="col-actions"><button class="btn btn-primary" id="shared-keep">Keep as my collection</button><button class="btn" data-slideshow>Slideshow</button></div>
+      <p class="count">${list.length} ${list.length === 1 ? 'painting' : 'paintings'}</p><div class="masonry" id="grid">${list.map(card).join('')}</div></div>`;
+  }
+
+  /* Artists index, artist page, timeline (all built from the museum's own fields) */
+  const slug = (n) => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function artistGroups() {
+    const g = new Map();
+    for (const p of state.paintings) {
+      if (!p.artist) continue;
+      const k = slug(p.artist); if (!k) continue;
+      if (!g.has(k)) g.set(k, { slug: k, name: p.artist, nationality: p.nationality, list: [] });
+      g.get(k).list.push(p);
+    }
+    return [...g.values()].sort((a, b) => (b.list[0].famous ? 1 : 0) - (a.list[0].famous ? 1 : 0) || b.list.length - a.list.length || a.name.localeCompare(b.name));
+  }
+  function labArtistPortrait(a) {
+    const own = a.list.find(p =>
+      /^self[- ]portrait(?:\s*\([^)]*\))?$/i.test(
+        (p.title || '').trim()
+      )
+    );
+
+    const src = own?.thumb;
+
+    const initials = a.name.trim().split(/\s+/)
+      .slice(0, 2).map(n => n[0]).join('');
+
+    return src
+      ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`
+      : `<span class="lab-portrait-placeholder" aria-hidden="true">${esc(initials)}</span>`;
+  }
+
+  function artistsView() {
+    if (!state.paintings.length) return emptyGallery();
+    const rows = artistGroups().map((a) => `
+      <li><a class="artist-row" href="/artist/${a.slug}" data-link>
+        <span class="an">${esc(a.name)}</span>
+        <span class="am">${esc(a.nationality || '')}</span>
+        <span class="ac">${a.list.length} ${a.list.length === 1 ? 'painting' : 'paintings'}</span>
+        <span class="at">${labArtistPortrait(a)}</span>
+      </a></li>`).join('');
+    return `<div class="container"><div class="page-head" style="padding-bottom:24px"><h1>Artists</h1><p>Discover the minds behind the masterpieces.</p></div>
+<div class="lab-index-search">
+    <input class="field" id="lab-artist-q"
+        type="search" autocomplete="off"
+        placeholder="Search artists, nationality..."
+        aria-label="Search artists">
+    <p class="lab-search-count muted"
+        aria-live="polite"></p>
+</div>
+<ul class="artist-list">${rows}</ul></div>`;
+  }
+  function artistView(sl) {
+    const a = artistGroups().find((x) => x.slug === sl);
+    if (!a) return '<div class="container empty">Artist not found. <a href="/artists" data-link>See all artists</a></div>';
+    const list = [...a.list].sort((x, y) => (x.year || 0) - (y.year || 0));
+    const bio = list[0].artistBio; setCtx(list);
+    return `<div class="container"><div class="page-head" style="padding-bottom:24px"><p class="eyebrow"><a href="/artists" data-link>← All artists</a></p><h1>${esc(a.name)}</h1>${bio ? `<p>${esc(bio)}</p>` : ''}</div>
+      <div class="col-actions"><button class="btn" data-slideshow>Slideshow</button></div><p class="count">${list.length} ${list.length === 1 ? 'painting' : 'paintings'}</p><div class="masonry" id="grid">${list.map(card).join('')}</div></div>`;
+  }
+  function timelineView() {
+    if (!state.paintings.length) return emptyGallery();
+    const by = new Map();
+    for (const p of state.paintings) { const c = centuryOf(p.year); if (!c) continue; if (!by.has(c)) by.set(c, []); by.get(c).push(p); }
+    setCtx([...by.keys()].sort((a, b) => a - b).flatMap((c) => [...by.get(c)].sort((x, y) => x.year - y.year)));
+    const secs = [...by.keys()].sort((a, b) => a - b).map((c) => {
+      const list = by.get(c).sort((x, y) => x.year - y.year);
+      return `<section class="tl-sec"><header class="section-head"><h2>${ordinal(c)} century</h2><span class="muted">${list.length} ${list.length === 1 ? 'painting' : 'paintings'}</span></header>
+        <div class="tl-strip">${list.map((p) => `<a class="tl-item" href="/painting/${p.id}" data-open="${p.id}" title="${esc(p.title)}">
+          <img src="${esc(p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" loading="lazy" decoding="async" style="aspect-ratio:${p.ratio ? (1 / p.ratio).toFixed(4) : '0.8'}"><span class="lab-tl-title">${esc(p.title)}</span><span class="lab-tl-date">${esc(p.date || p.year)}</span></a>`).join('')}</div></section>`;
+    }).join('');
+    return `<div class="container"><div class="page-head" style="padding-bottom:24px"><h1>Timeline</h1><p>A journey through centuries of art. Explore each century at your own pace.</p></div>
+<div class="lab-index-search">
+    <input class="field" id="lab-timeline-q"
+        type="search" autocomplete="off"
+        placeholder="Search paintings, artists, years..."
+        aria-label="Search timeline">
+    <p class="lab-search-count muted"
+        aria-live="polite"></p>
+</div>
+${secs}</div>`;
+  }
+
+  /* Quote slider: slow, pauses on hover/focus, no autoplay with reduced motion. */
+  let labQuotesPaused = reduceMotion;
+
+  function startSlider(root) {
+    const qs = [...root.querySelectorAll('.quote')];
+    const dots = [...root.querySelectorAll('.dot-btn')];
+    let i = 0, timer = null;
+
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.className = 'lab-quote-control';
+    root.querySelector('.dots').appendChild(control);
+
+    const show = (n) => {
+      i = (n + qs.length) % qs.length;
+      qs.forEach((q, k) =>
+        q.classList.toggle('is-active', k === i));
+      dots.forEach((d, k) =>
+        d.setAttribute('aria-current', k === i));
+    };
+
+    const stop = () => clearInterval(timer);
+
+    const play = () => {
+      stop();
+      if (!labQuotesPaused && !document.hidden &&
+          !root.matches(':hover') &&
+          !root.contains(document.activeElement)) {
+        timer = setInterval(() => show(i + 1), 8000);
+      }
+    };
+
+    const sync = () => {
+      control.textContent = labQuotesPaused
+        ? 'Play quotes' : 'Pause quotes';
+    };
+
+    control.addEventListener('click', () => {
+      labQuotesPaused = !labQuotesPaused;
+      sync();
+      play();
+    });
+
+    dots.forEach((d, k) =>
+      d.addEventListener('click', () => {
+        show(k);
+        play();
+      }));
+
+    root.addEventListener('mouseenter', stop);
+    root.addEventListener('mouseleave', play);
+    root.addEventListener('focusin', stop);
+    root.addEventListener('focusout', () => {
+      queueMicrotask(play);
+    });
+
+    document.addEventListener('visibilitychange', play);
+
+    sync();
+    play();
+
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', play);
+    };
+  }
+
   /* ---------- router ---------- */
+
+  /* TROY LAB DISCOVERY 13E */
+
+  function wireLabSearch(kind) {
+    const input = document.getElementById(
+      kind === 'artists'
+        ? 'lab-artist-q'
+        : 'lab-timeline-q'
+    );
+
+    if (!input) return;
+
+    const count = input.parentElement.querySelector(
+      '.lab-search-count'
+    );
+
+    const normalize = value =>
+      String(value ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+
+    function filter() {
+      const terms = normalize(input.value)
+        .trim().split(/\s+/).filter(Boolean);
+
+      const matches = value => {
+        const text = normalize(value);
+        return terms.every(term => text.includes(term));
+      };
+
+      if (kind === 'artists') {
+        const rows = [...view.querySelectorAll(
+          '.artist-list > li'
+        )];
+
+        let total = 0;
+
+        rows.forEach(row => {
+          const name = row.querySelector('.an');
+          const nat = row.querySelector('.am');
+
+          const found = matches(
+            `${name?.textContent || ''} ${nat?.textContent || ''}`
+          );
+
+          row.hidden = !found;
+          if (found) total++;
+        });
+
+        count.textContent = total
+          ? `${total} ${total === 1 ? 'artist' : 'artists'}`
+          : 'No artists match your search.';
+
+      } else {
+
+        const sections = [...view.querySelectorAll(
+          '.tl-sec'
+        )];
+
+        const visible = [];
+
+        sections.forEach(section => {
+          const century = section.querySelector('h2')
+            ?.textContent || '';
+
+          let total = 0;
+
+          section.querySelectorAll('.tl-item')
+            .forEach(item => {
+
+              const p = state.byId.get(
+                Number(item.dataset.open)
+              );
+
+              const text = [
+                century,
+                p?.title,
+                p?.artist,
+                p?.date,
+                p?.year,
+                item.textContent
+              ].join(' ');
+
+              const found = matches(text);
+
+              item.hidden = !found;
+
+              if (found) {
+                total++;
+                if (p) visible.push(p);
+              }
+            });
+
+          section.hidden = total === 0;
+
+          const label = section.querySelector(
+            '.section-head .muted'
+          );
+
+          if (label) {
+            label.textContent =
+              `${total} ${total === 1 ? 'painting' : 'paintings'}`;
+          }
+        });
+
+        setCtx(visible);
+
+        count.textContent = visible.length
+          ? `${visible.length} ${visible.length === 1 ? 'painting' : 'paintings'}`
+          : 'No paintings match your search.';
+      }
+    }
+
+    input.addEventListener('input', filter);
+    filter();
+  }
+
   const PAGES = {
     '/': { title: 'TROY', render: homeView, after() { const s = $('#slider'); if (s) state.cleanup = startSlider(s); watchImages(view); } },
     '/explore': { title: 'Explore · TROY', render: () => exploreView(false), after: () => wireExplore(false) },
     '/saves': { title: 'My Saves · TROY', render: () => exploreView(true), after: () => wireExplore(true) },
     '/today': { title: 'Today · TROY', render: todayView, after: () => watchImages(view) },
-    '/artists': { title: 'Artists · TROY', render: artistsView, after: () => watchImages(view) },
-    '/timeline': { title: 'Timeline · TROY', render: timelineView, after: () => watchImages(view) },
+    '/artists': { title: 'Artists · TROY', render: artistsView, after() { wireLabSearch('artists'); watchImages(view); } },
+    '/timeline': { title: 'Timeline · TROY', render: timelineView, after() { wireLabSearch('timeline'); watchImages(view); } },
     '/c': { title: 'Shared collection · TROY', render: sharedView, after: () => watchImages(view) },
     '/about': { title: 'About · TROY', render: aboutView, after() {} },
     '/privacy': { title: 'Privacy & safety · TROY', render: privacyView, after() {} },
@@ -939,7 +1276,7 @@
     page.after();
     initReveal();
     document.querySelectorAll('[data-nav]').forEach((a) => {
-      if (a.dataset.nav === path || (lm && a.dataset.nav === '/legends')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (a.dataset.nav === path) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     syncSaves();
   }
@@ -1219,8 +1556,9 @@
     }
     if (t.closest('#col-export')) { download('troy-collections.json', JSON.stringify({ app: 'troy', saves: [...state.saves], collections: state.cols }, null, 2)); return; }
     if (t.closest('#shared-keep')) {
-      const sp = new URLSearchParams(location.search), ids = (sp.get('ids') || '').split(',').map(Number).filter(Boolean);
-      const c = createCollection(sp.get('n') || 'Shared collection', ids); if (c) { state.col = c.id; navigate('/saves'); } return;
+      const { name, ids } = decodeSharedCollection();
+      if (!ids.length) return;
+      const c = createCollection(name, ids); if (c) { state.col = c.id; navigate('/saves'); } return;
     }
     const open = e.target.closest('[data-open]');
     if (open && plainClick(e)) { e.preventDefault(); openPainting(+open.dataset.open); return; }
@@ -1247,6 +1585,45 @@
   });
 
   document.addEventListener('keydown', (e) => {
+
+    // TROY LAB: keep Tab inside the active painting overlay.
+    const activeDialog = shareEl
+      ? shareEl.querySelector('[role="dialog"]')
+      : state.zoom
+        ? state.zoom.el
+        : state.show
+          ? document.querySelector('.show')
+          : modalRoot.querySelector('.modal');
+
+    if (activeDialog && e.key === 'Tab') {
+      const items = [...activeDialog.querySelectorAll(
+        'a[href], button, input, select, textarea, [tabindex]'
+      )].filter(el =>
+        !el.disabled &&
+        el.tabIndex >= 0 &&
+        el.getClientRects().length &&
+        getComputedStyle(el).visibility === 'visible'
+      );
+
+      if (items.length) {
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+
+        if (!items.includes(active)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && active === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+
     if (shareEl) { if (e.key === 'Escape') { closeShare(); e.stopPropagation(); } return; }
     if (state.zoom) {
       if (e.key === 'Escape') { closeZoom(); e.stopPropagation(); } else if (e.key === '+' || e.key === '=') state.zoom.zoomBy(1.4); else if (e.key === '-') state.zoom.zoomBy(1 / 1.4);
@@ -1274,4 +1651,32 @@
   /* ---------- boot ---------- */
   syncSaves();
   route();
+})();
+
+
+
+
+
+
+/* TROY LAB SETTINGS MENU 13D */
+(function () {
+    const menu = document.getElementById('lab-settings');
+    if (!menu) return;
+
+    document.addEventListener('click', e => {
+        if (!menu.open) return;
+        if (!menu.contains(e.target) ||
+            e.target.closest('.lab-settings-links a')) {
+            menu.open = false;
+        }
+    });
+
+    document.addEventListener('keydown', e => {
+        if (menu.open && e.key === 'Escape') {
+            menu.open = false;
+            menu.querySelector('summary').focus();
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, true);
 })();

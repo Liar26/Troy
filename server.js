@@ -12,7 +12,7 @@ const PUBLIC = path.join(__dirname, 'public');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
-  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2',
 };
 const PAGES = /^\/(explore|today|about|saves|artists|timeline|c|privacy|terms|contact|feedback)?\/?$|^\/artist\/[a-z0-9-]+\/?$|^\/legends(\/[a-z0-9-]+)?\/?$|^\/painting\/\d+\/?$/;
 
@@ -51,7 +51,7 @@ function csp() {
   let hash = '';
   try { const m = /<script>([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8')); if (m) hash = ` 'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`; } catch { /* ignore */ }
   return [
-    "default-src 'self'", `script-src 'self' https://gc.zgo.at${hash}`, "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src https://fonts.gstatic.com",
+    "default-src 'self'", `script-src 'self' https://gc.zgo.at${hash}`, "style-src 'self' 'unsafe-inline'", "font-src 'self'",
     "img-src 'self' data: blob: https: http: https://troy.goatcounter.com", "connect-src 'self' https://troy.goatcounter.com", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
   ].join('; ');
 }

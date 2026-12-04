@@ -1,3 +1,8 @@
+/* Inter, self-hosted (SIL Open Font License, see /fonts/Inter-LICENSE.txt): no request ever goes to Google */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 200; font-display: swap; src: url("/fonts/inter-latin-200-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 300; font-display: swap; src: url("/fonts/inter-latin-300-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/inter-latin-500-normal.woff2") format("woff2"); }
 /* TROY · Art skin: a quiet interface so the background art can breathe.
    Loaded after styles.css (it only overrides). Colours are in the two blocks below.
    The background itself is drawn by art.js (pick a style with the "Art" button in the header). */
@@ -224,3 +229,3270 @@ label.btn { cursor: pointer; }
 .fb-msg { min-height: 1.4em; margin: 0; font-size: 14px; }
 .fb-thanks { font-size: 18px; }
 @media print { .share-back { display: none; } }
+
+/* Legends (trial) */
+.legend-grid { display: grid; grid-template-columns: 1fr; gap: 20px; padding-bottom: 48px; }
+.legend-card { display: grid; gap: 8px; align-content: start; padding: 22px; border: 1px solid var(--line); border-radius: 12px; transition: border-color .3s var(--ease), color .3s var(--ease); }
+.legend-card:hover { border-color: var(--accent); }
+.legend-card h2 { font-size: 1.25rem; font-weight: 300; letter-spacing: -.02em; }
+.legend-card p { color: var(--muted); font-size: .92rem; }
+.legend-label { color: var(--muted); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
+.legend-prose h2, .legend-h { font-size: 1.2rem; font-weight: 400; letter-spacing: -.01em; }
+.legend-h { margin: 40px 0 16px; }
+.legend-sources { padding-left: 1.1em; display: grid; gap: 6px; }
+.legend-toolbar { margin-bottom: 12px; }
+.legend-count { font-size: .85rem; margin: 0 0 16px; }
+/* Legend plates: wide rectangular tiles, painting left, text right */
+.legend-plate { display: grid; grid-template-columns: minmax(240px, 38%) 1fr; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); transition: border-color .3s var(--ease); }
+.legend-plate:hover { border-color: var(--accent); }
+.lp-art { background: var(--frame); display: grid; grid-template-rows: 1fr auto; gap: 8px; padding: 14px; min-height: 240px; }
+.lp-main { display: grid; place-items: center; min-height: 200px; }
+.lp-main img { max-width: 100%; max-height: 300px; width: auto; height: auto; object-fit: contain; }   /* whole painting, never cropped */
+.lp-empty span { color: var(--muted); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; border: 1px dashed var(--line); border-radius: 8px; padding: 18px 14px; }
+.lp-more { display: flex; gap: 8px; justify-content: center; }
+.lp-more img { height: 52px; width: auto; max-width: 30%; object-fit: contain; opacity: .85; }
+.lp-text { display: grid; gap: 10px; align-content: center; padding: 28px 32px; }
+.lp-text h2 { font-size: 1.6rem; font-weight: 300; letter-spacing: -.02em; }
+.lp-sum { color: var(--text); }
+.lp-body { color: var(--muted); font-size: .95rem; line-height: 1.6; }
+.lp-go { color: var(--accent); font-size: .85rem; margin-top: 4px; }
+@media (max-width: 700px) { .legend-plate { grid-template-columns: 1fr; } .lp-text { padding: 20px; } }
+mark.verify { background: transparent; color: var(--accent); border: 1px dashed var(--line); border-radius: 4px; padding: 0 4px; font-size: .85em; }
+@media (max-width: 560px) { .nav { flex-wrap: wrap; gap: 4px 20px; } }
+
+
+/* TROY LAB T01 - Gallery Entrance */
+
+.lab-hero {
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    padding-block: clamp(40px, 6vw, 90px);
+    gap: clamp(24px, 4vw, 64px);
+}
+
+.lab-hero .hero-copy {
+    gap: 20px;
+}
+
+.lab-title {
+    font-size: clamp(2.8rem, 5.5vw, 5.2rem);
+    font-weight: 300;
+    line-height: 1.04;
+    letter-spacing: -.055em;
+    max-width: 10ch;
+}
+
+.lab-intro {
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.7;
+    max-width: 34ch;
+}
+
+.lab-hero .eyebrow {
+    color: var(--accent);
+    font-weight: 400;
+    font-size: .72rem;
+    letter-spacing: .18em;
+}
+
+.lab-hero .quote blockquote {
+    font-size: clamp(1rem, 1.5vw, 1.3rem);
+    line-height: 1.5;
+    letter-spacing: -.01em;
+    font-weight: 400;
+}
+
+.lab-hero .quote figcaption {
+    margin-top: 8px;
+    color: var(--text);
+    font-size: .78rem;
+}
+
+.lab-hero .quotes {
+    border-left: 1px solid var(--accent);
+    padding-left: 18px;
+}
+
+.lab-hero .btn-primary {
+    padding: 15px 26px;
+    border-radius: 4px;
+}
+
+.lab-hero .frame {
+    padding: clamp(7px, 1vw, 12px);
+    box-shadow: 0 35px 65px -30px var(--shadow);
+}
+
+.lab-hero .frame img {
+    max-height: min(66vh, 740px);
+}
+
+.lab-hero .frame:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+.lab-hero .caption {
+    font-size: .85rem;
+    color: var(--text);
+}
+
+@media (min-width: 900px) {
+    .lab-hero {
+        grid-template-columns: .8fr 1.2fr;
+        min-height: 76vh;
+    }
+}
+
+@media (max-width: 760px) {
+    .lab-hero {
+        padding-block: 36px;
+    }
+
+    .lab-title {
+        font-size: clamp(2.5rem, 10vw, 4rem);
+    }
+
+    .lab-hero .hero-copy {
+        gap: 16px;
+    }
+
+    .lab-hero .frame img {
+        max-height: 55vh;
+    }
+}
+
+/* END TROY LAB T01 */
+
+
+/* TROY LAB ARTWORK 01 */
+
+.hero {
+    gap: clamp(24px, 4vw, 60px);
+    background: transparent;
+    padding-block: clamp(35px, 5vw, 75px);
+}
+
+.hero-copy {
+    gap: 20px;
+    min-width: 0;
+}
+
+.hero .quote blockquote {
+    font-size: clamp(1.2rem, 2vw, 1.65rem);
+    line-height: 1.45;
+    font-weight: 400;
+}
+
+.hero .lab-title {
+    font-size: clamp(2.5rem, 4.5vw, 4.5rem);
+    line-height: 1.08;
+}
+
+.hero .frame img {
+    max-height: min(72vh, 800px);
+    max-width: 100%;
+    width: auto;
+    height: auto;
+}
+
+.hero .caption {
+    font-size: .9rem;
+}
+
+@media (min-width: 900px) {
+    .hero {
+        grid-template-columns:
+            minmax(0, .65fr) minmax(0, 1.35fr);
+        min-height: 76vh;
+    }
+}
+
+@media (max-width: 899px) {
+    .hero {
+        min-height: 0;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .hero .frame img {
+        max-height: 55vh;
+    }
+}
+
+/* END TROY LAB ARTWORK 01 */
+
+
+/* TROY LAB TYPOGRAPHY 02 */
+
+:root[data-theme="dark"] {
+    --lab-readable: #b2bab5;
+}
+
+:root[data-theme="light"] {
+    --lab-readable: #555b58;
+}
+
+body {
+    font-weight: 400;
+}
+
+.nav a,
+.saves-link {
+    color: var(--lab-readable);
+    font-weight: 400;
+}
+
+.nav a[aria-current="page"],
+.saves-link[aria-current="page"] {
+    color: var(--text);
+    font-weight: 500;
+}
+
+.nav a:hover,
+.saves-link:hover {
+    color: var(--accent);
+}
+
+.hero .quote blockquote {
+    font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: -.01em;
+}
+
+.hero .quote figcaption {
+    color: var(--lab-readable);
+    font-size: .82rem;
+    line-height: 1.5;
+}
+
+.hero .lab-intro {
+    color: var(--text);
+    font-weight: 400;
+    line-height: 1.75;
+}
+
+.caption {
+    color: var(--lab-readable);
+    line-height: 1.6;
+}
+
+.caption strong {
+    color: var(--text);
+    font-weight: 500;
+}
+
+.card .t {
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+.card .m {
+    color: var(--lab-readable);
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.field {
+    font-weight: 400;
+}
+
+/* END TROY LAB TYPOGRAPHY 02 */
+
+
+/* TROY LAB HEADER 03B - minimal underline + slash */
+
+:root[data-theme="dark"] {
+    --lab-nav-underline: #c6a86a;
+}
+
+:root[data-theme="light"] {
+    --lab-nav-underline: #9a7442;
+}
+
+.wordmark {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.wordmark::after {
+    content: "/";
+    display: inline-block;
+    margin-left: 12px;
+    color: var(--muted);
+    font-weight: 300;
+    font-size: 1.05em;
+    line-height: 1;
+    opacity: .9;
+}
+
+.nav a {
+    position: relative;
+}
+
+.nav a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -8px;
+    height: 2px;
+    background: var(--lab-nav-underline);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .18s ease, opacity .18s ease;
+    opacity: 0;
+}
+
+.nav a[aria-current="page"]::after,
+.nav a:hover::after {
+    transform: scaleX(1);
+    opacity: 1;
+}
+
+.nav a[aria-current="page"] {
+    color: var(--text);
+}
+
+/* END TROY LAB HEADER 03B */
+
+
+/* TROY LAB HEADER 03C */
+
+:root[data-theme="dark"] {
+    --lab-nav-underline: #999999;
+}
+
+:root[data-theme="light"] {
+    --lab-nav-underline: #777777;
+}
+
+.wordmark::after {
+    content: "";
+    display: inline-block;
+    width: 1px;
+    height: 32px;
+    background: var(--muted);
+    margin-left: 12px;
+    opacity: .65;
+    flex-shrink: 0;
+}
+
+/* END TROY LAB HEADER 03C */
+
+
+/* TROY LAB ATMOSPHERE 04 */
+
+body[data-art="ink"] .art {
+    opacity: .65;
+}
+
+body[data-art="contours"] .art {
+    opacity: .40;
+}
+
+body[data-art="cloud"] .art {
+    opacity: .50;
+}
+
+body[data-art="flow"] .art {
+    opacity: .40;
+}
+
+body[data-art="waves"] .art {
+    opacity: .55;
+}
+
+body[data-art="stars"] .art {
+    opacity: .60;
+}
+
+body[data-art="halftone"] .art {
+    opacity: .35;
+}
+
+body[data-art="aurora"] .art {
+    opacity: .75;
+}
+
+body[data-art="rings"] .art {
+    opacity: .30;
+}
+
+body[data-art="glow"] .art-glow {
+    opacity: calc(var(--glow-o) * .65);
+}
+
+/* END TROY LAB ATMOSPHERE 04 */
+
+
+/* TROY LAB QUIET 04B */
+
+body[data-art="ink"] .art {
+    opacity: .30;
+}
+
+body[data-art="contours"] .art {
+    opacity: .15;
+}
+
+body[data-art="cloud"] .art {
+    opacity: .20;
+}
+
+body[data-art="flow"] .art {
+    opacity: .20;
+}
+
+body[data-art="aurora"] .art {
+    opacity: .35;
+}
+
+body[data-art="glow"] .art-glow {
+    opacity: calc(var(--glow-o) * .45);
+    filter: blur(100px) saturate(.85);
+}
+
+/* END TROY LAB QUIET 04B */
+
+
+/* TROY LAB PALETTE 05 */
+
+:root[data-theme="dark"] {
+    --bg: #0e1111;
+    --surface: #191d1c;
+    --frame: #141817;
+    --text: #e7e6e0;
+    --muted: #a6ada8;
+    --line: #303633;
+    --accent: #86b9ad;
+    --accent-ink: #0e1111;
+    --lab-readable: #b2bab5;
+    --lab-control: #69716e;
+}
+
+:root[data-theme="light"] {
+    --bg: #f4f2ed;
+    --surface: #eae7df;
+    --frame: #faf9f5;
+    --text: #222421;
+    --muted: #555b58;
+    --line: #d2d0c7;
+    --accent: #3f6f68;
+    --accent-ink: #f4f2ed;
+    --lab-readable: #555b58;
+    --lab-control: #737770;
+}
+
+.field {
+    background-color: var(--bg);
+    border-color: var(--lab-control);
+}
+
+.btn:not(.btn-primary),
+.art-btn,
+.tab {
+    border-color: var(--lab-control);
+}
+
+.field:hover,
+.btn:not(.btn-primary):hover,
+.art-btn:hover,
+.tab:hover,
+.tab[aria-pressed="true"] {
+    border-color: var(--accent);
+}
+
+.field:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-color: var(--accent);
+}
+
+.sg-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.dot-btn:not([aria-current="true"])::after {
+    background: var(--lab-control);
+}
+
+::selection {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+/* END TROY LAB PALETTE 05 */
+
+
+/* TROY LAB EXPLORE 06 */
+
+.container:has(> .lab-explore-tools) .page-head {
+    padding-top: clamp(40px, 5vw, 72px);
+}
+
+.container:has(> .lab-explore-tools) .page-head h1 {
+    font-size: clamp(2.8rem, 5vw, 4.5rem);
+}
+
+.container:has(> .lab-explore-tools) .page-head p {
+    font-weight: 400;
+    line-height: 1.7;
+}
+
+.toolbar.lab-explore-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    gap: 16px;
+    padding-top: 10px;
+    padding-bottom: 20px;
+}
+
+.toolbar.lab-explore-tools .q-wrap {
+    grid-column: auto;
+    min-width: 0;
+}
+
+.lab-explore-tools .field {
+    min-height: 48px;
+    border-radius: 5px;
+    font-size: .9rem;
+}
+
+.lab-explore-tools #q {
+    font-size: 1rem;
+    padding-inline: 20px;
+}
+
+.lab-refine {
+    grid-column: 1 / -1;
+}
+
+.lab-refine summary {
+    padding: 14px 0;
+    cursor: pointer;
+    color: var(--text);
+    font-size: .9rem;
+}
+
+.lab-refine summary::marker {
+    color: var(--muted);
+}
+
+.lab-refine summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+.lab-refine-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    padding-block: 8px 18px;
+}
+
+.lab-refine-grid .btn {
+    min-height: 44px;
+    border-radius: 5px;
+    justify-self: stretch;
+}
+
+.container:has(> .lab-explore-tools) .tool-row {
+    padding-block: 14px;
+}
+
+.container:has(> .lab-explore-tools) .chip {
+    width: 32px;
+    height: 32px;
+}
+
+.container:has(> .lab-explore-tools) .chip i {
+    width: 19px;
+    height: 19px;
+}
+
+.container:has(> .lab-explore-tools) .count {
+    padding-block: 16px 32px;
+    font-size: .85rem;
+}
+
+.container:has(> .lab-explore-tools) .masonry {
+    column-gap: 32px;
+}
+
+.container:has(> .lab-explore-tools) .card {
+    margin-bottom: 40px;
+}
+
+.container:has(> .lab-explore-tools) .card figcaption {
+    padding-top: 13px;
+}
+
+.container:has(> .lab-explore-tools) .card .t {
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.container:has(> .lab-explore-tools) .card .m {
+    margin-top: 4px;
+}
+
+.container:has(> .lab-explore-tools) .ph:hover img {
+    transform: none;
+}
+
+.container:has(> .lab-explore-tools) .ph:focus-visible,
+.container:has(> .lab-explore-tools) .chip:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+@media (min-width: 880px) {
+    .container:has(> .lab-explore-tools) .masonry {
+        columns: 3;
+        column-gap: 38px;
+    }
+}
+
+@media (max-width: 759px) {
+    .toolbar.lab-explore-tools {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lab-refine-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .container:has(> .lab-explore-tools) .masonry {
+        column-gap: 18px;
+    }
+
+    .container:has(> .lab-explore-tools) .chip {
+        width: 44px;
+        height: 44px;
+    }
+}
+
+@media (max-width: 380px) {
+    .lab-refine-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* END TROY LAB EXPLORE 06 */
+
+
+/* TROY LAB CURVES 06B */
+
+.btn,
+.btn-primary,
+.art-btn,
+.tab,
+.lab-hero .btn-primary,
+.lab-refine-grid .btn,
+.field:not(textarea),
+.lab-explore-tools .field:not(textarea) {
+    border-radius: 999px;
+}
+
+.btn,
+.art-btn,
+.tab {
+    padding-inline: 20px;
+}
+
+.lab-explore-tools .field:not(textarea) {
+    padding-inline: 20px;
+}
+
+textarea.field {
+    border-radius: 12px;
+}
+
+/* END TROY LAB CURVES 06B */
+
+
+/* TROY LAB PAINTING 07 */
+
+@media screen {
+
+    .modal-backdrop {
+        background: var(--bg);
+        backdrop-filter: none;
+    }
+
+    .modal-panel {
+        max-width: 1480px;
+        box-shadow: none;
+        border-color: var(--line);
+    }
+
+    .modal-media {
+        background: var(--surface);
+        padding: clamp(20px, 3vw, 48px);
+        min-width: 0;
+    }
+
+    .modal-media img {
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        object-fit: contain;
+    }
+
+    .modal-info {
+        padding: clamp(28px, 3vw, 48px);
+        gap: 28px;
+    }
+
+    .modal-info h2 {
+        font-size: clamp(1.8rem, 3vw, 3rem);
+        font-weight: 300;
+        line-height: 1.15;
+        letter-spacing: -.035em;
+    }
+
+    .modal-info .artist-line {
+        color: var(--accent);
+        font-weight: 400;
+        font-size: 1.05rem;
+    }
+
+    .modal-info .artist-bio {
+        font-weight: 400;
+        line-height: 1.8;
+        margin-top: 16px;
+    }
+
+    .modal-info .facts {
+        gap: 18px;
+        padding-top: 24px;
+    }
+
+    .modal-info .facts dt {
+        font-size: .72rem;
+        text-transform: uppercase;
+        letter-spacing: .10em;
+        color: var(--muted);
+    }
+
+    .modal-info .facts dd {
+        margin-top: 5px;
+        line-height: 1.6;
+    }
+
+    .modal-info .actions {
+        gap: 10px;
+        padding-block: 24px;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+    }
+
+    .modal-info .actions .btn {
+        border-radius: 999px;
+        min-height: 42px;
+        font-size: .85rem;
+    }
+
+    .modal-info .actions [data-save] {
+        background: var(--text);
+        color: var(--bg);
+        border-color: var(--text);
+    }
+
+    .modal-info .actions [data-save][aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+    }
+
+    .modal-close {
+        width: 44px;
+        height: 44px;
+        background: var(--bg);
+        border: 1px solid var(--lab-control, var(--line));
+    }
+
+    .m-nav {
+        background: var(--bg);
+        border-color: var(--lab-control, var(--line));
+    }
+
+    .modal-info .related h3 {
+        font-size: .75rem;
+        letter-spacing: .15em;
+        margin-bottom: 18px;
+    }
+
+    .modal-info .rel-row {
+        gap: 14px;
+    }
+
+    .modal-info .rel-row img {
+        height: 112px;
+        max-width: none;
+    }
+
+    .modal-info .credit {
+        line-height: 1.7;
+    }
+
+    .zoom {
+        background: var(--bg);
+    }
+
+    .zoom img {
+        max-width: 92vw;
+        max-height: calc(100dvh - 150px);
+    }
+
+    .zoom-ctl button {
+        min-width: 44px;
+        height: 44px;
+        border-color: var(--lab-control, var(--line));
+    }
+
+    .zoom-hint {
+        bottom: 24px;
+        padding-inline: 20px;
+        line-height: 1.5;
+    }
+
+    .modal button:focus-visible,
+    .modal a:focus-visible,
+    .zoom button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+    }
+
+}
+
+@media screen and (min-width: 900px) {
+
+    .modal-panel {
+        grid-template-columns:
+            minmax(0, 1.7fr) minmax(340px, 1fr);
+        height: min(90dvh, 100%);
+        overflow: hidden;
+    }
+
+    .modal-media {
+        min-height: 0;
+    }
+
+    .modal-media img {
+        max-height: 76vh;
+    }
+
+    .modal-info {
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--line) transparent;
+    }
+
+}
+
+@media screen and (max-width: 899px) {
+
+    .modal-media {
+        padding: 20px;
+    }
+
+    .modal-media img {
+        max-height: 60vh;
+    }
+
+    .modal-info {
+        padding: 28px 22px;
+        gap: 24px;
+    }
+
+    .modal-info h2 {
+        font-size: clamp(1.7rem, 6vw, 2.5rem);
+    }
+
+    .modal-info .rel-row img {
+        height: 96px;
+    }
+
+}
+
+/* END TROY LAB PAINTING 07 */
+
+
+/* TROY LAB TODAY 08 */
+
+.lab-today-head {
+    padding-block: clamp(48px, 6vw, 90px) 40px;
+}
+
+.lab-today-head .eyebrow {
+    color: var(--accent);
+    font-size: .72rem;
+    margin: 0 0 18px;
+}
+
+.lab-today-head h1 {
+    font-size: clamp(3rem, 6vw, 5rem);
+    font-weight: 300;
+}
+
+.lab-today-head > p:last-child {
+    font-size: 1.05rem;
+    line-height: 1.7;
+}
+
+.section:has(> .today-grid) .section-head {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.section:has(> .today-grid) .section-head h2 {
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.today-grid {
+    padding-block: 12px 32px;
+    gap: clamp(32px, 5vw, 80px);
+}
+
+.today-grid .frame img {
+    max-height: min(72vh, 760px);
+    max-width: 100%;
+    width: auto;
+    height: auto;
+}
+
+.today-info {
+    gap: 16px;
+}
+
+.today-info .eyebrow {
+    color: var(--accent);
+    font-size: .72rem;
+}
+
+.today-info h3 {
+    font-size: clamp(2rem, 3.5vw, 3.5rem);
+    font-weight: 300;
+    letter-spacing: -.035em;
+    line-height: 1.15;
+}
+
+.today-info .by {
+    color: var(--accent);
+    font-size: 1.05rem;
+}
+
+.today-info .meta {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.lab-reflection {
+    color: var(--lab-readable, var(--muted));
+    font-size: .95rem;
+    line-height: 1.8;
+    max-width: 35ch;
+    margin-block: 12px;
+    border-left: 1px solid var(--line);
+    padding-left: 18px;
+}
+
+.today-info .hero-actions {
+    align-items: center;
+}
+
+.ritual-body {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    padding-block: 36px;
+}
+
+.lab-ritual-stat {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+
+.lab-ritual-stat + .lab-ritual-stat {
+    border-left: 1px solid var(--line);
+    padding-left: clamp(12px, 3vw, 36px);
+}
+
+.lab-stat-num {
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums;
+}
+
+.lab-stat-label {
+    color: var(--muted);
+    font-size: .85rem;
+}
+
+.lab-ritual-note {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: .9rem;
+    line-height: 1.7;
+    padding-top: 18px;
+}
+
+@media (min-width: 900px) {
+    .today-grid {
+        grid-template-columns:
+            minmax(0, 1.6fr) minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .today-grid .frame img {
+        max-height: 58vh;
+    }
+
+    .ritual-body {
+        gap: 12px;
+    }
+
+    .lab-ritual-stat + .lab-ritual-stat {
+        padding-left: 12px;
+    }
+
+    .lab-stat-label {
+        font-size: .75rem;
+    }
+}
+
+/* END TROY LAB TODAY 08 */
+
+
+/* TROY LAB HISTORY 10 */
+
+/* Artists */
+
+.container:has(> .artist-list) .page-head,
+.container:has(> .tl-sec) .page-head {
+    padding-top: clamp(48px, 6vw, 90px);
+}
+
+.container:has(> .artist-list) .page-head h1,
+.container:has(> .tl-sec) .page-head h1 {
+    font-size: clamp(3rem, 6vw, 5rem);
+    font-weight: 300;
+    letter-spacing: -.04em;
+}
+
+.container:has(> .artist-list) .page-head p,
+.container:has(> .tl-sec) .page-head p {
+    font-size: 1.05rem;
+    line-height: 1.75;
+}
+
+.artist-list {
+    margin-top: 24px;
+}
+
+.artist-row {
+    padding-block: 28px;
+    grid-template-columns:
+        minmax(0, 1.4fr)
+        minmax(0, .65fr)
+        auto auto;
+    gap: 18px 28px;
+}
+
+.artist-row .an {
+    font-size: clamp(1.3rem, 2vw, 2rem);
+    font-weight: 300;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.artist-row .am,
+.artist-row .ac {
+    color: var(--lab-readable, var(--muted));
+    font-size: .85rem;
+    font-weight: 400;
+}
+
+.artist-row .at {
+    gap: 10px;
+}
+
+.artist-row .at img {
+    width: clamp(48px, 5vw, 76px);
+    height: clamp(48px, 5vw, 76px);
+    object-fit: contain;
+    background: var(--frame);
+    opacity: 1;
+}
+
+.artist-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+/* Timeline */
+
+.tl-sec {
+    margin-top: 40px;
+    margin-bottom: 80px;
+}
+
+.tl-sec .section-head {
+    border-top: 1px solid var(--line);
+    padding-top: 28px;
+    padding-bottom: 24px;
+    flex-wrap: wrap;
+}
+
+.tl-sec .section-head h2 {
+    font-size: clamp(1.8rem, 3.5vw, 3rem);
+    font-weight: 300;
+    letter-spacing: -.035em;
+}
+
+.tl-strip {
+    gap: 30px;
+    padding-block: 8px 28px;
+    scrollbar-color:
+        var(--lab-control, var(--muted)) transparent;
+}
+
+.tl-item {
+    min-width: 0;
+    max-width: 85vw;
+}
+
+.tl-item img {
+    height: clamp(190px, 27vw, 340px);
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    box-shadow: none;
+}
+
+.tl-item:hover img {
+    transform: none;
+}
+
+.tl-item .lab-tl-title {
+    max-width: 28ch;
+    white-space: normal;
+    font-size: .95rem;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.5;
+    margin-top: 14px;
+}
+
+.tl-item .lab-tl-date {
+    font-size: .82rem;
+    color: var(--muted);
+    margin-top: 5px;
+}
+
+.tl-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+/* Mobile */
+
+@media (max-width: 760px) {
+    .artist-row {
+        grid-template-columns:
+            minmax(0, 1fr) auto;
+        grid-template-areas:
+            "name count"
+            "nationality previews";
+        gap: 12px;
+        padding-block: 22px;
+    }
+
+    .artist-row .an {
+        grid-area: name;
+    }
+
+    .artist-row .am {
+        display: block;
+        grid-area: nationality;
+    }
+
+    .artist-row .ac {
+        grid-area: count;
+        font-size: .75rem;
+    }
+
+    .artist-row .at {
+        display: flex;
+        grid-area: previews;
+        justify-content: flex-end;
+    }
+
+    .artist-row .at img {
+        width: 48px;
+        height: 48px;
+    }
+
+    .artist-row .at img:nth-child(n+3) {
+        display: none;
+    }
+
+    .tl-strip {
+        gap: 20px;
+    }
+
+    .tl-sec {
+        margin-bottom: 48px;
+    }
+}
+
+/* END TROY LAB HISTORY 10 */
+
+
+/* TROY LAB TIMELINE 10B */
+
+.tl-sec {
+    margin-top: 28px;
+    margin-bottom: 48px;
+}
+
+.tl-sec .section-head {
+    padding-top: 20px;
+    padding-bottom: 18px;
+}
+
+.tl-sec .section-head h2 {
+    font-size: clamp(1.5rem, 2.8vw, 2.25rem);
+}
+
+.tl-strip {
+    gap: 22px;
+    padding-block: 6px 18px;
+}
+
+.tl-item img {
+    height: clamp(140px, 18vw, 220px);
+    width: auto;
+    object-fit: contain;
+}
+
+.tl-item .lab-tl-title {
+    font-size: .875rem;
+    font-weight: 400;
+    max-width: 22ch;
+    margin-top: 10px;
+}
+
+.tl-item .lab-tl-date {
+    font-size: .78rem;
+    margin-top: 4px;
+}
+
+@media (max-width: 760px) {
+    .tl-item img {
+        height: 160px;
+    }
+
+    .tl-strip {
+        gap: 16px;
+    }
+
+    .tl-sec {
+        margin-bottom: 36px;
+    }
+}
+
+/* END TROY LAB TIMELINE 10B */
+
+
+/* TROY LAB ARTISTS 10C */
+
+.container:has(> .artist-list) .page-head {
+    padding-top: clamp(32px, 4vw, 56px);
+}
+
+.container:has(> .artist-list) .page-head h1 {
+    font-size: clamp(2.5rem, 4.5vw, 3.5rem);
+}
+
+.artist-list {
+    margin-top: 12px;
+}
+
+.artist-row {
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+    grid-template-areas:
+        "portrait name count"
+        "portrait nationality count";
+    gap: 3px 18px;
+    padding-block: 13px;
+    align-items: center;
+}
+
+.artist-row .an {
+    grid-area: name;
+    font-size: clamp(1rem, 1.5vw, 1.25rem);
+    font-weight: 400;
+    align-self: end;
+}
+
+.artist-row .am {
+    grid-area: nationality;
+    display: block;
+    font-size: .8rem;
+    align-self: start;
+}
+
+.artist-row .ac {
+    grid-area: count;
+    font-size: .8rem;
+    white-space: nowrap;
+}
+
+.artist-row .at {
+    grid-area: portrait;
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    background: var(--frame);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.artist-row .at img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 1;
+}
+
+.lab-portrait-placeholder {
+    font-size: .9rem;
+    font-weight: 300;
+    color: var(--muted);
+    letter-spacing: .06em;
+}
+
+.artist-row:hover {
+    background: color-mix(
+        in srgb, var(--surface) 40%, transparent
+    );
+}
+
+@media (max-width: 600px) {
+    .artist-row {
+        grid-template-columns: 44px minmax(0, 1fr) auto;
+        gap: 3px 12px;
+        padding-block: 12px;
+    }
+
+    .artist-row .at {
+        width: 44px;
+        height: 44px;
+    }
+
+    .artist-row .ac {
+        font-size: .72rem;
+    }
+}
+
+/* END TROY LAB ARTISTS 10C */
+
+
+/* TROY LAB COLLECTIONS 11 */
+
+/* Private and shared collection headings */
+
+.container:has(> .col-bar) .page-head,
+.container:has(> .col-actions #shared-keep) .page-head {
+    padding-top: clamp(32px, 5vw, 64px);
+}
+
+.container:has(> .col-bar) .page-head h1,
+.container:has(> .col-actions #shared-keep) .page-head h1 {
+    font-size: clamp(2.5rem, 4.5vw, 3.5rem);
+    font-weight: 300;
+    letter-spacing: -.04em;
+    overflow-wrap: anywhere;
+}
+
+.container:has(> .col-bar) .page-head p {
+    font-weight: 400;
+    line-height: 1.7;
+}
+
+/* Collection selection */
+
+.col-bar {
+    gap: 10px;
+    padding-block: 12px 24px;
+    border-bottom: 1px solid var(--line);
+}
+
+.col-bar .tab {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.col-bar .tab[aria-pressed="true"] {
+    color: var(--bg);
+    background: var(--text);
+    border-color: var(--text);
+    font-weight: 500;
+}
+
+.col-bar .tab span {
+    opacity: .8;
+    font-variant-numeric: tabular-nums;
+}
+
+.col-bar .tab-new {
+    border-style: dashed;
+}
+
+/* Collection controls */
+
+.container > .col-actions {
+    gap: 10px;
+    padding-block: 20px 12px;
+}
+
+.col-actions .btn {
+    min-height: 44px;
+    border-radius: 999px;
+    font-size: .85rem;
+}
+
+.col-actions #col-del {
+    color: var(--muted);
+}
+
+.col-actions #col-del:hover {
+    color: var(--text);
+    border-color: var(--text);
+}
+
+/* Private gallery presentation */
+
+.container:has(> .col-bar) .masonry,
+.container:has(> .col-actions #shared-keep) .masonry {
+    column-gap: 30px;
+}
+
+.container:has(> .col-bar) .card,
+.container:has(> .col-actions #shared-keep) .card {
+    margin-bottom: 32px;
+}
+
+.container:has(> .col-bar) .card figcaption,
+.container:has(> .col-actions #shared-keep) .card figcaption {
+    padding-top: 12px;
+}
+
+.container:has(> .col-bar) .card .t {
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.container:has(> .col-bar) .card .m {
+    color: var(--muted);
+    margin-top: 5px;
+}
+
+.container:has(> .col-bar) .ph:hover img,
+.container:has(> .col-actions #shared-keep) .ph:hover img {
+    transform: none;
+}
+
+.container:has(> .col-bar) .count {
+    padding-block: 12px 24px;
+}
+
+/* Collection backup */
+
+.backup {
+    max-width: none;
+    margin-block: 48px 64px;
+    padding-block: 28px;
+    border-top: 1px solid var(--line);
+}
+
+.backup h2 {
+    font-size: clamp(1.3rem, 2vw, 1.65rem);
+    font-weight: 300;
+    margin-bottom: 14px;
+}
+
+.backup p {
+    max-width: 62ch;
+    font-size: .9rem;
+    line-height: 1.8;
+}
+
+.backup .col-actions {
+    padding-top: 8px;
+    gap: 12px;
+}
+
+.col-bar .tab:focus-visible,
+.col-actions .btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+@media (min-width: 880px) {
+    .container:has(> .col-bar) .masonry,
+    .container:has(> .col-actions #shared-keep) .masonry {
+        columns: 3;
+    }
+}
+
+@media (max-width: 600px) {
+    .col-bar {
+        gap: 8px;
+    }
+
+    .col-bar .tab {
+        padding-inline: 14px;
+        font-size: .8rem;
+    }
+
+    .container:has(> .col-bar) .masonry,
+    .container:has(> .col-actions #shared-keep) .masonry {
+        column-gap: 16px;
+    }
+
+    .backup {
+        margin-block: 32px 48px;
+    }
+}
+
+/* END TROY LAB COLLECTIONS 11 */
+
+
+/* TROY LAB MOBILE 12 */
+
+@media screen {
+
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    summary:focus-visible,
+    .frame:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+    }
+
+    .share-sheet {
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+    }
+
+}
+
+@media screen and (max-width: 760px) {
+
+    :root {
+        --gutter: clamp(16px, 4vw, 28px);
+        --section: 48px;
+    }
+
+    .site-header {
+        background: var(--bg);
+    }
+
+    .header-inner,
+    body.hdr-searching .header-inner {
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        padding-block: 8px;
+    }
+
+    .wordmark {
+        gap: 8px;
+    }
+
+    .wordmark b,
+    body.hdr-searching .wordmark b {
+        display: inline;
+        font-size: .85rem;
+        letter-spacing: .22em;
+    }
+
+    .wordmark::after {
+        height: 24px;
+        margin-left: 4px;
+    }
+
+    .logo {
+        height: 30px;
+    }
+
+    .controls {
+        order: 1;
+        gap: 4px;
+        flex-wrap: wrap;
+        font-size: .8rem;
+        max-width: 100%;
+    }
+
+    .controls .icon-btn {
+        width: 44px;
+        height: 44px;
+    }
+
+    .controls .art-btn {
+        min-height: 44px;
+        padding-inline: 12px;
+    }
+
+    .controls .saves-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+    }
+
+    .site-header .nav,
+    body.hdr-searching .site-header .nav {
+        display: flex;
+        order: 2;
+        width: 100%;
+        min-width: 0;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 20px;
+        padding: 2px 4px 6px;
+        scrollbar-width: thin;
+    }
+
+    .site-header .nav a {
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+        min-height: 44px;
+        white-space: nowrap;
+        font-size: .85rem;
+    }
+
+    .nav a::after {
+        bottom: 4px;
+    }
+
+    .hdr-search:not([hidden]) {
+        order: 3;
+        flex: 1 1 100%;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .hdr-search .field {
+        min-height: 44px;
+    }
+
+    /* Homepage */
+
+    .hero,
+    .lab-hero {
+        min-height: 0;
+        padding-block: 32px;
+        gap: 30px;
+    }
+
+    .hero .lab-title {
+        font-size: clamp(2.3rem, 9vw, 3.5rem);
+        line-height: 1.08;
+    }
+
+    .hero .lab-intro {
+        font-size: .95rem;
+    }
+
+    .hero .quote blockquote {
+        font-size: 1.05rem;
+        line-height: 1.55;
+    }
+
+    .hero .frame img {
+        max-height: 56vh;
+    }
+
+    /* Discovery controls */
+
+    .btn,
+    .tab,
+    .field {
+        min-height: 44px;
+        max-width: 100%;
+    }
+
+    input.field,
+    select.field,
+    textarea.field {
+        font-size: 1rem;
+    }
+
+    .chip {
+        width: 44px;
+        height: 44px;
+    }
+
+    .section-head {
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    /* Painting viewer */
+
+    .modal {
+        padding: 0;
+    }
+
+    .modal-panel {
+        max-height: 100dvh;
+        width: 100%;
+        min-width: 0;
+        overscroll-behavior: contain;
+    }
+
+    .modal-media {
+        padding: 56px 18px 20px;
+    }
+
+    .modal-media img {
+        max-height: 56vh;
+    }
+
+    .modal-info {
+        min-width: 0;
+        padding: 24px 18px 36px;
+    }
+
+    .modal-info h2 {
+        padding-right: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .modal-info .actions {
+        gap: 8px;
+    }
+
+    .modal-info .actions .btn {
+        min-height: 44px;
+    }
+
+    .m-nav {
+        width: 44px;
+        height: 44px;
+    }
+
+    .zoom-ctl {
+        top: 12px;
+        right: 12px;
+        left: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .show img {
+        max-height: calc(100dvh - 200px);
+    }
+
+    .show-ctl {
+        opacity: 1;
+    }
+
+    .show-ctl button {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .share-sheet {
+        padding: 20px;
+    }
+
+    .site-footer .container {
+        gap: 16px;
+        line-height: 1.8;
+    }
+
+}
+
+@media screen and (min-width: 420px)
+              and (max-width: 759px) {
+
+    .container:has(> .lab-explore-tools) .masonry {
+        columns: 2;
+        column-gap: 16px;
+    }
+
+}
+
+@media screen and (max-width: 380px) {
+
+    .controls {
+        margin-left: 0;
+    }
+
+    .artist-row {
+        column-gap: 8px;
+    }
+
+    .artist-row .an {
+        font-size: .95rem;
+    }
+
+    .lab-refine-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .nav a::after {
+        transition: none;
+    }
+
+    .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+
+}
+
+/* END TROY LAB MOBILE 12 */
+
+
+/* TROY LAB MOBILE 12B */
+
+@media screen and (max-width: 760px) {
+
+    :root {
+        --gutter: 16px;
+        --section: 36px;
+    }
+
+    /* Compact header */
+
+    .site-header .header-inner,
+    body.hdr-searching .header-inner {
+        gap: 2px 6px;
+        padding-block: 4px;
+        min-height: 0;
+    }
+
+    .site-header .wordmark {
+        gap: 6px;
+        min-height: 44px;
+        flex-shrink: 0;
+    }
+
+    .site-header .wordmark b,
+    body.hdr-searching .wordmark b {
+        font-size: .8rem;
+        letter-spacing: .18em;
+    }
+
+    .site-header .logo {
+        height: 28px;
+    }
+
+    .wordmark::after {
+        height: 22px;
+        margin-left: 4px;
+    }
+
+    .site-header .controls {
+        gap: 2px;
+        font-size: .75rem;
+        margin-left: auto;
+    }
+
+    .controls .art-btn {
+        width: 44px;
+        height: 44px;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .controls .icon-btn {
+        width: 44px;
+        height: 44px;
+    }
+
+    .controls .saves-link {
+        font-size: .75rem;
+        min-height: 44px;
+    }
+
+    /* Fit every navigation link */
+
+    .site-header .nav,
+    body.hdr-searching .site-header .nav {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0;
+        padding: 0;
+        overflow: visible;
+        width: 100%;
+    }
+
+    .site-header .nav a {
+        font-size: .75rem;
+        justify-content: center;
+        min-height: 44px;
+        padding-inline: 2px;
+    }
+
+    .site-header .nav a::after {
+        left: 8px;
+        right: 8px;
+        bottom: 3px;
+    }
+
+    .hdr-search:not([hidden]) {
+        margin-block: 4px;
+    }
+
+    /* Compact page introductions */
+
+    #view .page-head {
+        padding-block: 26px 20px;
+    }
+
+    #view .page-head h1 {
+        font-size: clamp(2rem, 7.5vw, 2.8rem);
+        line-height: 1.12;
+    }
+
+    #view .page-head p {
+        font-size: .875rem;
+        line-height: 1.6;
+        margin-top: 8px;
+    }
+
+    /* Homepage */
+
+    .hero,
+    .lab-hero {
+        padding-block: 24px;
+        gap: 18px;
+    }
+
+    .hero .hero-copy {
+        gap: 12px;
+    }
+
+    .hero .eyebrow {
+        font-size: .65rem;
+        letter-spacing: .12em;
+    }
+
+    .hero .lab-title {
+        font-size: clamp(2rem, 8vw, 3rem);
+        line-height: 1.08;
+        max-width: none;
+    }
+
+    .hero .lab-intro {
+        font-size: .875rem;
+        line-height: 1.55;
+    }
+
+    .hero .quotes {
+        padding-left: 12px;
+    }
+
+    .hero .quote blockquote {
+        font-size: .9rem;
+        line-height: 1.5;
+    }
+
+    .hero .quote figcaption {
+        font-size: .73rem;
+        margin-top: 6px;
+    }
+
+    .hero .dots {
+        gap: 0;
+    }
+
+    .hero .dot-btn {
+        width: 32px;
+        height: 32px;
+    }
+
+    .hero .hero-actions .btn {
+        font-size: .85rem;
+        padding: 12px 20px;
+        min-height: 44px;
+    }
+
+    .hero .frame {
+        padding: 6px;
+    }
+
+    .hero .frame img {
+        max-height: 50vh;
+    }
+
+    .hero .caption {
+        font-size: .78rem;
+    }
+
+    /* Compact Explore */
+
+    .toolbar.lab-explore-tools {
+        gap: 10px;
+        padding-block: 4px 10px;
+    }
+
+    .lab-explore-tools .field {
+        min-height: 44px;
+        padding-block: 10px;
+        padding-left: 16px;
+    }
+
+    .lab-explore-tools #q {
+        font-size: 1rem;
+    }
+
+    .lab-refine summary {
+        min-height: 44px;
+        padding-block: 10px;
+        font-size: .85rem;
+    }
+
+    .lab-refine-grid {
+        gap: 8px;
+        padding-block: 4px 10px;
+    }
+
+    .container:has(> .lab-explore-tools) .tool-row {
+        gap: 8px;
+        padding-block: 8px;
+    }
+
+    .tool-row .chips {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 4px;
+        width: 100%;
+    }
+
+    .chips > .muted {
+        grid-column: 1 / -1;
+        font-size: .75rem;
+    }
+
+    #colour-status:empty {
+        display: none;
+    }
+
+    .container:has(> .lab-explore-tools) .chip {
+        width: 44px;
+        height: 44px;
+        justify-self: center;
+        border-color: transparent;
+    }
+
+    .container:has(> .lab-explore-tools) .chip[aria-pressed="true"] {
+        border-color: var(--text);
+    }
+
+    .chip:hover {
+        transform: none;
+    }
+
+    .tool-row .btn {
+        font-size: .8rem;
+        padding: 10px 18px;
+    }
+
+    .container:has(> .lab-explore-tools) .count {
+        padding-block: 8px 16px;
+    }
+
+    /* Smaller gallery cards */
+
+    .container:has(> .lab-explore-tools) .masonry,
+    .container:has(> .col-bar) .masonry {
+        columns: 2;
+        column-gap: 12px;
+    }
+
+    .container:has(> .lab-explore-tools) .card,
+    .container:has(> .col-bar) .card {
+        margin-bottom: 22px;
+    }
+
+    .card figcaption {
+        gap: 2px;
+        padding-top: 8px;
+    }
+
+    .card figcaption > div {
+        min-width: 0;
+    }
+
+    .card .t {
+        font-size: .82rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .card .m {
+        font-size: .72rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .card figcaption .icon-btn {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+    }
+
+    /* Compact artist directory */
+
+    .artist-row {
+        grid-template-columns: 42px minmax(0, 1fr) auto;
+        gap: 2px 10px;
+        padding-block: 10px;
+        min-height: 62px;
+    }
+
+    .artist-row .at {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+    }
+
+    .artist-row .lab-portrait-placeholder {
+        width: 100%;
+        margin: 0;
+        text-align: center;
+        font-size: .8rem;
+    }
+
+    .artist-row .an {
+        font-size: .95rem;
+        line-height: 1.3;
+    }
+
+    .artist-row .am,
+    .artist-row .ac {
+        font-size: .72rem;
+    }
+
+    /* Smaller Timeline and Today */
+
+    .tl-item img {
+        height: 145px;
+    }
+
+    .tl-strip {
+        gap: 14px;
+    }
+
+    .today-grid {
+        gap: 22px;
+    }
+
+    .today-info h3 {
+        font-size: 1.7rem;
+    }
+
+    .lab-stat-num {
+        font-size: 1.8rem;
+    }
+
+}
+
+/* Extra-small phones */
+
+@media screen and (max-width: 374px) {
+
+    .site-header .wordmark {
+        gap: 4px;
+    }
+
+    .site-header .wordmark b {
+        font-size: .72rem;
+    }
+
+    .site-header .logo {
+        height: 26px;
+    }
+
+    .wordmark::after {
+        display: none;
+    }
+
+    .site-header .nav,
+    body.hdr-searching .site-header .nav {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .container:has(> .lab-explore-tools) .masonry,
+    .container:has(> .col-bar) .masonry {
+        columns: 1;
+    }
+
+    .lab-refine-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+}
+
+/* END TROY LAB MOBILE 12B */
+
+
+/* TROY LAB POLISH 13 */
+
+/* Quotation controls */
+
+.hero .dots {
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.lab-quote-control {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font: inherit;
+    font-size: .75rem;
+    cursor: pointer;
+    margin-left: 12px;
+    padding: 8px 10px;
+    min-height: 44px;
+    border-radius: 999px;
+}
+
+.lab-quote-control:hover {
+    color: var(--text);
+}
+
+/* Refined search suggestions */
+
+.sugg {
+    border-radius: 14px;
+    padding: 6px;
+    border-color: var(--lab-control, var(--line));
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+.sg-item {
+    border-radius: 8px;
+    min-height: 44px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.sg-item:focus-visible {
+    background: var(--surface);
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+/* Footer */
+
+.site-footer {
+    padding-block: 28px;
+    font-size: .8rem;
+    line-height: 1.8;
+}
+
+.site-footer .container {
+    align-items: baseline;
+    gap: 12px 28px;
+}
+
+.site-footer a,
+.site-footer .linklike {
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 4px;
+}
+
+.site-footer a:hover,
+.site-footer .linklike:hover {
+    color: var(--text);
+    text-decoration-color: var(--muted);
+}
+
+/* Consistent focus */
+
+.lab-quote-control:focus-visible,
+.wordmark:focus-visible,
+.tab:focus-visible,
+.chip:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+/* Empty gallery */
+
+.empty {
+    max-width: 680px;
+    padding-block: clamp(48px, 8vw, 100px);
+    line-height: 1.8;
+}
+
+/* Mobile finishing touches */
+
+@media (max-width: 760px) {
+
+    .site-footer {
+        padding-block: 24px;
+        font-size: .75rem;
+    }
+
+    .site-footer .container {
+        gap: 12px;
+    }
+
+    .lab-quote-control {
+        font-size: .7rem;
+        margin-left: 4px;
+    }
+
+    .sugg {
+        max-height: 35vh;
+    }
+
+}
+
+/* END TROY LAB POLISH 13 */
+
+
+/* TROY LAB CLEAN 13B */
+
+/* Desktop cleanup */
+
+.site-header .header-inner {
+    min-height: 64px;
+    gap: 8px 22px;
+    padding-block: 8px;
+}
+
+.site-header .logo {
+    height: 36px;
+}
+
+.site-header .nav {
+    gap: clamp(12px, 1.1vw, 20px);
+    font-size: .86rem;
+}
+
+.site-header .controls {
+    gap: 10px;
+}
+
+.container:has(> .lab-explore-tools) .page-head,
+.container:has(> .artist-list) .page-head,
+.container:has(> .tl-sec) .page-head,
+.container:has(> .col-bar) .page-head {
+    padding-top: clamp(26px, 3vw, 46px);
+    padding-bottom: 18px;
+}
+
+#view .page-head h1,
+.container:has(> .lab-explore-tools) .page-head h1,
+.container:has(> .artist-list) .page-head h1,
+.container:has(> .tl-sec) .page-head h1,
+.container:has(> .col-bar) .page-head h1 {
+    font-size: clamp(2.4rem, 4.4vw, 4rem);
+    line-height: 1.06;
+}
+
+#view .page-head p,
+.container:has(> .lab-explore-tools) .page-head p,
+.container:has(> .artist-list) .page-head p,
+.container:has(> .tl-sec) .page-head p,
+.container:has(> .col-bar) .page-head p {
+    font-size: .98rem;
+    line-height: 1.65;
+    max-width: 36ch;
+}
+
+.toolbar.lab-explore-tools {
+    padding-top: 0;
+    padding-bottom: 14px;
+    gap: 12px;
+    grid-template-columns: minmax(0, 2.1fr) minmax(240px, .9fr);
+}
+
+.lab-refine summary {
+    padding-block: 10px;
+}
+
+.container:has(> .lab-explore-tools) .tool-row {
+    padding-block: 10px;
+}
+
+.hero,
+.lab-hero {
+    min-height: 0;
+    padding-block: 20px 14px;
+    gap: 22px;
+}
+
+.hero .hero-copy {
+    gap: 14px;
+}
+
+.hero .lab-title {
+    font-size: clamp(2.7rem, 4.5vw, 4.2rem);
+    line-height: 1.04;
+}
+
+.hero .lab-intro {
+    font-size: .95rem;
+    line-height: 1.6;
+    max-width: 28ch;
+}
+
+.hero .quote blockquote {
+    font-size: clamp(1rem, 1.3vw, 1.22rem);
+}
+
+.hero .frame img {
+    max-height: 58vh;
+}
+
+.hero .caption {
+    font-size: .82rem;
+}
+
+/* Mobile cleanup */
+
+@media screen and (max-width: 760px) {
+
+    .site-header .header-inner,
+    body.hdr-searching .header-inner {
+        gap: 2px 6px;
+        padding-block: 4px;
+        min-height: 0;
+    }
+
+    .site-header .wordmark {
+        gap: 6px;
+        min-height: 40px;
+    }
+
+    .site-header .wordmark b {
+        font-size: .78rem;
+        letter-spacing: .16em;
+    }
+
+    .site-header .logo {
+        height: 27px;
+    }
+
+    .wordmark::after {
+        height: 20px;
+        margin-left: 4px;
+    }
+
+    .site-header .controls {
+        gap: 2px;
+        margin-left: auto;
+    }
+
+    .controls .art-btn,
+    .controls .icon-btn,
+    .controls .saves-link {
+        min-height: 40px;
+        height: 40px;
+    }
+
+    .controls .art-btn,
+    .controls .icon-btn {
+        width: 40px;
+        padding: 0;
+    }
+
+    .controls .saves-link {
+        font-size: .74rem;
+    }
+
+    .site-header .nav,
+    body.hdr-searching .site-header .nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0;
+        width: 100%;
+        padding: 0;
+        overflow: visible;
+    }
+
+    .site-header .nav a {
+        min-height: 40px;
+        font-size: .78rem;
+        justify-content: center;
+        padding-inline: 2px;
+    }
+
+    .site-header .nav a::after {
+        left: 8px;
+        right: 8px;
+        bottom: 3px;
+    }
+
+    #view .page-head {
+        padding-block: 20px 14px;
+    }
+
+    #view .page-head h1 {
+        font-size: clamp(1.9rem, 6.8vw, 2.6rem);
+        line-height: 1.08;
+    }
+
+    #view .page-head p {
+        font-size: .86rem;
+        line-height: 1.55;
+        margin-top: 8px;
+        max-width: none;
+    }
+
+    .hero,
+    .lab-hero {
+        padding-block: 14px 10px;
+        gap: 14px;
+    }
+
+    .hero .hero-copy {
+        gap: 10px;
+    }
+
+    .hero .lab-title {
+        font-size: clamp(1.9rem, 7vw, 2.7rem);
+        line-height: 1.05;
+    }
+
+    .hero .lab-intro {
+        font-size: .85rem;
+        line-height: 1.5;
+    }
+
+    .hero .quote blockquote {
+        font-size: .88rem;
+        line-height: 1.45;
+    }
+
+    .hero .quote figcaption {
+        font-size: .72rem;
+    }
+
+    .hero .dot-btn {
+        width: 28px;
+        height: 28px;
+    }
+
+    .hero .hero-actions .btn {
+        min-height: 42px;
+        font-size: .82rem;
+        padding: 10px 18px;
+    }
+
+    .hero .frame img {
+        max-height: 36vh;
+    }
+
+    .hero .caption {
+        font-size: .74rem;
+    }
+
+    .toolbar.lab-explore-tools {
+        gap: 8px;
+        padding-block: 0 8px;
+    }
+
+    .lab-explore-tools .field,
+    .lab-refine summary {
+        min-height: 42px;
+        font-size: .88rem;
+    }
+
+    .container:has(> .lab-explore-tools) .tool-row {
+        padding-block: 8px;
+        gap: 8px;
+    }
+
+    .tool-row .chips {
+        gap: 4px;
+    }
+
+    .container:has(> .lab-explore-tools) .chip {
+        width: 40px;
+        height: 40px;
+    }
+
+    .container:has(> .lab-explore-tools) .count {
+        padding-block: 8px 12px;
+        font-size: .78rem;
+    }
+}
+
+/* Extra small phones */
+
+@media screen and (max-width: 374px) {
+    .site-header .nav,
+    body.hdr-searching .site-header .nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* END TROY LAB CLEAN 13B */
+
+
+/* TROY LAB MINIMAL 13C */
+
+/* Hide secondary nav items from header */
+.site-header .nav a.lab-nav-hidden {
+    display: none !important;
+}
+
+/* Desktop */
+.site-header .header-inner {
+    min-height: 60px;
+    gap: 6px 18px;
+    padding-block: 6px;
+}
+
+.site-header .wordmark {
+    gap: 10px;
+}
+
+.site-header .logo {
+    height: 34px;
+}
+
+.site-header .nav {
+    gap: 18px;
+    font-size: .84rem;
+}
+
+.site-header .controls {
+    gap: 8px;
+}
+
+.site-header .art-btn {
+    min-height: 40px;
+    padding-inline: 14px;
+    font-size: .8rem;
+    border-color: var(--line);
+}
+
+.site-header .icon-btn {
+    width: 40px;
+    height: 40px;
+}
+
+.site-header .saves-link {
+    min-height: 40px;
+    font-size: .82rem;
+}
+
+.container:has(> .lab-explore-tools) .page-head,
+.container:has(> .artist-list) .page-head,
+.container:has(> .tl-sec) .page-head,
+.container:has(> .col-bar) .page-head,
+#view .page-head {
+    padding-top: 22px;
+    padding-bottom: 14px;
+}
+
+#view .page-head h1,
+.container:has(> .lab-explore-tools) .page-head h1,
+.container:has(> .artist-list) .page-head h1,
+.container:has(> .tl-sec) .page-head h1,
+.container:has(> .col-bar) .page-head h1 {
+    font-size: clamp(2.2rem, 4vw, 3.7rem);
+    line-height: 1.05;
+}
+
+#view .page-head p,
+.container:has(> .lab-explore-tools) .page-head p,
+.container:has(> .artist-list) .page-head p,
+.container:has(> .tl-sec) .page-head p,
+.container:has(> .col-bar) .page-head p {
+    font-size: .95rem;
+    line-height: 1.6;
+}
+
+.toolbar.lab-explore-tools {
+    padding-top: 0;
+    padding-bottom: 10px;
+    gap: 10px;
+    grid-template-columns: minmax(0, 2.3fr) minmax(220px, .8fr);
+}
+
+/* Homepage */
+.hero,
+.lab-hero {
+    padding-block: 12px 10px;
+    gap: 18px;
+}
+
+.hero .hero-copy {
+    gap: 10px;
+}
+
+.hero .lab-title {
+    font-size: clamp(2.4rem, 4.2vw, 3.8rem);
+    line-height: 1.03;
+}
+
+.hero .lab-intro {
+    font-size: .9rem;
+    line-height: 1.55;
+    max-width: 26ch;
+}
+
+.hero .quote blockquote {
+    font-size: 1rem;
+    line-height: 1.48;
+}
+
+.hero .frame img {
+    max-height: 52vh;
+}
+
+/* Mobile */
+@media screen and (max-width: 760px) {
+
+    .site-header .header-inner,
+    body.hdr-searching .header-inner {
+        gap: 2px 6px;
+        padding-block: 4px;
+        min-height: 0;
+    }
+
+    .site-header .wordmark {
+        gap: 5px;
+        min-height: 38px;
+    }
+
+    .site-header .wordmark b,
+    body.hdr-searching .wordmark b {
+        font-size: .76rem;
+        letter-spacing: .14em;
+    }
+
+    .site-header .logo {
+        height: 25px;
+    }
+
+    .wordmark::after {
+        height: 18px;
+        margin-left: 3px;
+    }
+
+    .site-header .controls {
+        gap: 2px;
+        margin-left: auto;
+    }
+
+    .controls .art-btn,
+    .controls .icon-btn,
+    .controls .saves-link {
+        min-height: 38px;
+        height: 38px;
+    }
+
+    .controls .art-btn,
+    .controls .icon-btn {
+        width: auto;
+        min-width: 38px;
+        padding-inline: 10px;
+    }
+
+    .controls .art-btn {
+        font-size: .74rem;
+    }
+
+    .controls .saves-link {
+        font-size: .72rem;
+        min-width: 0;
+    }
+
+    .site-header .nav,
+    body.hdr-searching .site-header .nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0;
+        width: 100%;
+        padding: 0;
+        overflow: visible;
+    }
+
+    .site-header .nav a {
+        min-height: 38px;
+        font-size: .76rem;
+        justify-content: center;
+        padding-inline: 2px;
+    }
+
+    .site-header .nav a::after {
+        left: 10px;
+        right: 10px;
+        bottom: 2px;
+    }
+
+    #view .page-head {
+        padding-block: 16px 10px;
+    }
+
+    #view .page-head h1 {
+        font-size: clamp(1.8rem, 6.6vw, 2.4rem);
+        line-height: 1.06;
+    }
+
+    #view .page-head p {
+        font-size: .84rem;
+        line-height: 1.5;
+        margin-top: 6px;
+    }
+
+    .hero,
+    .lab-hero {
+        padding-block: 10px 8px;
+        gap: 12px;
+    }
+
+    .hero .hero-copy {
+        gap: 8px;
+    }
+
+    .hero .eyebrow {
+        font-size: .62rem;
+        letter-spacing: .1em;
+    }
+
+    .hero .lab-title {
+        font-size: clamp(1.75rem, 6.8vw, 2.4rem);
+        line-height: 1.04;
+    }
+
+    .hero .lab-intro {
+        font-size: .82rem;
+        line-height: 1.45;
+    }
+
+    .hero .quote blockquote {
+        font-size: .84rem;
+        line-height: 1.4;
+    }
+
+    .hero .quote figcaption {
+        font-size: .7rem;
+    }
+
+    .hero .hero-actions .btn {
+        min-height: 40px;
+        font-size: .8rem;
+        padding: 10px 16px;
+    }
+
+    .hero .frame img {
+        max-height: 32vh;
+    }
+
+    .toolbar.lab-explore-tools {
+        gap: 8px;
+        padding-block: 0 6px;
+    }
+
+    .lab-explore-tools .field,
+    .lab-refine summary {
+        min-height: 40px;
+        font-size: .84rem;
+    }
+
+    .container:has(> .lab-explore-tools) .tool-row {
+        padding-block: 6px;
+    }
+
+    .container:has(> .lab-explore-tools) .chip {
+        width: 38px;
+        height: 38px;
+    }
+
+    .container:has(> .lab-explore-tools) .count {
+        font-size: .74rem;
+        padding-block: 6px 10px;
+    }
+}
+
+@media screen and (max-width: 374px) {
+    .site-header .nav,
+    body.hdr-searching .site-header .nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* END TROY LAB MINIMAL 13C */
+
+
+/* TROY LAB SETTINGS 13D */
+
+.site-header {
+    background: var(--bg);
+}
+
+.site-header .nav a[hidden],
+.site-header .nav a.lab-nav-hidden {
+    display: none !important;
+}
+
+.site-header .lab-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.site-header .lab-controls .icon-btn,
+.site-header .lab-controls .lab-saves,
+.lab-settings > summary {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.site-header .lab-controls .icon-btn:hover,
+.site-header .lab-controls .lab-saves:hover,
+.lab-settings > summary:hover,
+.lab-settings[open] > summary {
+    color: var(--text);
+    background: var(--surface);
+}
+
+.lab-saves[aria-current="page"] {
+    color: var(--text) !important;
+}
+
+.lab-saves #saves-count {
+    position: absolute;
+    top: 3px;
+    right: 1px;
+    font-size: .65rem;
+    color: var(--accent);
+    background: var(--bg);
+    padding: 1px 3px;
+    border-radius: 999px;
+}
+
+.lab-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Settings dropdown */
+
+.lab-settings {
+    position: relative;
+}
+
+.lab-settings > summary {
+    list-style: none;
+}
+
+.lab-settings > summary::-webkit-details-marker {
+    display: none;
+}
+
+.lab-settings > summary::marker {
+    content: "";
+}
+
+.lab-settings-panel {
+    position: absolute;
+    z-index: 50;
+    top: calc(100% + 10px);
+    right: 0;
+    width: min(280px, calc(100vw - 32px));
+    max-height: 75dvh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--bg);
+    box-shadow: 0 16px 40px rgba(0,0,0,.18);
+    display: grid;
+    gap: 12px;
+}
+
+.lab-settings:not([open]) .lab-settings-panel {
+    display: none;
+}
+
+.lab-settings-panel h2 {
+    font-size: 1.1rem;
+    font-weight: 500;
+    margin: 0 0 8px;
+}
+
+.lab-settings-panel label {
+    color: var(--muted);
+    font-size: .73rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.lab-settings-panel .field {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 999px;
+    font-size: .9rem;
+}
+
+.lab-art-status {
+    color: var(--muted);
+    font-size: .75rem;
+}
+
+.lab-settings-links {
+    display: grid;
+    border-top: 1px solid var(--line);
+    margin-top: 6px;
+    padding-top: 8px;
+}
+
+.lab-settings-links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: .9rem;
+    color: var(--muted);
+}
+
+.lab-settings-links a:hover {
+    color: var(--text);
+}
+
+.lab-settings summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Mobile */
+
+@media (max-width: 760px) {
+
+    .site-header .header-inner,
+    body.hdr-searching .header-inner {
+        gap: 0 8px;
+        padding-block: 4px;
+    }
+
+    .site-header .lab-controls {
+        gap: 0;
+    }
+
+    .site-header .nav,
+    body.hdr-searching .site-header .nav {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .site-header .nav a {
+        min-height: 44px;
+        font-size: .76rem;
+    }
+
+    .lab-settings-panel {
+        position: fixed;
+        top: 56px;
+        right: 12px;
+        width: min(280px, calc(100vw - 24px));
+    }
+
+    .lab-settings-panel .field {
+        font-size: 1rem;
+    }
+
+}
+
+/* END TROY LAB SETTINGS 13D */
+
+
+/* TROY LAB DISCOVERY 13E */
+
+/* Consistent search fields */
+
+.lab-index-search,
+.legend-toolbar {
+    width: 100%;
+    max-width: 560px;
+    margin-bottom: 24px;
+}
+
+.legend-toolbar {
+    display: block;
+    padding-block: 0;
+}
+
+.lab-index-search .field,
+.legend-toolbar .field {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 999px;
+    font-size: .9rem;
+    padding: 12px 20px;
+    background: var(--bg);
+    border-color: var(--lab-control, var(--line));
+}
+
+.lab-search-count,
+.legend-count {
+    font-size: .8rem;
+    line-height: 1.5;
+    margin-top: 12px;
+    margin-bottom: 0;
+}
+
+.lab-index-search + .artist-list {
+    margin-top: 0;
+}
+
+.lab-index-search + .tl-sec {
+    margin-top: 12px;
+}
+
+/* Respect filtered results */
+
+.artist-list > li[hidden],
+.tl-sec[hidden],
+.tl-item[hidden] {
+    display: none !important;
+}
+
+/* Navigation */
+
+.site-header .nav a {
+    white-space: nowrap;
+}
+
+@media (min-width: 761px)
+       and (max-width: 1100px) {
+
+    body.hdr-searching .header-inner {
+        flex-wrap: wrap;
+    }
+
+    body.hdr-searching .hdr-search {
+        order: 5;
+        flex: 1 1 100%;
+        max-width: none;
+    }
+
+}
+
+/* Mobile search and five navigation links */
+
+@media (max-width: 760px) {
+
+    .site-header .nav,
+    body.hdr-searching .site-header .nav {
+        grid-template-columns:
+            repeat(5, minmax(0, 1fr));
+        gap: 0;
+        overflow: visible;
+    }
+
+    .site-header .nav a {
+        font-size: clamp(.7rem, 2.8vw, .8rem);
+        min-height: 44px;
+        padding-inline: 0;
+        justify-content: center;
+    }
+
+    .site-header .nav a::after {
+        left: 6px;
+        right: 6px;
+    }
+
+    .lab-index-search,
+    .legend-toolbar {
+        max-width: none;
+        margin-bottom: 18px;
+    }
+
+    .lab-index-search .field,
+    .legend-toolbar .field {
+        font-size: 1rem;
+        min-height: 44px;
+        padding-inline: 16px;
+    }
+
+    .lab-search-count {
+        margin-top: 8px;
+        font-size: .75rem;
+    }
+
+}
+
+/* END TROY LAB DISCOVERY 13E */
+
+/* Release integration: final responsive corrections */
+@media screen and (max-width: 760px) {
+  .toolbar.lab-explore-tools { grid-template-columns: minmax(0, 1fr); }
+  .lab-explore-tools .field, .lab-refine summary { min-height: 44px; }
+  .lab-explore-tools #q, .lab-explore-tools select.field { font-size: 1rem; }
+  .site-header .nav a { min-height: 44px; }
+  .container:has(> .lab-explore-tools) .chip { width: 44px; height: 44px; }
+  .site-header .lab-controls { flex: 0 0 auto; }
+  .site-header .lab-settings-panel { max-height: calc(100dvh - 72px); }
+  .hero .frame img { max-height: 48vh; }
+  .hero .dot-btn { min-width: 24px; min-height: 24px; }
+}
+@media screen and (min-width: 761px) and (max-width: 1100px) {
+  body.hdr-searching .site-header .header-inner { flex-wrap: wrap; }
+}

@@ -18,14 +18,20 @@
   const btn = document.getElementById('art-toggle');
   const label = document.getElementById('art-name');
 
-  const DESIGNS = [['ink', 'Ink wash'], ['contours', 'Contours'], ['cloud', 'Point cloud'], ['flow', 'Flow lines'], ['glow', 'Painting glow'],
-    ['waves', 'Ridgelines'], ['stars', 'Constellation'], ['halftone', 'Halftone'], ['aurora', 'Watercolour'], ['rings', 'Moiré rings']];
+  const DESIGNS = [
+    ['ink', 'Ink wash'],
+    ['contours', 'Contours'],
+    ['cloud', 'Point cloud'],
+    ['flow', 'Flow lines'],
+    ['glow', 'Painting glow'],
+    ['aurora', 'Watercolour']
+  ];
   const MODES = [['shuffle', 'Surprise me'], ...DESIGNS, ['off', 'Plain']];   // Surprise = a different design on every visit
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(pointer: fine)').matches;
 
-  // pref = what the person chose ('shuffle' by default); mode = the design actually showing right now.
-  let pref = 'shuffle';
+  // pref = what the person chose ('glow' by default); mode = the design actually showing right now.
+  let pref = 'glow';
   try { const m = localStorage.getItem('troy.art2'); if (MODES.some((x) => x[0] === m)) pref = m; } catch { /* private mode */ }
   function drawLots() {                                   // a random design, never the same as last visit
     let last = ''; try { last = localStorage.getItem('troy.art.last') || ''; } catch { /* ignore */ }
@@ -321,16 +327,26 @@
     document.body.dataset.art = m;
     const shown = (DESIGNS.find((x) => x[0] === m) || [0, 'Plain'])[1];
     label.textContent = pref === 'shuffle' ? `Surprise · ${shown}` : shown;
-    btn.title = (pref === 'shuffle' ? 'A new background on every visit (now: ' + shown + ')' : 'Background: ' + shown) + ' — click to change';
+    btn.title = (pref === 'shuffle' ? 'A new background on every visit (now: ' + shown + ')' : 'Background: ' + shown) + ' — select to change';
     cancelAnimationFrame(raf); raf = 0;
     build(); render();
-    if (fromUser && !still) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease' });
+    if (fromUser && !still) canvas.animate([{ opacity: 0 }, { opacity: Number(getComputedStyle(canvas).opacity) }], { duration: 900, easing: 'ease' });
     if (animated()) raf = requestAnimationFrame(loop);
   }
-  // The button steps through: Surprise me, each design (locks it), Plain.
-  btn.addEventListener('click', () => {
-    pref = MODES[(MODES.findIndex((x) => x[0] === pref) + 1) % MODES.length][0];
-    try { localStorage.setItem('troy.art2', pref); } catch { /* ignore */ }
+  // Select a background directly from Settings.
+  btn.replaceChildren(...MODES.map(([value, name]) => {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = name;
+    return option;
+  }));
+
+  btn.value = pref;
+
+  btn.addEventListener('change', () => {
+    if (!MODES.some(x => x[0] === btn.value)) return;
+    pref = btn.value;
+    try { localStorage.setItem('troy.art2', pref); } catch {}
     show(pref === 'shuffle' ? drawLots() : pref, true);
   });
   if (finePointer && !still) addEventListener('pointermove', (e) => { tpx = e.clientX / W; tpy = e.clientY / H; }, { passive: true });
