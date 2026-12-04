@@ -469,6 +469,7 @@
   const vf = (t) => esc(t).replace(/\[VERIFY[^\]]*\]/g, (m) => `<mark class="verify">${m}</mark>`);   // makes [VERIFY] notes easy to spot
   const paras = (t) => String(t || '').split(/\n\s*\n/).filter(Boolean).map((x) => `<p>${vf(x)}</p>`).join('');
   const notWritten = '<p class="muted">Not written yet. <mark class="verify">[VERIFY]</mark></p>';
+  const legendCovers = new Set(['cyclops', 'dragons-saint-george', 'kraken', 'leviathan', 'medusa', 'minotaur']);
   function legendsView() {
     return `<div class="container"><div class="page-head" style="padding-bottom:24px"><h1>Legends</h1><p>Where old stories about monsters and myths came from, what the sources say, and what we know today.</p></div>
       <div class="toolbar legend-toolbar" id="legend-toolbar"><div class="q-wrap"><input class="field" id="lq" type="search" autocomplete="off" placeholder="Search legends, monsters, myths…" aria-label="Search legends"></div></div>
@@ -483,7 +484,9 @@
         const paintings = (e.relatedPaintingIds || []).map((id) => state.byId?.get(id)).filter(Boolean);
         const ps = [...paintings, ...(e.artworks || []).map((work) => ({ ...work, thumb: work.image }))];
         const main = ps[0];
-        const art = main
+        const art = legendCovers.has(e.slug)
+          ? `<div class="lp-main"><img src="/legend-covers/${e.slug}.webp" alt="" loading="lazy" decoding="async"></div>`
+          : main
           ? `<div class="lp-main"><img src="${esc(main.thumb)}" alt="${esc(main.title)}${main.artist ? ' by ' + esc(main.artist) : ''}" loading="lazy" decoding="async"></div>${ps.length > 1 ? `<div class="lp-more">${ps.slice(1, 4).map((p) => `<img src="${esc(p.thumb)}" alt="${esc(p.title)}" loading="lazy" decoding="async">`).join('')}</div>` : ''}`
           : '<div class="lp-main lp-empty"><span>Artwork not chosen yet</span></div>';
         return `<a class="legend-plate" href="/legends/${esc(e.slug)}" data-link>
