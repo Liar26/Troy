@@ -1,6 +1,6 @@
 # TROY.
 
-A calm gallery of public-domain paintings from The Metropolitan Museum of Art, shown in their original proportions (never cropped), with the museum's own information.
+A calm gallery of public-domain paintings from multiple museums, shown in their original proportions, with museum information and selected editorial readings.
 
 ## Run it
 
@@ -8,8 +8,7 @@ You need **Node.js 18 or newer** (`node -v`). There is nothing to install.
 
 ```bash
 cd troy
-npm run import     # fetches ~500 paintings from the Met into data/paintings.json (about 1-2 minutes)
-npm start          # open http://localhost:3000
+npm start          # open http://localhost:3000; the supplied catalogue is already included
 ```
 
 - `npm run import -- --target 200` imports fewer. `-- --refresh` re-fetches everything.
@@ -41,7 +40,7 @@ The mock returns placeholder "Test Painting" items only. Never use it for real d
 - **Images** are hot-linked from the Met. The grid and the detail view use `primaryImageSmall` (the Met's "web-large" file, a sensible size). **Original file** links to `primaryImage`, which can be many MB.
 - **Aspect ratio:** the import stores `ratio` (height/width) from the museum's measurements to reserve space in the grid; the real image ratio takes over as soon as it loads.
 - **Nationality:** uses `artistNationality`; if the museum leaves it blank, the first word of `artistDisplayBio` ("French, Paris 1832...") is used.
-- **Today's Selection** = hash of today's local date, so everyone sees the same painting that day. Hero painting uses a different salt.
+- **Today's Selection** rotates through curated artworks and readings. The homepage hero is selected independently and prefers landscape-format artwork.
 - **Saves, theme, streak** live in `localStorage` (keys `troy.saves`, `troy.theme`, `troy.ritual`).
 - **Quotes** in the slider are widely attributed lines marked "(attributed)". Edit `QUOTES` in `app.js`.
 - The search URL is `v1.1/search?...departmentId=11&medium=Paintings` exactly as in the brief. The cloud sandbox I built this in could not reach the Met, so the live import is untested here; if the first run fails, the error message names the URL and status.
@@ -54,16 +53,11 @@ Artist pages and a timeline: all data is already in the DB (`artist`, `year`). A
 
 Images and information: The Metropolitan Museum of Art, Open Access (CC0).
 
-## The look (studio skin)
+## Current interface
 
-Calm editorial style: hairline column grid, tiny monospaced labels, the hero painting annotated with thin leader lines (the museum's own title, artist, date, medium and size), and a slow dotted wave drawn on a canvas (`public/wave.js`).
+The live frontend loads `public/styles.css`, `public/art.css`, `public/medusa-story.css`, `public/art.js`, `public/medusa-story.js` and `public/app.js` from `public/index.html`. Inter is self-hosted in `public/fonts/`. The active intro uses the three local WebP artworks in `public/troy-intro/`. The homepage uses a random artwork with a landscape-format preference, a curated daily reading, and the Winged Victory backdrop. The header is transparent and hides on scroll. Settings include the background-art controls.
 
-- Colours: the two blocks at the top of `public/studio.css` (light = paper + ink, dark = deep ink). `--accent` is the one muted sage colour; change it to restyle. `--wave` sets how strong the wave is (0 hides it).
-- Fonts: Inter + IBM Plex Mono (Google Fonts, need internet).
-- Earlier looks are kept in `extras/calm-skin/` (linen and umber) and `extras/greek-skin/` (ornate Greek). To use one, copy its files into `public/` and change the `studio.css` link in `index.html`.
-
-## Background art
-Use the **Art** button in the header to switch between Ink wash, Contours, Point cloud, Flow lines, Painting glow and Plain. The choice is saved in your browser. Colours live in `public/art.css`; the drawing code is in `public/art.js`. To change the default, edit `let mode = 'ink'` in art.js.
+Old optional skin files and superseded trial installers are not part of this release; the original source archive retains them.
 
 ## More features
 Next/previous in the painting window (arrow keys or swipe), zoom, print, download, slideshow, sort, colour filter, collections with share links and export/import (Saves page), Artists and Timeline pages. To put it online, see DEPLOY.md.
@@ -78,4 +72,4 @@ There are 10 background designs. By default a different one is chosen every time
 - Pages: /privacy (privacy and safety), /terms, /contact. Footer links to them.
 - Set your support address before going public: `$env:TROY_EMAIL="you@example.com"; npm start` (PowerShell) or the `TROY_EMAIL` environment variable on your host. It appears on the Contact page and in every painting's "Report a problem" link.
 - To hide a painting (rights request, wrong record): add its number to `data/hidden.json`, for example `[12345, 10005001]`. No restart needed.
-- The server sends security headers (including a rule that blocks any outside script, so no ad or tracking script can run), limits request rates, and `/img` only serves images already in the gallery.
+- The server sends security headers, uses a bounded image proxy and limits request rates. Feedback is delivered through Web3Forms without local storage. Configure TROY_WEB3FORMS_KEY in the host environment; review the provider and mailbox retention settings before release.

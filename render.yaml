@@ -12,3 +12,5 @@ services:
         sync: false      # Render asks you for this: your support email
       - key: TROY_URL
         sync: false      # Render asks you for this: your site address, e.g. https://troy.onrender.com
+      - key: TROY_WEB3FORMS_KEY
+        sync: false

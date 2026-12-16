@@ -24,3 +24,10 @@ Accounts and sync. Saves and collections live in each browser; the Saves page ha
 2. Use HTTPS (Render, Railway and Fly give it automatically).
 3. Read /privacy and /terms once and adjust the wording to match you. These are plain-language drafts, not legal advice; if you add ads, payments or accounts later, get them reviewed.
 4. Keep a backup of `data/paintings.json` and `data/hidden.json`.
+
+## Security release checklist
+- Use Node 22. Set TROY_WEB3FORMS_KEY as a Render secret; never commit it. Feedback fails closed if missing. Remove the obsolete TROY_FEEDBACK_WEBHOOK environment setting.
+- Confirm Web3Forms and mailbox retention and a deletion process; review the privacy page.
+- Confirm forwarded header behavior on the existing Render service (the conservative rightmost address can group visitors behind a proxy).
+- Verify rights for the intro artwork and other locally supplied art before publishing.
+- Test the local homepage, images, both themes, and synthetic feedback before pushing.

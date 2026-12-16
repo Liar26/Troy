@@ -1,0 +1,11 @@
+.git
+node_modules
+_shots
+.env
+.env.*
+*.log
+*.jsonl
+*.pem
+*.key
+.troy-*-backup*
+_intro_backup_*

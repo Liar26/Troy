@@ -1,0 +1,6 @@
+Source: user-supplied Copy of troy.zip, 1.png (crown), 2.png (lion), 3.png (dragon).
+The files include their own TROY lettering. No artwork or lettering was redrawn.
+Optimized to WebP for local delivery; image proportions retained.
+Artwork identities and reuse rights have not been independently verified. Confirm rights before public deployment.
+
+V3: re-encoded directly from original PNGs at 2560px wide. The foreground is not cropped.

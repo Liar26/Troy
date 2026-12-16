@@ -49,7 +49,6 @@
     if (state.bgPath === '/saves' && !state.modalId) renderPage('/saves'); // refresh the list
   }
   function syncSaves() {
-    $('#saves-count').textContent = state.saves.size;
     document.querySelectorAll('[data-save]').forEach((b) => {
       const on = isSaved(+b.dataset.save);
       b.setAttribute('aria-pressed', on);
@@ -134,7 +133,7 @@
           <label>Email (optional, only if you want a reply)
             <input name="email" type="email" maxlength="120" autocomplete="email"></label>
           <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <p class="muted fb-note">We save only what you type here, plus the page you were on, and pass it to the email or chat service we use to receive it. No tracking. <a href="/privacy" data-link>Privacy</a></p>
+          <p class="muted fb-note">Your feedback and the page path are sent via Web3Forms to our email inbox. No feedback is saved on this website’s server. <a href="/privacy" data-link>Privacy</a></p>
           <button class="btn btn-primary" type="submit" id="fb-send">Send feedback</button>
           <p id="fb-msg" role="status" class="fb-msg"></p>
         </form>
@@ -157,7 +156,7 @@
       try {
         const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...d, rating, page: from }) });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(j.error || 'failed');
+        if (!r.ok || j.ok !== true) throw new Error(j.error || 'failed');
         f.innerHTML = '<p class="fb-thanks">Thank you. Your feedback was sent.</p><p><a class="btn" href="/" data-link>Back to the gallery</a></p>';
       } catch (err) {
         btn.disabled = false;
@@ -208,12 +207,10 @@
     let i = 0, done = 0, fail = 0, running = 0, lastPaint = 0;
     const cv = document.createElement('canvas'); cv.width = cv.height = 24;
     const g = cv.getContext('2d', { willReadFrequently: true });
-    const total = state.paintings.length;
     const progress = (final) => {
-      const known = total - todo.length + done;
       if (final) { store.set('troy.colors', state.colours); state.refresh?.(); }
       else if (done - lastPaint >= 20) { lastPaint = done; store.set('troy.colors', state.colours); state.refresh?.(); }
-      status(final ? (done ? '' : 'Colour reading isn’t available here.') : `Reading colours… ${known} of ${total}`);
+      status(final ? (done ? '' : 'Colour reading isn’t available here.') : 'Reading colours…');
     };
     const next = () => {
       if ((fail >= 5 && !done) || i >= todo.length) { if (!running) { analysing = false; progress(true); } return; }
@@ -257,18 +254,58 @@
   fetch('/api/site').then((r) => r.json()).then((d) => { state.email = d.email || ''; state.owner = d.owner || ''; if (state.bgPath === '/contact' || state.bgPath === '/privacy') renderPage(state.bgPath); }).catch(() => {});
   const ready = fetch('/api/paintings')
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then((list) => { state.paintings = list; state.byId = new Map(list.map((p) => [p.id, p])); if (list.length && window.TroyArt) window.TroyArt.setGlow(pick(list, 'today').thumb); })
+    .then((list) => { state.paintings = list; state.byId = new Map(list.map((p) => [p.id, p])); if (list.length && window.TroyArt) window.TroyArt.setGlow(entranceImage(pick(list, 'today'))); })
     .catch(() => { state.error = true; });
+
+  // Subject metadata is a static, same-origin index, never a visitor-side museum lookup.
+  let subjectIndex = Object.create(null), subjectRequest;
+  const searchNormal = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const subjectAliases = [
+    ['horse','horses','horseback','horseman','horsemen','equestrian','cavalry','pony','ponies','stallion','stallions','mare','mares','foal','foals'],
+    ['dog','dogs','hound','hounds','puppy','puppies'], ['cat','cats','kitten','kittens'],
+    ['bird','birds','avian'], ['flower','flowers','blossom','blossoms','bouquet','bouquets'],
+    ['ship','ships','sailing ship','sailboat','sailboats','vessel','vessels'],
+    ['angel','angels','cherub','cherubs','cherubim'], ['moon','moonlight','moonlit'],
+    ['tree','trees'], ['mountain','mountains'], ['river','rivers'], ['cloud','clouds'],
+    ['boat','boats','rowboat','rowboats'], ['sword','swords'], ['fish','fishes'],
+    ['child','children'], ['woman','women'], ['man','men']
+  ];
+  const wordSet = value => new Set(searchNormal(value).match(/[\p{L}\p{N}]+/gu) || []);
+  const aliasByWord = new Map(subjectAliases.flatMap(group => group.filter(a => !a.includes(' ')).map(a => [a, group])));
+  function subjectMatches(p, terms, metadata) {
+    const ordinary = searchNormal(metadata);
+    const ordinaryWords = wordSet(ordinary);
+    const subject = searchNormal(`${p?.title || ''} ${(subjectIndex[p?.id] || []).join(' ')}`);
+    const words = wordSet(subject);
+    return terms.every(term => {
+      const aliases = aliasByWord.get(term);
+      if (aliases) return aliases.some(a => a.includes(' ') ? subject.includes(a) : words.has(a)) || ordinaryWords.has(term);
+      return ordinary.includes(term) || subject.includes(term);
+    });
+  }
+  function loadSubjectIndex() {
+    subjectRequest ??= fetch('/painting-subjects.json').then(r => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    }).then(data => {
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+      subjectIndex = Object.fromEntries(Object.entries(data).filter(([id, tags]) => /^\d+$/.test(id) && Array.isArray(tags) && tags.every(t => typeof t === 'string')));
+    }).catch(() => {}); // Title/artist search remains usable if the index is absent.
+    return subjectRequest;
+  }
 
   /* ---------- view helpers ---------- */
   const emptyGallery = () => `<div class="container empty">${state.error
     ? 'The gallery server could not be reached. Please try again in a moment.'
     : 'The gallery is temporarily empty. Please check back soon.'}</div>`;
 
+  // Museum entrance uses the existing allowlisted image proxy, not a new provider.
+  const entranceImage = p => String(p.thumb || '').startsWith('/') && !String(p.thumb).startsWith('//')
+    ? p.thumb : '/img?u=' + encodeURIComponent(p.thumb || '');
   const frame = (p, { eager = false } = {}) => `
     <figure class="frame-wrap">
-      <a class="frame" href="/painting/${p.id}" data-open="${p.id}" aria-label="Open ${esc(p.title)}">
-        <img src="${esc(p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" ${eager ? '' : 'loading="lazy"'} decoding="async">
+      <a class="frame" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}">
+        <img src="${esc(state.bgPath === '/' ? entranceImage(p) : p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" ${eager ? '' : 'loading="lazy"'} decoding="async">
       </a>
     </figure>`;
 
@@ -284,31 +321,353 @@
   }
 
   /* ---------- views ---------- */
+  function wireRealEntrance() {
+    const hero = $('.troy-real-entrance');
+    const header = $('.site-header');
+    if (!hero || !header) return () => {};
+    const sync = () => {
+      document.documentElement.style.setProperty('--troy-entrance-header', header.getBoundingClientRect().height + 'px');
+      header.toggleAttribute('data-troy-entrance-top', window.scrollY < 16);
+    };
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
+    observer?.observe(header);
+    window.addEventListener('resize', sync); window.addEventListener('scroll', sync, { passive: true }); sync();
+    const slider = hero.querySelector('#slider');
+    const quotes = [...slider.querySelectorAll('.quote')], dots = [...slider.querySelectorAll('.dot-btn')];
+    dots.forEach((dot,i) => dot.addEventListener('click', () => {
+      quotes.forEach((q,k) => q.classList.toggle('is-active',i === k));
+      dots.forEach((d,k) => d.setAttribute('aria-current',String(i === k)));
+    }));
+    const painting = hero.querySelector('.troy-real-painting');
+    const unavailable = () => { painting.hidden = true; hero.querySelector('.troy-real-unavailable').hidden = false; };
+    if (painting) {
+      painting.addEventListener('error',unavailable,{once:true});
+      if (painting.complete && !painting.naturalWidth) unavailable();
+    }
+    return () => {
+      observer?.disconnect(); window.removeEventListener('resize',sync); window.removeEventListener('scroll',sync);
+      header.removeAttribute('data-troy-entrance-top'); document.documentElement.style.removeProperty('--troy-entrance-header');
+    };
+  }
+
+  // A decorative, scroll-linked camera move; never changes the scroll position.
+  function wireVictoryBackground() {
+    const scene = $('.troy-victory-scroll');
+    if (!scene) return () => {};
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let pending = 0;
+    const update = () => {
+      pending = 0;
+      if (reduced.matches) return;
+      const bounds = scene.getBoundingClientRect(), vh = Math.max(1, window.innerHeight);
+      const progress = Math.max(0, Math.min(1, (vh - bounds.top) / (vh + bounds.height)));
+      const entry = Math.max(0, Math.min(1, (vh - bounds.top) / (vh * .72)));
+      const todayHeight = scene.querySelector('.section')?.offsetHeight || vh;
+      const depth = Math.max(0, Math.min(1, -bounds.top / (todayHeight * .75)));
+      const reveal = entry * (.55 + .45 * depth);
+      scene.style.setProperty('--victory-reveal', reveal.toFixed(3));
+      scene.style.setProperty('--victory-shift', (22 - progress * 54).toFixed(2) + 'px');
+      scene.style.setProperty('--victory-scale', (1 + progress * .13).toFixed(4));
+    };
+    const schedule = () => { if (!pending && !reduced.matches) pending = requestAnimationFrame(update); };
+    const preference = () => { if (reduced.matches) { if (pending) cancelAnimationFrame(pending); pending = 0; } else update(); };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    reduced.addEventListener('change', preference);
+    update();
+    return () => {
+      if (pending) cancelAnimationFrame(pending);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      reduced.removeEventListener('change', preference);
+    };
+  }
+
+  /* TROY DAILY CURATION V1 — local editorial notes and independent entrance */
+  const troyDailyNotes = [
+    {
+      "id": 20162295,
+      "title": "Oedipus at Colonus",
+      "heading": "The weight of fate",
+      "text": "The exiled king Oedipus stands beside his exhausted daughter Antigone. His red cloak and the dark landscape make their distress feel almost physical. The painting can be read as a reflection on guilt, loyalty and the dignity that remains when power is lost.",
+      "source": "https://clevelandart.org/art/2002.3"
+    },
+    {
+      "id": 20141639,
+      "title": "Twilight in the Wilderness",
+      "heading": "The last light",
+      "text": "A fiery sky hangs over a wilderness falling into shadow. Church gives the sky a scale that makes the human world seem very small. The scene holds beauty and unease together, inviting us to consider how little control we have over the natural world.",
+      "source": "https://clevelandart.org/art/1965.233"
+    },
+    {
+      "id": 436105,
+      "title": "The Death of Socrates",
+      "heading": "Conviction in the face of loss",
+      "text": "Socrates reaches for the cup while pointing upward, surrounded by grieving companions. His composed gesture contrasts with their sorrow. The scene invites a question: what does it mean to remain faithful to an idea when doing so comes at a terrible cost?",
+      "source": "https://www.metmuseum.org/art/collection/search/436105"
+    },
+    {
+      "id": 20136510,
+      "title": "Water Lilies (Agapanthus)",
+      "heading": "A world without a horizon",
+      "text": "Water, reflected light and floating vegetation merge across Monet’s broad canvas. Without a firm horizon, the eye has nowhere obvious to rest. The work invites a slower kind of attention, in which a familiar pond becomes an almost boundless field of colour.",
+      "source": "https://clevelandart.org/art/1960.81"
+    },
+    {
+      "id": 435809,
+      "title": "The Harvesters",
+      "heading": "The dignity of ordinary life",
+      "text": "Some workers cut the wheat while others rest and eat beneath a tree. Beyond them, the fields open into an expansive countryside. Rather than placing a hero at the centre, Bruegel lets ordinary labour and rest become the subject of a generous, attentive painting.",
+      "source": "https://www.metmuseum.org/art/collection/search/435809"
+    },
+    {
+      "id": 435702,
+      "title": "The Horse Fair",
+      "heading": "Strength and movement",
+      "text": "Horses turn and surge in different directions as their handlers try to guide them. The repeating curves and energetic diagonals make the scene feel barely contained. It is a remarkable study of the tension between animal vitality and the human wish to impose order.",
+      "source": "https://www.metmuseum.org/art/collection/search/435702"
+    },
+    {
+      "id": 30167605,
+      "title": "The Milkmaid",
+      "heading": "Attention to the everyday",
+      "text": "A woman pours milk in a modest room, absorbed in a small task. Light settles on the wall, bread and earthenware. The restraint of the scene suggests that ordinary acts can deserve as much attention as grand events; nothing has to happen for a moment to matter.",
+      "source": "https://www.wikidata.org/wiki/Q167605"
+    },
+    {
+      "id": 30045585,
+      "title": "The Starry Night",
+      "heading": "A restless night",
+      "text": "The sky moves in great curls above the quiet village, with a dark cypress rising toward the stars. The contrast between still buildings and turbulent paint gives the night an emotional intensity. One way to read the work is as a meeting between solitude and wonder.",
+      "source": "https://www.wikidata.org/wiki/Q45585"
+    },
+    {
+      "id": 30257580,
+      "title": "The Fighting Temeraire",
+      "heading": "The passing of an age",
+      "text": "A pale sailing warship is drawn across the water by a dark steam tug beneath a glowing sky. The difference between the two vessels makes change visible. The picture can feel like a farewell to something magnificent, as a new world arrives without asking permission.",
+      "source": "https://www.wikidata.org/wiki/Q257580"
+    },
+    {
+      "id": 33793426,
+      "title": "The Cyclops",
+      "heading": "The gaze of a giant",
+      "text": "Polyphemus peers over a rocky landscape toward the sleeping Galatea. Redon surrounds this strange encounter with a dreamlike world of colour. The giant’s watchful eye makes the scene both tender and unsettling, leaving the viewer unsure where affection ends and possession begins.",
+      "source": "https://www.krollermuller.nl/en/collection/odilon-redon-the-cyclops-km-103-098"
+    },
+    {
+      "id": 435872,
+      "title": "The Gulf of Marseille Seen from L'Estaque",
+      "heading": "Seeing in planes of colour",
+      "text": "Buildings, trees, sea and distant land interlock as broad patches of colour. Cézanne makes the view feel constructed as well as observed. The painting invites us to look past individual objects and notice the relationships that make a landscape hold together.",
+      "source": "https://www.metmuseum.org/art/collection/search/435872"
+    },
+    {
+      "id": 30208758,
+      "title": "Las Meninas",
+      "heading": "Who is looking at whom?",
+      "text": "A painter, a young princess and her attendants share a room whose space seems to extend beyond the canvas. The small mirror at the back complicates our sense of where we stand. The painting turns looking itself into a question rather than offering a single, settled viewpoint.",
+      "source": "https://www.wikidata.org/wiki/Q208758"
+    },
+    {
+      "id": 30500985,
+      "title": "The Hunters in the Snow",
+      "heading": "Winter and the human scale",
+      "text": "Hunters and dogs descend toward a frozen village where people skate and gather. Their small figures occupy only a fraction of the immense winter landscape. The picture suggests how ordinary life continues within the vast rhythms of weather and season.",
+      "source": "https://www.wikidata.org/wiki/Q500985"
+    },
+    {
+      "id": 30185372,
+      "title": "Girl with a Pearl Earring",
+      "heading": "A moment interrupted",
+      "text": "A young figure turns toward us against a dark background. The light catches her face, parted lips and bright earring. With almost no setting to explain the encounter, the portrait leaves room for uncertainty: is this a greeting, a question, or simply a fleeting glance?",
+      "source": "https://www.wikidata.org/wiki/Q185372"
+    },
+    {
+      "id": 30318947,
+      "title": "Supper at Emmaus",
+      "heading": "Recognition at the table",
+      "text": "A meal becomes extraordinary as the seated companions react to Christ. Their gestures push outward while the table’s objects remain insistently ordinary. The contrast makes the sudden act of recognition feel immediate, as though the viewer has been invited to witness it at close range.",
+      "source": "https://www.wikidata.org/wiki/Q318947"
+    },
+    {
+      "id": 31368055,
+      "title": "The Gleaners",
+      "heading": "The unseen work",
+      "text": "Three women bend to gather what remains after the harvest. Their gestures form a quiet rhythm against the broad field. The painting gives monumental attention to a modest task and encourages us to notice labour that a more triumphant image of rural life might leave out.",
+      "source": "https://www.wikidata.org/wiki/Q1368055"
+    },
+    {
+      "id": 30212616,
+      "title": "The Raft of the Medusa",
+      "heading": "Between despair and hope",
+      "text": "A crowded raft rises and falls across the canvas, with figures reaching toward a distant possibility of rescue. Bodies and gestures create a movement from exhaustion toward hope. The work refuses easy reassurance, placing human vulnerability and the will to survive side by side.",
+      "source": "https://www.wikidata.org/wiki/Q212616"
+    },
+    {
+      "id": 31044742,
+      "title": "A Sunday Afternoon on the Island of La Grande Jatte",
+      "heading": "Together, apart",
+      "text": "People occupy the same sunlit park, yet many seem enclosed in their own quiet worlds. Seurat’s careful arrangement and tiny touches of colour give the scene a deliberate stillness. The work invites reflection on what it means to share a public space without necessarily sharing a life.",
+      "source": "https://www.wikidata.org/wiki/Q1044742"
+    },
+    {
+      "id": 30194137,
+      "title": "The Sea of Ice",
+      "heading": "The indifference of nature",
+      "text": "Sharp slabs of ice pile into a forbidding landscape, nearly swallowing the remains of a ship. The composition makes the ice, not the human vessel, the dominant presence. It can be read as a reminder of the limits of ambition in the face of natural forces.",
+      "source": "https://www.wikidata.org/wiki/Q194137"
+    },
+    {
+      "id": 30698487,
+      "title": "The Kiss",
+      "heading": "An intimate world",
+      "text": "Two figures embrace within a field of patterned gold, their bodies almost absorbed into ornament. The faces and hands retain a delicate humanity amid the decorative surface. The work offers a striking contrast between the particular closeness of two people and the almost timeless world around them.",
+      "source": "https://www.wikidata.org/wiki/Q698487"
+    },
+    {
+      "id": 32366825,
+      "title": "The Hay Wain",
+      "heading": "Life by the water",
+      "text": "A wagon stands in shallow water beside a cottage, with fields and clouds opening beyond. Small details anchor the scene in a lived-in landscape rather than an idealised emptiness. It invites a patient look at the familiar relationship between daily work, shelter and the natural world.",
+      "source": "https://www.wikidata.org/wiki/Q2366825"
+    },
+    {
+      "id": 30969377,
+      "title": "The Calling of Saint Matthew",
+      "heading": "A quiet interruption",
+      "text": "A shaft of light crosses a dim room as Christ gestures toward a group seated at a table. The ordinary surroundings make the encounter feel unusually close to daily life. The painting suggests how a moment of unexpected recognition can interrupt even the most habitual routines.",
+      "source": "https://www.wikidata.org/wiki/Q969377"
+    },
+    {
+      "id": 30693746,
+      "title": "The Monk by the Sea",
+      "heading": "Standing before the unknown",
+      "text": "A small solitary figure stands between a narrow shore and an immense, nearly empty sky and sea. The lack of landmarks makes the scene feel open and unsettled. Rather than explaining the figure’s thoughts, the painting gives the viewer space to confront silence and uncertainty.",
+      "source": "https://www.wikidata.org/wiki/Q693746"
+    },
+    {
+      "id": 30476458,
+      "title": "The Oath of the Horatii",
+      "heading": "Duty and its cost",
+      "text": "Three men extend their arms toward raised swords while the women at the right collapse into grief. The clear divisions of the architecture reinforce the contrast between resolve and sorrow. The scene invites reflection on the private costs that can accompany public ideals of duty.",
+      "source": "https://www.wikidata.org/wiki/Q476458"
+    },
+    {
+      "id": 31464531,
+      "title": "Starry Night Over the Rhône",
+      "heading": "Light across the water",
+      "text": "Stars and the lamps of a riverside town shimmer in the dark blue night. Their reflections turn the river into a field of moving colour. The painting finds intimacy within an immense night sky, allowing the human lights and the natural ones to exist together.",
+      "source": "https://www.wikidata.org/wiki/Q1464531"
+    },
+    {
+      "id": 31212937,
+      "title": "The Ambassadors",
+      "heading": "Knowledge and mortality",
+      "text": "Two richly dressed figures stand beside shelves of carefully rendered objects. A strange shape across the foreground resolves into a skull when viewed from an angle. The work places the achievements and instruments of human knowledge alongside a reminder that no achievement can abolish mortality.",
+      "source": "https://www.wikidata.org/wiki/Q1212937"
+    },
+    {
+      "id": 30603751,
+      "title": "The Peasant Wedding",
+      "heading": "A shared table",
+      "text": "Food is carried through a crowded wedding gathering, with guests seated close together. The lively arrangement lets the viewer discover many small human gestures. Bruegel finds the richness of social life not in a formal portrait but in the unremarkable business of eating and celebrating together.",
+      "source": "https://www.wikidata.org/wiki/Q603751"
+    },
+    {
+      "id": 30634122,
+      "title": "Wheatfield with Crows",
+      "heading": "Paths beneath a troubled sky",
+      "text": "Tracks divide a bright field beneath dark, restless clouds and flying birds. The strong contrast of yellow and blue gives the landscape an urgent energy. It can feel like a place of uncertainty and possibility; the image does not tell us which path, if any, to choose.",
+      "source": "https://www.wikidata.org/wiki/Q634122"
+    },
+    {
+      "id": 435831,
+      "title": "The Birth of Venus",
+      "heading": "Beauty and distance",
+      "text": "Venus reclines on the sea while small winged figures gather above her. Her smooth form and the soft movement of the water create an idealised, almost suspended world. The painting invites us to consider how artistic conventions shape the very idea of beauty.",
+      "source": "https://www.metmuseum.org/art/collection/search/435831"
+    },
+    {
+      "id": 32571560,
+      "title": "The Angelus",
+      "heading": "A pause in the field",
+      "text": "Two figures stand with bowed heads in a broad, dimming field. Tools and a basket remain close to them, connecting this pause to their work. The simple arrangement leaves room to reflect on the place of stillness, gratitude or ritual within a demanding ordinary day.",
+      "source": "https://www.wikidata.org/wiki/Q2571560"
+    }
+  ];
+  const troyDailyNormal = v => String(v ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const troyDailyNoteMap = new Map(troyDailyNotes.map(n => [String(n.id), n]));
+  function troyDailyNote(p) {
+    const n = troyDailyNoteMap.get(String(p.id));
+    return n && troyDailyNormal(n.title) === troyDailyNormal(p.title) ? n : null;
+  }
+  function troySameArtwork(a, b) {
+    return !!(a && b && (String(a.id) === String(b.id) || (a.thumb && a.thumb === b.thumb) || (troyDailyNormal(a.title) && troyDailyNormal(a.title) === troyDailyNormal(b.title))));
+  }
+  function troyCuratedToday(list, date = new Date()) {
+    const available = list.filter(p => p && p.thumb);
+    const byId = new Map(available.map(p => [String(p.id), p]));
+    const curated = troyDailyNotes.map(n => byId.get(String(n.id))).filter(p => p && troyDailyNote(p));
+    const pool = curated.length ? curated : (available.length ? available : list);
+    // Local calendar days, independent of daylight saving; no repeat within the curated cycle.
+    const offset = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(2026, 11, 16)) / 86400000);
+    return pool[((offset % pool.length) + pool.length) % pool.length];
+  }
+  let troyLastEntrance = null;
+  function troyChooseEntrance(list, today, random = Math.random) {
+    const distinct = list.filter(p => p && p.thumb && !troySameArtwork(p, today));
+    let previous = troyLastEntrance;
+    if (!previous) { try { const id = sessionStorage.getItem('troy.lastEntrance'); previous = list.find(p => String(p.id) === id); } catch { /* storage unavailable */ } }
+    const fresh = distinct.filter(p => !troySameArtwork(p, previous));
+    // The catalogue's ratio is height/width. Prefer verified horizontal images.
+    // Use a different image rather than repeating the previous hero if only one wide work remains.
+    const wide = fresh.filter(p => typeof p.ratio === 'number' && p.ratio > 0 && p.ratio < 1);
+    const pool = wide.length ? wide : (fresh.length ? fresh : distinct);
+    if (!pool.length) return null;
+    const selected = pool[Math.floor(random() * pool.length)];
+    troyLastEntrance = selected;
+    try { sessionStorage.setItem('troy.lastEntrance', String(selected.id)); } catch { /* storage unavailable */ }
+    return selected;
+  }
+  function troyDailyReflection(p) {
+    const n = troyDailyNote(p);
+    return n ? `<div class="lab-reflection troy-daily-reading"><span class="troy-reading-kicker">TROY’s reading</span><strong>${esc(n.heading)}</strong><p>${esc(n.text)}</p></div>` : `<p class="lab-reflection troy-daily-reading">A written interpretation has not yet been prepared for this work.</p>`;
+  }
+  /* TROY DAILY CURATION V1 END */
+
   function homeView() {
     const list = state.paintings;
     if (!list.length) return emptyGallery();
-    const today = pick(list, 'today');
-    if (state.heroPick == null) { const pool = list.filter((p) => p.famous); const from = pool.length ? pool : list; state.heroPick = list.indexOf(from[Math.floor(Math.random() * from.length)]); } // a master's work if we have one; new each visit
-    let hero = list[state.heroPick % list.length];
-    if (hero.id === today.id && list.length > 1) hero = list[(list.indexOf(hero) + 1) % list.length];
-    state.heroId = hero.id;
+    const today = troyCuratedToday(list);
+    const hero = troyChooseEntrance(list, today);
+    state.heroId = hero?.id ?? null;
     return `
-      <section class="container hero lab-hero">
-        <div class="hero-copy" id="slider">
-          <p class="eyebrow">A quiet gallery of public-domain paintings</p>
-          <h1 class="lab-title">Art, at your own pace.</h1><p class="lab-intro">Discover centuries of art. Find something that stays with you.</p><div class="quotes">${QUOTES.map(([t, a], i) => `<figure class="quote${i ? '' : ' is-active'}"><blockquote>“${esc(t)}”</blockquote><figcaption>${esc(a)}</figcaption></figure>`).join('')}</div>
-          <div class="dots">${QUOTES.map((_, i) => `<button class="dot-btn" aria-label="Show quote ${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div>
-          <div class="hero-actions"><a class="btn btn-primary" href="/explore" data-link>Explore the collection</a></div>
+      <section class="troy-real-entrance" aria-labelledby="troy-real-title">
+        <div class="troy-real-copy" id="slider">
+          <h1 id="troy-real-title">Your home, your museum.</h1>
+          <div class="quotes troy-real-quotes">${QUOTES.map(([t, a], i) => `<figure class="quote${i ? '' : ' is-active'}"><blockquote>“${esc(t)}”</blockquote><figcaption>${esc(a)}</figcaption></figure>`).join('')}</div>
+          <div class="dots troy-real-dots">${QUOTES.map((_, i) => `<button type="button" class="dot-btn" aria-label="Show quote ${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div>
         </div>
-        <div>${frame(hero, { eager: true })}<p class="caption" style="margin:14px auto 0"><strong>${esc(hero.title)}</strong>${hero.artist ? ', ' + esc(hero.artist) : ''}</p></div>
+        ${hero ? `<figure class="troy-real-work">
+          <a class="troy-real-frame" href="/painting/${esc(hero.id)}" data-open="${esc(hero.id)}" aria-label="Open ${esc(hero.title)}">
+            <img class="troy-real-painting" src="${esc(String(hero.thumb || '').startsWith('/') && !String(hero.thumb).startsWith('//') ? hero.thumb : '/img?u=' + encodeURIComponent(hero.thumb || ''))}" alt="${esc(hero.title)}${hero.artist ? ' by ' + esc(hero.artist) : ''}" fetchpriority="high" decoding="async">
+            <span class="troy-real-unavailable" hidden>Painting unavailable. View details.</span>
+          </a>
+          <figcaption><strong>${esc(hero.title)}</strong><span>${esc(hero.artist || 'Unidentified artist')}${hero.date || hero.year ? ' · ' + esc(hero.date || hero.year) : ''}</span></figcaption>
+        </figure>` : ''}
+        <a class="troy-real-enter" href="/explore" data-link>Explore the collection</a>
       </section>
+      <div class="troy-victory-scroll">
+        <div class="troy-victory-backdrop" aria-hidden="true"><div class="troy-victory-shot"><img src="/home-entrance/victory-detail.webp" alt="" loading="lazy" decoding="async" width="1086" height="1448"></div></div>
       ${todaySection(today)}
       <section class="container section" aria-labelledby="home-legends">
         <header class="section-head"><h2 id="home-legends">Legends</h2></header>
         <p class="muted">Read the myths and folklore behind works in the gallery.</p>
         <div class="hero-actions"><a class="btn" href="/legends" data-link>Explore Legends</a></div>
       </section>
-      ${ritualSection()}`;
+      ${ritualSection()}
+      </div>`;
   }
 
 
@@ -332,9 +691,9 @@
             <h3>${esc(p.title)}</h3>
             ${p.artist ? `<p class="by">${esc(p.artist)}</p>` : ''}
             <p class="meta">${esc([p.date, p.nationality].filter(Boolean).join(' · '))}</p>
-<p class="lab-reflection">Take a moment. Notice the light, the colours, the details.</p>
+${troyDailyReflection(p)}
             <div class="hero-actions" style="margin-top:10px">
-              <a class="btn btn-primary" href="/painting/${p.id}" data-open="${p.id}">View details</a>
+              <a class="btn btn-primary" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}">View details</a>
               ${saveBtn(p.id)}
             </div>
           </div>
@@ -347,18 +706,6 @@
       <section class="container section">
         <header class="section-head"><h2>Your Daily Ritual</h2></header>
         <div class="ritual-body">
-          <div class="lab-ritual-stat">
-  <span class="lab-stat-num">${ritual.streak}</span>
-  <span class="lab-stat-label">Day streak</span>
-</div>
-<div class="lab-ritual-stat">
-  <span class="lab-stat-num">${ritual.total}</span>
-  <span class="lab-stat-label">Days visited</span>
-</div>
-<div class="lab-ritual-stat">
-  <span class="lab-stat-num">${ritual.best}</span>
-  <span class="lab-stat-label">Best streak</span>
-</div>
 <p class="lab-ritual-note">There is always another painting waiting for you.</p>
         </div>
       </section>`;
@@ -366,7 +713,7 @@
 
   function todayView() {
     if (!state.paintings.length) return emptyGallery();
-    return `<div class="container page-head lab-today-head"><p class="eyebrow">A moment for yourself</p><h1>Today</h1><p>One day. One painting. A moment of quiet.</p></div>${todaySection(pick(state.paintings, 'today'), true)}${ritualSection()}`;
+    return `<div class="container page-head lab-today-head"><p class="eyebrow">A moment for yourself</p><h1>Today</h1><p>One day. One painting. A moment of quiet.</p></div>${todaySection(troyCuratedToday(state.paintings), true)}${ritualSection()}`;
   }
 
   function aboutView() {
@@ -378,9 +725,7 @@
         <p>Every painting, image and piece of information comes from the open-access programs of <a href="https://www.metmuseum.org/about-the-met/policies-and-documents/open-access" target="_blank" rel="noopener">The Metropolitan Museum of Art</a>, <a href="https://www.artic.edu/open-access" target="_blank" rel="noopener">The Art Institute of Chicago</a> and <a href="https://www.clevelandart.org/open-access" target="_blank" rel="noopener">The Cleveland Museum of Art</a>. Only works the museums mark as public domain (CC0) are shown. Images are loaded directly from the museums’ servers and are not stored here. Titles, artist details, dates, media, dimensions and credit lines are the museums’ own words; the only things TROY adds are grouped nationalities and regions, so you can browse them.</p>
         <p>A few famous paintings that none of these museums own (the Mona Lisa is in the Louvre, for example) come from <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (facts, CC0) and <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (public-domain images). They are marked with the museum that holds them.</p>
         <h2>Privacy</h2>
-        <p>No accounts, no ads, no cookies, only anonymous page-view counts. Your saves, theme choice and daily streak live only in this browser.</p>
-        <h2>The collection</h2>
-        <p id="about-status" class="muted">${state.paintings.length} paintings.</p>
+        <p>No accounts, no ads and no page-view analytics. Your saves, theme choice and daily streak live only in this browser.</p>
       </div>`;
   }
 
@@ -388,38 +733,36 @@
   function privacyView() {
     const mail = state.email ? `<a href="mailto:${esc(state.email)}?subject=${encodeURIComponent('TROY privacy request')}">${esc(state.email)}</a>` : 'the address on the <a href="/contact" data-link>Contact</a> page';
     return `
-      <div class="container page-head"><h1>Privacy &amp; safety</h1><p>The short version: no accounts, no ads, no cookies, and only anonymous page-view counts. We only receive personal information if you send us feedback.</p></div>
+      <div class="container page-head"><h1>Privacy &amp; safety</h1><p>The short version: no accounts, no ads and no page-view analytics. Feedback and technical data are described below.</p></div>
       <div class="container prose">
         <h2>Who runs TROY</h2>
         <p>${state.owner ? `TROY is run by ${esc(state.owner)}. ` : ''}You can reach us at ${mail}.</p>
         <h2>What we collect, and why</h2>
         <ul>
-          <li><b>Feedback you send.</b> Your message, the type and star rating you chose, your email only if you type it, the page you were on, and the time. We use it to read it, improve TROY and reply to you.</li>
-          <li><b>Anonymous page-view counts.</b> <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a> is a cookie-free counter. It records the page address, the site you came from, a rough browser and screen size, and your country, so we can see which pages and paintings are viewed. It stores nothing on your device and creates no profile. If you block it, TROY works the same.</li>
-          <li><b>Technical data.</b> To keep the site running and stop abuse, our server briefly counts requests per internet address (in memory, cleared within about a minute), and our hosting company, Render, processes server logs that include your internet address.</li>
+          <li><b>Feedback you send.</b> Your message, the type and star rating you chose, your email only if you type it, the page path (without query or fragment). We use it to read it, improve TROY and reply to you.</li>
+          <li><b>Technical data.</b> To keep the site running and stop abuse, our server briefly counts requests per internet address (in memory, expired after one minute and cleared within about 90 seconds), and our hosting company, Render, processes server logs that include your internet address.</li>
           <li><b>Items in your own browser.</b> Your saved paintings and collections, theme, background choice, daily-visit streak and colours read from paintings are kept in your browser (local storage). We cannot see them. Clear this site’s data in your browser settings to erase them.</li>
         </ul>
         <h2>Who we share it with</h2>
         <ul>
           <li><b>Museums and image sources.</b> Paintings load straight from the servers of the Metropolitan Museum of Art, the Art Institute of Chicago, the Cleveland Museum of Art and Wikimedia Commons. They can see your internet address when your browser fetches an image. TROY asks your browser not to tell them which page you were on.</li>
-          <li><b>GoatCounter</b> (page-view counts) and <b>Render</b> (hosting), as described above.</li>
-          <li><b>Feedback delivery.</b> Your feedback is passed to the email or chat service we use to receive it. Those services see what you wrote, including your email if you gave one.</li>
+          <li><b>Render</b> (hosting), as described above.</li>
+          <li><b>Feedback delivery.</b> Your feedback is sent through Web3Forms to our email inbox. Web3Forms and our email provider process the submission, including your optional email address. See the <a href="https://web3forms.com/privacy" target="_blank" rel="noopener noreferrer">Web3Forms privacy policy</a>.</li>
           <li>We do not sell your information and we do not use it for advertising. The text font is hosted by TROY itself, so Google is not contacted.</li>
         </ul>
         <h2>How long we keep it</h2>
         <ul>
-          <li><b>Feedback:</b> stored on TROY?s server. You can ask us to delete it, including copies we hold in our email or chat service.</li>
-          <li><b>Page-view counts:</b> anonymous, with no message or email in them.</li>
+          <li><b>Feedback:</b> New submissions are not stored on TROY’s server. Web3Forms retains submissions under its policy (up to three years, or a shorter period if configured). Inbox copies are kept as needed to handle feedback. You can request deletion of copies we control.</li>
           <li><b>Server logs:</b> kept by Render under its own rules.</li>
           <li><b>Items in your browser:</b> until you clear them.</li>
         </ul>
         <h2>Your rights and how to use them</h2>
-        <p>Because there are no accounts, the only personal information we may hold about you is feedback you sent. You can ask us what we hold, ask us to correct it, or ask us to delete it. Email ${mail} with roughly when you sent it and the email address you used (if any), and we will reply and act on it. You can also complain to your local data protection authority.</p>
+        <p>We have no accounts. Feedback and technical data are described above. You can ask us what we hold, ask us to correct it, or ask us to delete it. Email ${mail} with roughly when you sent it and the email address you used (if any), and we will reply and act on it. You can also complain to your local data protection authority.</p>
         <h2>Children</h2>
         <p>TROY has no accounts, does not ask anyone’s age, and does not knowingly collect personal information from children. The gallery shows historic artworks, and some show nudity, violence or religious scenes, as museums do. If a child has sent us feedback with personal details, email us and we will delete it.</p>
         <h2>Safety</h2>
         <ul>
-          <li>No ads: TROY’s security rules block ad and tracking scripts from loading at all (apart from the anonymous GoatCounter counter).</li>
+          <li>TROY does not include advertising or page-view analytics scripts.</li>
           <li>Links to the museums open in a new tab and cannot control this page.</li>
           <li>Share links contain painting numbers and may include a collection name. Collection names are free text in the URL. Leave personal or sensitive information out of names you share.</li>
           <li>Imported files are checked before use. Only a TROY export file is accepted.</li>
@@ -496,7 +839,7 @@
       };
       const searchable = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
       const hasArt = (entry) => Boolean(entry.artworks?.length || entry.relatedPaintingIds.some((id) => state.byId?.has(id)));
-      const count = $('#legend-count');
+      const status = $('#legend-count');
       const show = (w) => {
         const t = searchable(w.trim());
         const hits = t ? list.filter((e) => searchable(`${e.title} ${e.tradition} ${e.label} ${e.summary} ${e.legend}`).includes(t)) : list;
@@ -509,8 +852,8 @@
         box.innerHTML = hits.length ? [...groups].map(([name, entries]) => {
           entries.sort((a, b) => Number(hasArt(b)) - Number(hasArt(a)));
           return `<section class="legend-group"><h2>${esc(name)}</h2>${entries.map(plate).join('')}</section>`;
-        }).join('') : '<p class="muted">No legends match your search.</p>';
-        if (count) count.textContent = t ? `${hits.length} of ${list.length} legends` : `${list.length} legends`;
+        }).join('') : '';
+        if (status) status.textContent = hits.length ? '' : 'No legends match your search.';
         watchImages(box);
       };
       const input = box.closest('.container').querySelector('#lq') || $('#lq');
@@ -723,8 +1066,8 @@
         <aside class="medusa-artworks" aria-labelledby="medusa-artworks-title">
           <h2 id="medusa-artworks-title">Related artwork</h2>
           ${rel.map(p => `<figure class="medusa-artwork">
-            <a href="/painting/${p.id}" data-open="${p.id}"><img src="${esc(p.thumb)}" alt="${esc(p.title + ' by ' + p.artist)}" loading="lazy" decoding="async"></a>
-            <figcaption><a href="/painting/${p.id}" data-open="${p.id}">${esc(p.title)} ↗</a><p>${esc(p.artist)}</p></figcaption>
+            <a href="/painting/${esc(p.id)}" data-open="${esc(p.id)}"><img src="${esc(p.thumb)}" alt="${esc(p.title + ' by ' + p.artist)}" loading="lazy" decoding="async"></a>
+            <figcaption><a href="/painting/${esc(p.id)}" data-open="${esc(p.id)}">${esc(p.title)} ↗</a><p>${esc(p.artist)}</p></figcaption>
           </figure>`).join('')}
           ${museumArt ? `<div class="legend-museum-grid">${museumArt}</div>` : ""}
           ${rel.length || museumArt ? "" : '<p class="muted">No related artwork chosen yet. <mark class="verify">[VERIFY]</mark></p>'}
@@ -763,9 +1106,9 @@
 
   function collectionBar() {
     if (!colById(state.col) && state.col !== 'saves') state.col = 'saves';
-    const tabs = [['saves', 'Saved', state.saves.size], ...state.cols.map((c) => [c.id, c.name, c.ids.length])];
+    const tabs = [['saves', 'Saved'], ...state.cols.map((c) => [c.id, c.name])];
     return `
-      <div class="col-bar" role="group" aria-label="Collections">${tabs.map(([id, n, c]) => `<button class="tab" data-col="${esc(id)}" aria-pressed="${state.col === id}">${esc(n)} <span>${c}</span></button>`).join('')}<button class="tab tab-new" id="col-new">+ New collection</button></div>
+      <div class="col-bar" role="group" aria-label="Collections">${tabs.map(([id, n]) => `<button class="tab" data-col="${esc(id)}" aria-pressed="${state.col === id}">${esc(n)}</button>`).join('')}<button class="tab tab-new" id="col-new">+ New collection</button></div>
       <div class="col-actions">
         <button class="btn" data-slideshow>Slideshow</button>
         <button class="btn" id="col-share">Copy share link</button>
@@ -791,7 +1134,7 @@
         <div class="page-head" style="padding-bottom:24px"><h1>${savedPage ? 'My Saves' : 'Explore'}</h1>${savedPage ? '<p>Kept on this device only.</p>' : '<p>Follow your curiosity. Discover something worth spending time with.</p>'}</div>
         ${savedPage ? collectionBar() : `
         <div class="toolbar lab-explore-tools">
-          <div class="q-wrap"><input class="field" id="q" type="search" autocomplete="off" placeholder="Search title, artist, medium…" aria-label="Search" value="${esc(f.q)}"><div class="sugg" id="sugg" hidden></div></div>
+          <div class="q-wrap"><input class="field" id="q" type="search" autocomplete="off" placeholder="Search paintings, artists, subjects…" aria-label="Search" value="${esc(f.q)}"><div class="sugg" id="sugg" hidden></div></div>
                     <select class="field" id="sort" aria-label="Sort">${SORTS.map(([v, l]) => `<option value="${v}"${v === f.sort ? ' selected' : ''}>${l}</option>`).join('')}</select>
 <details class="lab-refine"${f.century || f.region || f.nat || f.museum || f.masters || f.savedOnly ? ' open' : ''}>
 <summary>Refine your discovery</summary>
@@ -816,12 +1159,12 @@
 
   const card = (p) => `
     <figure class="card">
-      <a class="ph" href="/painting/${p.id}" data-open="${p.id}" style="aspect-ratio:${p.ratio ? (1 / p.ratio).toFixed(4) : '0.8'}" aria-label="Open ${esc(p.title)}">
+      <a class="ph" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}" style="aspect-ratio:${p.ratio ? (1 / p.ratio).toFixed(4) : '0.8'}" aria-label="Open ${esc(p.title)}">
         <img src="${esc(p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" loading="lazy" decoding="async">
       </a>
       <figcaption>
-        <div><a class="t" href="/painting/${p.id}" data-open="${p.id}">${esc(p.title)}</a><span class="m">${esc([p.artist, p.date].filter(Boolean).join(' · '))}</span></div>
-        <button class="icon-btn" data-save="${p.id}" aria-pressed="${isSaved(p.id)}" aria-label="${isSaved(p.id) ? 'Remove from saves' : 'Save painting'}">${bookmark}</button>
+        <div><a class="t" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}">${esc(p.title)}</a><span class="m">${esc([p.artist, p.date].filter(Boolean).join(' · '))}</span></div>
+        <button class="icon-btn" data-save="${esc(p.id)}" aria-pressed="${isSaved(p.id)}" aria-label="${isSaved(p.id) ? 'Remove from saves' : 'Save painting'}">${bookmark}</button>
       </figcaption>
     </figure>`;
 
@@ -832,9 +1175,9 @@
     const members = savedPage ? new Set(currentIds()) : null;
     const hay = (p) => `${p.title} ${p.artist} ${p.medium || ''} ${p.nationality} ${p.region || ''} ${p.museum || ''} ${p.date}`.toLowerCase();
     const update = () => {
-      const terms = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const terms = searchNormal(f.q).trim().split(/\s+/).filter(Boolean);
       let out = state.paintings.filter((p) => savedPage ? members.has(p.id) :
-        (!terms.length || terms.every((t) => hay(p).includes(t))) &&
+        (!terms.length || subjectMatches(p, terms, hay(p))) &&
         (!f.century || centuryOf(p.year) === +f.century) &&
         (!f.nat || p.nationality === f.nat) &&
         (!f.region || p.region === f.region) &&
@@ -846,7 +1189,7 @@
       setCtx(out);
       grid.innerHTML = out.map(card).join('');
       $('#count').textContent = out.length
-        ? `${out.length} ${out.length === 1 ? 'painting' : 'paintings'}`
+        ? ''
         : savedPage ? 'Nothing here yet. Tap the bookmark on any painting, or use “Add to collection” in its window.'
           : f.colour && analysing ? 'Still reading colours…' : 'No paintings match your search.';
     };
@@ -982,7 +1325,7 @@
     if (!list.length) return '<div class="container empty">This shared collection has no paintings we can show. <a href="/explore" data-link>Explore the gallery</a></div>';
     return `<div class="container"><div class="page-head" style="padding-bottom:24px"><p class="eyebrow">Shared with you</p><h1>${esc(name)}</h1></div>
       <div class="col-actions"><button class="btn btn-primary" id="shared-keep">Keep as my collection</button><button class="btn" data-slideshow>Slideshow</button></div>
-      <p class="count">${list.length} ${list.length === 1 ? 'painting' : 'paintings'}</p><div class="masonry" id="grid">${list.map(card).join('')}</div></div>`;
+      <div class="masonry" id="grid">${list.map(card).join('')}</div></div>`;
   }
 
   /* Artists index, artist page, timeline (all built from the museum's own fields) */
@@ -997,21 +1340,37 @@
     }
     return [...g.values()].sort((a, b) => (b.list[0].famous ? 1 : 0) - (a.list[0].famous ? 1 : 0) || b.list.length - a.list.length || a.name.localeCompare(b.name));
   }
+  // Artist likenesses are installed offline and served from TROY only.
+  let portraitIndex = Object.create(null), portraitRequest;
+  function loadArtistPortraits() {
+    portraitRequest ??= fetch('/artist-portraits.json').then(r => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    }).then(data => {
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+      portraitIndex = Object.assign(Object.create(null), Object.fromEntries(
+        Object.entries(data).filter(([key, p]) => /^[a-z0-9-]+$/.test(key) &&
+          p && typeof p.file === 'string' &&
+          new RegExp('^/artist-portraits/' + key + '-[a-f0-9]{12}\\.(jpg|png|webp)$').test(p.file))));
+    }).catch(() => {});
+    return portraitRequest;
+  }
   function labArtistPortrait(a) {
-    const own = a.list.find(p =>
-      /^self[- ]portrait(?:\s*\([^)]*\))?$/i.test(
-        (p.title || '').trim()
-      )
-    );
-
-    const src = own?.thumb;
-
-    const initials = a.name.trim().split(/\s+/)
-      .slice(0, 2).map(n => n[0]).join('');
-
-    return src
-      ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`
-      : `<span class="lab-portrait-placeholder" aria-hidden="true">${esc(initials)}</span>`;
+    const src = portraitIndex[a.slug]?.file;
+    const initials = a.name.trim().split(/\s+/).slice(0, 2).map(n => n[0]).join('');
+    const fallback = `<span class="lab-portrait-placeholder" aria-hidden="true"${src ? ' hidden' : ''}>${esc(initials)}</span>`;
+    return (src ? `<img data-artist-portrait src="${esc(src)}" alt="" loading="lazy" decoding="async">` : '') + fallback;
+  }
+  function wireArtistPortraits() {
+    view.querySelectorAll('img[data-artist-portrait]').forEach(img => {
+      const fallback = () => {
+        const initials = img.nextElementSibling;
+        img.remove();
+        if (initials) initials.hidden = false;
+      };
+      img.addEventListener('error', fallback, { once: true });
+      if (img.complete && !img.naturalWidth) fallback();
+    });
   }
 
   function artistsView() {
@@ -1020,7 +1379,6 @@
       <li><a class="artist-row" href="/artist/${a.slug}" data-link>
         <span class="an">${esc(a.name)}</span>
         <span class="am">${esc(a.nationality || '')}</span>
-        <span class="ac">${a.list.length} ${a.list.length === 1 ? 'painting' : 'paintings'}</span>
         <span class="at">${labArtistPortrait(a)}</span>
       </a></li>`).join('');
     return `<div class="container"><div class="page-head" style="padding-bottom:24px"><h1>Artists</h1><p>Discover the minds behind the masterpieces.</p></div>
@@ -1040,7 +1398,7 @@
     const list = [...a.list].sort((x, y) => (x.year || 0) - (y.year || 0));
     const bio = list[0].artistBio; setCtx(list);
     return `<div class="container"><div class="page-head" style="padding-bottom:24px"><p class="eyebrow"><a href="/artists" data-link>← All artists</a></p><h1>${esc(a.name)}</h1>${bio ? `<p>${esc(bio)}</p>` : ''}</div>
-      <div class="col-actions"><button class="btn" data-slideshow>Slideshow</button></div><p class="count">${list.length} ${list.length === 1 ? 'painting' : 'paintings'}</p><div class="masonry" id="grid">${list.map(card).join('')}</div></div>`;
+      <div class="col-actions"><button class="btn" data-slideshow>Slideshow</button></div><div class="masonry" id="grid">${list.map(card).join('')}</div></div>`;
   }
   function timelineView() {
     if (!state.paintings.length) return emptyGallery();
@@ -1049,15 +1407,15 @@
     setCtx([...by.keys()].sort((a, b) => a - b).flatMap((c) => [...by.get(c)].sort((x, y) => x.year - y.year)));
     const secs = [...by.keys()].sort((a, b) => a - b).map((c) => {
       const list = by.get(c).sort((x, y) => x.year - y.year);
-      return `<section class="tl-sec"><header class="section-head"><h2>${ordinal(c)} century</h2><span class="muted">${list.length} ${list.length === 1 ? 'painting' : 'paintings'}</span></header>
-        <div class="tl-strip">${list.map((p) => `<a class="tl-item" href="/painting/${p.id}" data-open="${p.id}" title="${esc(p.title)}">
+      return `<section class="tl-sec"><header class="section-head"><h2>${ordinal(c)} century</h2></header>
+        <div class="tl-strip">${list.map((p) => `<a class="tl-item" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}" title="${esc(p.title)}">
           <img src="${esc(p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" loading="lazy" decoding="async" style="aspect-ratio:${p.ratio ? (1 / p.ratio).toFixed(4) : '0.8'}"><span class="lab-tl-title">${esc(p.title)}</span><span class="lab-tl-date">${esc(p.date || p.year)}</span></a>`).join('')}</div></section>`;
     }).join('');
     return `<div class="container"><div class="page-head" style="padding-bottom:24px"><h1>Timeline</h1><p>A journey through centuries of art. Explore each century at your own pace.</p></div>
 <div class="lab-index-search">
     <input class="field" id="lab-timeline-q"
         type="search" autocomplete="off"
-        placeholder="Search paintings, artists, years..."
+        placeholder="Search paintings, artists, subjects..."
         aria-label="Search timeline">
     <p class="lab-search-count muted"
         aria-live="polite"></p>
@@ -1071,6 +1429,14 @@ ${secs}</div>`;
   function startSlider(root) {
     const qs = [...root.querySelectorAll('.quote')];
     const dots = [...root.querySelectorAll('.dot-btn')];
+    // The entrance is still: quotes remain selectable, but do not autoplay.
+    if (state.bgPath === '/') {
+      dots.forEach((dot, i) => dot.addEventListener('click', () => {
+        qs.forEach((q, k) => q.classList.toggle('is-active', i === k));
+        dots.forEach((d, k) => d.setAttribute('aria-current', i === k));
+      }));
+      return () => {};
+    }
     let i = 0, timer = null;
 
     const control = document.createElement('button');
@@ -1183,9 +1549,7 @@ ${secs}</div>`;
           if (found) total++;
         });
 
-        count.textContent = total
-          ? `${total} ${total === 1 ? 'artist' : 'artists'}`
-          : 'No artists match your search.';
+        count.textContent = total ? '' : 'No artists match your search.';
 
       } else {
 
@@ -1217,7 +1581,7 @@ ${secs}</div>`;
                 item.textContent
               ].join(' ');
 
-              const found = matches(text);
+              const found = subjectMatches(p, terms, text);
 
               item.hidden = !found;
 
@@ -1229,21 +1593,11 @@ ${secs}</div>`;
 
           section.hidden = total === 0;
 
-          const label = section.querySelector(
-            '.section-head .muted'
-          );
-
-          if (label) {
-            label.textContent =
-              `${total} ${total === 1 ? 'painting' : 'paintings'}`;
-          }
         });
 
         setCtx(visible);
 
-        count.textContent = visible.length
-          ? `${visible.length} ${visible.length === 1 ? 'painting' : 'paintings'}`
-          : 'No paintings match your search.';
+        count.textContent = visible.length ? '' : 'No paintings match your search.';
       }
     }
 
@@ -1252,11 +1606,11 @@ ${secs}</div>`;
   }
 
   const PAGES = {
-    '/': { title: 'TROY', render: homeView, after() { const s = $('#slider'); if (s) state.cleanup = startSlider(s); watchImages(view); } },
+    '/': { title: 'TROY', render: homeView, after() { watchImages(view); const cleanupEntrance = wireRealEntrance(); const cleanupVictory = wireVictoryBackground(); state.cleanup = () => { cleanupVictory(); cleanupEntrance(); }; } },
     '/explore': { title: 'Explore · TROY', render: () => exploreView(false), after: () => wireExplore(false) },
     '/saves': { title: 'My Saves · TROY', render: () => exploreView(true), after: () => wireExplore(true) },
     '/today': { title: 'Today · TROY', render: todayView, after: () => watchImages(view) },
-    '/artists': { title: 'Artists · TROY', render: artistsView, after() { wireLabSearch('artists'); watchImages(view); } },
+    '/artists': { title: 'Artists · TROY', render: artistsView, after() { wireLabSearch('artists'); wireArtistPortraits(); watchImages(view); } },
     '/timeline': { title: 'Timeline · TROY', render: timelineView, after() { wireLabSearch('timeline'); watchImages(view); } },
     '/c': { title: 'Shared collection · TROY', render: sharedView, after: () => watchImages(view) },
     '/about': { title: 'About · TROY', render: aboutView, after() {} },
@@ -1284,26 +1638,24 @@ ${secs}</div>`;
     syncSaves();
   }
 
-  // GoatCounter (cookie-free page-view counts). count.js counts the first page load itself;
-  // every later in-app navigation (page, artist, painting) is counted here as its own view.
-  let counted = null;
-  function countView(path) {
-    if (counted === null) { counted = path; return; }
-    if (path === counted) return;
-    counted = path;
-    try { window.goatcounter?.count?.({ path, title: document.title, event: false }); } catch { /* analytics must never break the site */ }
-  }
   async function route() {
     await ready;
     const path = location.pathname.replace(/\/+$/, '') || '/';
-    countView(path);
     const m = /^\/painting\/(\d+)$/.exec(path);
+    if (path === '/artists') {
+      await loadArtistPortraits();
+      if ((location.pathname.replace(/\/+$/, '') || '/') !== path) return;
+    }
+    if (path === '/explore' || path === '/timeline' || (m && state.bgPath === null)) {
+      await loadSubjectIndex();
+      if ((location.pathname.replace(/\/+$/, '') || '/') !== path) return;
+    }
     if (m) { if (state.bgPath === null) renderPage('/explore'); showModal(+m[1]); return; }
     hideModal();
     if (state.bgPath !== path) renderPage(path);
   }
 
-  function navigate(path) { if (path !== location.pathname) history.pushState({}, '', path); window.scrollTo(0, 0); route(); }
+  function navigate(path) { if (path !== location.pathname) history.pushState({}, '', path); window.scrollTo(0, 0); return route(); }
   const openPainting = (id) => { history.pushState({ modal: true }, '', `/painting/${id}`); route(); };
   function closeModal() {
     if (history.state && history.state.modal) history.back();
@@ -1344,9 +1696,9 @@ ${secs}</div>`;
     $('#dl')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget; flash(btn, 'Downloading…', 'Download');
       try {
-        const r = await fetch(p.image); if (!r.ok) throw 0;
+        const r = await fetch('/img?u=' + encodeURIComponent(p.image)); if (!r.ok) throw 0;
         const ext = (r.headers.get('content-type') || '').includes('png') ? 'png' : 'jpg';
-        const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = `${slug(p.title) || 'painting'}-${p.id}.${ext}`; document.body.appendChild(a); a.click(); a.remove();
+        const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = `${slug(p.title) || 'painting'}-${esc(p.id)}.${ext}`; document.body.appendChild(a); a.click(); a.remove();
       } catch { window.open(p.image, '_blank', 'noopener'); } // the museum's server may not allow in-page downloads
     });
   }
@@ -1511,7 +1863,7 @@ ${secs}</div>`;
         ${p.objectURL ? `<a class="btn" href="${esc(p.objectURL)}" target="_blank" rel="noopener">View at the museum ↗</a>` : ''}
         ${p.image ? `<button class="btn" id="dl">Download</button><a class="btn" href="${esc(p.image)}" target="_blank" rel="noopener">Original file ↗</a>` : ''}
         <button class="btn" id="print">Print</button>
-        ${state.email ? `<a class="btn" href="mailto:${esc(state.email)}?subject=${encodeURIComponent('TROY painting ' + p.id)}&body=${encodeURIComponent(`I'd like to report a problem with: ${location.origin}/painting/${p.id}\n\nWhat's wrong:\n`)}">Report a problem</a>` : '<a class="btn" href="/contact" data-link data-close>Report a problem</a>'}
+        ${state.email ? `<a class="btn" href="mailto:${esc(state.email)}?subject=${encodeURIComponent('TROY painting ' + p.id)}&body=${encodeURIComponent(`I'd like to report a problem with: ${location.origin}/painting/${esc(p.id)}\n\nWhat's wrong:\n`)}">Report a problem</a>` : '<a class="btn" href="/contact" data-link data-close>Report a problem</a>'}
       </div>
       ${relatedHtml(p)}
       <p class="credit">${p.source === 'wikimedia'
@@ -1520,7 +1872,7 @@ ${secs}</div>`;
     state.cur = p;
     wireInfoExtras(p);
     $('#copy-link').addEventListener('click', async (e) => {
-      const btn = e.currentTarget, url = `${location.origin}/painting/${p.id}`;
+      const btn = e.currentTarget, url = `${location.origin}/painting/${esc(p.id)}`;
       let ok = false;
       try { await navigator.clipboard.writeText(url); ok = true; } catch {
         const t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select();
@@ -1683,3 +2035,56 @@ ${secs}</div>`;
         }
     }, true);
 })();
+
+/* TROY AUTO-HIDE NAVIGATION START */
+(() => {
+  'use strict';
+  const header = document.querySelector('.site-header');
+  if (!header || header.hasAttribute('data-troy-auto-nav')) return;
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const top = 12, edge = 24;
+  const scrollY = () => Math.max(0, window.scrollY);
+  let last = scrollY(), desktop = fine.matches, hover = false, touchVisible = false;
+  const sync = () => {
+    const shown = scrollY() <= top || (desktop ? hover : touchVisible);
+    header.setAttribute('data-troy-auto-nav', shown ? 'visible' : 'hidden');
+  };
+  const mode = (mouse) => {
+    if (desktop !== mouse) { desktop = mouse; hover = false; touchVisible = false; last = scrollY(); }
+  };
+  window.addEventListener('scroll', () => {
+    const y = scrollY();
+    if (y <= top) { hover = false; touchVisible = false; last = y; }
+    else if (desktop) {
+      // The first downward scroll hides the bar, even if the cursor was near it.
+      if (last <= top) hover = false;
+      last = y;
+    } else if (Math.abs(y - last) >= 6) {
+      // Touchscreens have no hover: a short upward scroll brings navigation back.
+      touchVisible = y < last;
+      last = y;
+    }
+    sync();
+  }, { passive: true });
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    mode(true);
+    if (scrollY() <= top) { hover = false; sync(); return; }
+    const bottom = Math.max(edge, header.getBoundingClientRect().bottom);
+    // The top edge is a sensor, not an overlay; no clicks are intercepted.
+    hover = e.clientY >= 0 && (e.clientY <= edge || (hover && (e.clientY <= bottom || header.contains(e.target))));
+    sync();
+  }, { passive: true });
+  document.addEventListener('pointerout', (e) => {
+    if (e.pointerType === 'mouse' && !e.relatedTarget) { hover = false; sync(); }
+  }, { passive: true });
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      mode(false); sync();
+    }
+  }, { passive: true });
+  fine.addEventListener('change', (e) => { mode(e.matches); sync(); });
+  window.addEventListener('pageshow', () => { last = scrollY(); hover = false; touchVisible = false; sync(); });
+  sync();
+})();
+/* TROY AUTO-HIDE NAVIGATION END */

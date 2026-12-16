@@ -3496,3 +3496,396 @@ textarea.field {
 @media screen and (min-width: 761px) and (max-width: 1100px) {
   body.hdr-searching .site-header .header-inner { flex-wrap: wrap; }
 }
+
+
+/* TROY: catalogue count cleanup; original layout preserved */
+#count:empty,
+.lab-index-search > .lab-search-count:empty,
+#legend-count:empty { display: none; }
+.container > #count:empty + .masonry { margin-top: 16px; }
+.artist-list .artist-row { grid-template-columns: 54px minmax(0, 1fr); grid-template-areas: "portrait name" "portrait nationality"; }
+.artist-row .lab-portrait-placeholder[hidden] { display: none !important; }
+@media (max-width: 600px) { .artist-list .artist-row { grid-template-columns: 42px minmax(0, 1fr); } }
+
+.ritual-body:has(> .lab-ritual-note:only-child) { grid-template-columns: 1fr; padding-block: 12px; }
+
+/* TROY REAL SPOTLIGHT — first quote section only */
+:root { --troy-entrance-header: 64px; }
+body:has(.troy-real-entrance) #view { animation: none; }
+body:has(.troy-real-entrance) .site-header[data-troy-entrance-top] {
+  background: transparent !important;
+  border-bottom-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* Only header foreground contrast, not its layout, icons or typography. */
+:root[data-theme="dark"] body:has(.troy-real-entrance) .site-header[data-troy-entrance-top] .nav a,
+:root[data-theme="dark"] body:has(.troy-real-entrance) .site-header[data-troy-entrance-top] .lab-controls > .icon-btn,
+:root[data-theme="dark"] body:has(.troy-real-entrance) .site-header[data-troy-entrance-top] .lab-saves,
+:root[data-theme="dark"] body:has(.troy-real-entrance) .site-header[data-troy-entrance-top] .lab-settings > summary { color: #f2f2f2; }
+:root[data-theme="light"] body:has(.troy-real-entrance) .site-header[data-troy-entrance-top] .nav a,
+:root[data-theme="light"] body:has(.troy-real-entrance) .site-header[data-troy-entrance-top] .lab-controls > .icon-btn,
+:root[data-theme="light"] body:has(.troy-real-entrance) .site-header[data-troy-entrance-top] .lab-saves,
+:root[data-theme="light"] body:has(.troy-real-entrance) .site-header[data-troy-entrance-top] .lab-settings > summary { color: #202124; }
+.troy-real-entrance {
+  --wall: url('/home-entrance/real-wall-dark.webp'); --wall-fallback: #20242b;
+  --ink: #f8f8f6; --sub: #ededeb; --button: #f5f3ef; --button-ink: #181b20;
+  margin-top: calc(-1 * var(--troy-entrance-header));
+  min-height: 100svh; width: 100%; position: relative; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(20px, 3vh, 32px); padding: calc(var(--troy-entrance-header) + clamp(72px, 11vh, 112px)) 20px 34px;
+  background: var(--wall-fallback) var(--wall) center top / cover no-repeat;
+  color: var(--ink); text-align: center;
+}
+:root[data-theme="light"] .troy-real-entrance {
+  --wall: url('/home-entrance/real-wall-light.webp'); --wall-fallback: #e0dcd4;
+  --ink: #18191b; --sub: #222326; --button: #202124; --button-ink: #fff;
+}
+.troy-real-copy { display: grid; justify-items: center; gap: 10px; width: min(100%, 760px); }
+.troy-real-copy h1 { font: 400 clamp(2.25rem, 4.9vw, 4.15rem)/1.08 var(--font); letter-spacing: -.045em; color: var(--ink); text-wrap: balance; }
+.troy-real-quotes { width: min(100%, 560px); display: grid; }
+.troy-real-quotes .quote { grid-area: 1/1; margin: 0; padding: 0; border: 0; color: var(--sub); transition: none; }
+.troy-real-quotes .quote blockquote { margin: 0; font: 400 clamp(.95rem, 1.6vw, 1.125rem)/1.5 var(--font); letter-spacing: normal; color: var(--ink); }
+.troy-real-quotes .quote figcaption { margin-top: 5px; font: 400 .875rem/1.4 var(--font); color: var(--sub); }
+.troy-real-dots { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0; }
+.troy-real-dots .dot-btn { min-width: 26px; min-height: 26px; padding: 0; }
+.troy-real-dots .dot-btn::after { background: var(--sub); opacity: .65; }
+.troy-real-dots .dot-btn[aria-current="true"]::after { background: var(--ink); opacity: 1; }
+.troy-real-enter { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--button); color: var(--button-ink); font: 500 .875rem/1.4 var(--font); }
+.troy-real-enter:hover { color: var(--button-ink); text-decoration: underline; }
+.troy-real-work { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; min-width: 0; }
+.troy-real-frame { display: inline-flex; max-width: 100%; min-width: 0; padding: 5px; border: 3px solid #493221; background: #9c784a; box-shadow: inset 0 0 0 1px #d1ac70, inset 0 0 0 3px #795435, 0 13px 24px #0005; }
+.troy-real-painting { display: block; width: auto; height: auto; max-width: min(500px, calc(100vw - 64px)); max-height: min(36svh, 340px); object-fit: contain; border: 1px solid #312619; }
+.troy-real-work figcaption { display: grid; gap: 2px; color: var(--sub); font: 400 .875rem/1.45 var(--font); max-width: min(100%, 480px); overflow-wrap: anywhere; }
+.troy-real-work figcaption strong { color: var(--ink); font-weight: 500; }
+.troy-real-painting[hidden], .troy-real-unavailable[hidden] { display: none !important; }
+.troy-real-unavailable { padding: 12px; background: var(--wall-fallback); color: var(--ink); }
+.troy-real-entrance :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+.troy-real-copy h1, .troy-real-painting.loaded { animation: troy-real-fade 250ms ease-out both; }
+@keyframes troy-real-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 760px) {
+  .troy-real-entrance { gap: 24px; padding-top: calc(var(--troy-entrance-header) + 72px); padding-bottom: 30px; }
+  .troy-real-copy h1 { font-size: clamp(2rem, 8vw, 3.25rem); }
+  .troy-real-painting { max-height: min(38svh, 315px); max-width: calc(100vw - 64px); }
+}
+@media (prefers-reduced-motion: reduce) { .troy-real-copy h1, .troy-real-painting.loaded { animation: none; } }
+.troy-real-dots .dot-btn::after { transition: none; }
+
+/* TROY QUIET EXHIBITION — opening section only */
+.troy-real-entrance {
+  --wall: url('/home-entrance/quiet-wall-dark.webp');
+  --wall-fallback: #302b27;
+  --ink: #faf6ed;
+  --sub: #e4dfd6;
+  gap: clamp(16px, 2.4svh, 26px);
+  padding: calc(var(--troy-entrance-header) + clamp(25px, 4.5svh, 46px)) 24px 28px;
+  justify-content: center;
+  background: var(--wall-fallback) var(--wall) center top / 100% 100% no-repeat;
+}
+:root[data-theme="light"] .troy-real-entrance {
+  --wall: url('/home-entrance/quiet-wall-light.webp');
+  --wall-fallback: #d9d2c6;
+  --ink: #22201e;
+  --sub: #312d29;
+}
+.troy-real-copy { gap: 8px; width: min(100%, 630px); }
+.troy-real-copy h1 {
+  font: 300 clamp(2rem, 3.15vw, 2.85rem)/1.16 var(--font);
+  letter-spacing: -.037em;
+  margin: 0 0 3px;
+}
+.troy-real-quotes { width: min(100%, 485px); }
+.troy-real-quotes .quote blockquote {
+  font: 400 clamp(.9rem, 1.25vw, 1rem)/1.55 var(--font);
+  letter-spacing: -.01em;
+}
+.troy-real-quotes .quote figcaption { font-size: .875rem; margin-top: 5px; }
+.troy-real-dots { gap: 1px; }
+.troy-real-dots .dot-btn { width: 28px; min-width: 28px; height: 28px; min-height: 28px; }
+.troy-real-dots .dot-btn::after { width: 4px; height: 4px; opacity: 1; background: var(--sub); }
+.troy-real-dots .dot-btn[aria-current="true"]::after { width: 6px; height: 6px; transform: none; background: var(--ink); }
+.troy-real-enter, .troy-real-enter:hover {
+  min-height: 44px; background: transparent; color: var(--ink);
+  padding: 0 10px; border-radius: 0; text-decoration: underline;
+  text-decoration-thickness: 1px; text-underline-offset: 5px;
+  font: 400 .9375rem/1.4 var(--font);
+}
+.troy-real-enter:hover { text-decoration-thickness: 2px; }
+.troy-real-work { gap: 14px; }
+.troy-real-frame {
+  padding: 7px; border: 2px solid #463428;
+  background: #8a6943;
+  box-shadow: inset 0 0 0 1px #c5a171, inset 0 0 0 3px #65492e,
+    inset 0 0 0 5px #a17a4d, 0 3px 6px #0006, 0 17px 29px #0006;
+}
+.troy-real-painting {
+  width: auto; height: auto; max-width: min(660px, calc(100vw - 74px));
+  max-height: min(46svh, 470px); object-fit: contain; border: 1px solid #342619;
+}
+.troy-real-work figcaption {
+  gap: 3px; color: var(--sub); font: 400 .875rem/1.4 var(--font);
+  max-width: min(100%, 530px);
+}
+.troy-real-work figcaption strong { font-size: .9375rem; font-weight: 500; color: var(--ink); }
+@media (max-width: 760px) {
+  .troy-real-entrance { background-size: cover; gap: 18px; padding: calc(var(--troy-entrance-header) + 30px) 20px 32px; }
+  .troy-real-copy h1 { font-size: clamp(1.85rem, 7vw, 2.5rem); }
+  .troy-real-painting { max-width: calc(100vw - 64px); max-height: min(43svh, 390px); }
+}
+/* TROY QUIET EXHIBITION END */
+
+/* TROY WINGED VICTORY — lower homepage only */
+.troy-victory-scroll {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--bg);
+  --victory-opacity: .30;
+  --victory-shift: 0px;
+  --victory-scale: 1;
+  --victory-reveal: 1;
+  --muted: #d1d1ca;
+  --lab-readable: #d1d1ca;
+  --accent: #b4dbcf;
+}
+:root[data-theme="light"] .troy-victory-scroll {
+  --victory-opacity: .20;
+  --muted: #454945;
+  --lab-readable: #454945;
+  --accent: #264e46;
+}
+.troy-victory-scroll > .section { position: relative; z-index: 1; }
+.troy-victory-backdrop {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+}
+.troy-victory-shot {
+  position: sticky; top: calc(var(--troy-entrance-header, 64px) + 10px); height: 74svh; max-height: 100%;
+  overflow: hidden; pointer-events: none;
+}
+.troy-victory-shot img {
+  position: absolute; right: max(4%, calc((100vw - 1240px) / 2)); top: 50%;
+  width: auto; height: min(72svh, 850px); max-width: 52vw;
+  object-fit: contain; object-position: center;
+  transform: translateY(calc(-50% + var(--victory-shift))) scale(var(--victory-scale));
+  transform-origin: 62% 55%;
+  opacity: calc(var(--victory-opacity) * var(--victory-reveal));
+  /* Fade only the photo edges into the page; the foreground paintings are untouched. */
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent), linear-gradient(to bottom, transparent, #000 6%, #000 91%, transparent);
+  mask-composite: intersect;
+  transition: transform 1.2s cubic-bezier(.2,.65,.25,1), opacity .8s ease-out;
+}
+@media (max-width: 760px) {
+  .troy-victory-scroll { --victory-opacity: .22; }
+  :root[data-theme="light"] .troy-victory-scroll { --victory-opacity: .16; }
+  .troy-victory-shot img { right: -5%; width: 96%; max-width: none; height: 68svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .troy-victory-shot img {
+    transform: translateY(-50%); opacity: calc(var(--victory-opacity) * .75); transition: none;
+  }
+}
+/* TROY WINGED VICTORY END */
+
+/* TROY WINGED VICTORY V2 — isolated marble silhouette */
+.troy-victory-scroll { --victory-opacity: .78; }
+:root[data-theme="light"] .troy-victory-scroll { --victory-opacity: .28; }
+.troy-victory-shot {
+  position: absolute; inset: auto 0 0; height: min(92svh, 960px);
+  max-height: 100%; overflow: visible;
+}
+.troy-victory-shot img {
+  top: auto; bottom: calc(-1 * min(12svh, 110px)); right: max(2%, calc((100vw - 1360px) / 2));
+  width: min(55vw, 55svh, 735px); height: auto; max-width: none;
+  aspect-ratio: 1086 / 1448;
+  transform: translateY(var(--victory-shift)) scale(var(--victory-scale));
+  transform-origin: 65% 90%;
+  opacity: calc(var(--victory-opacity) * var(--victory-reveal) * var(--victory-reveal));
+  filter: grayscale(1) brightness(.65) contrast(1.06);
+  mask-image: url('/home-entrance/victory-silhouette.png'), linear-gradient(to bottom, #000 0%, #000 66%, transparent 86%);
+  mask-size: 100% 100%; mask-position: center; mask-repeat: no-repeat;
+  mask-mode: alpha; mask-composite: intersect;
+  transition: transform 1.6s cubic-bezier(.2,.65,.25,1), opacity 1.2s ease-out;
+}
+:root[data-theme="light"] .troy-victory-shot img { filter: grayscale(1) brightness(.75) contrast(1.02); }
+@media (max-width: 760px) {
+  .troy-victory-scroll { --victory-opacity: .30; }
+  :root[data-theme="light"] .troy-victory-scroll { --victory-opacity: .17; }
+  .troy-victory-shot img { right: 0; bottom: 0; width: min(83vw, 62svh); height: auto; filter: grayscale(1) brightness(.57) contrast(1.06); mask-image: url('/home-entrance/victory-silhouette.png'); mask-composite: add; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .troy-victory-shot img { transform: none; opacity: calc(var(--victory-opacity) * .85); transition: none; }
+}
+/* TROY WINGED VICTORY V2 END */
+
+/* TROY WINGED VICTORY V3 — full lower-homepage cinematic backdrop */
+.troy-victory-scroll {
+  --victory-opacity: .43;
+}
+:root[data-theme="light"] .troy-victory-scroll { --victory-opacity: .23; }
+.troy-victory-backdrop {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 56px, #000 calc(100% - 120px), transparent);
+}
+.troy-victory-shot {
+  position: sticky; inset: auto; top: 0;
+  width: 100%; height: 100svh; max-height: 100%;
+  overflow: hidden; pointer-events: none;
+}
+.troy-victory-shot img {
+  top: 0; bottom: auto; right: 0;
+  width: max(100%, 85svh); height: auto; max-width: none;
+  aspect-ratio: 1086 / 1448;
+  transform: translateY(calc(-7% + var(--victory-shift))) scale(var(--victory-scale));
+  transform-origin: 65% 24%;
+  opacity: calc(var(--victory-opacity) * min(1, var(--victory-reveal) * 1.8));
+  filter: grayscale(1) brightness(.68) contrast(1.06);
+  mask-image: url('/home-entrance/victory-silhouette.png');
+  mask-size: 100% 100%; mask-position: center; mask-repeat: no-repeat;
+  mask-mode: alpha; mask-composite: add;
+  transition: transform 1.6s cubic-bezier(.2,.65,.25,1), opacity 1.2s ease-out;
+}
+:root[data-theme="light"] .troy-victory-shot img {
+  filter: grayscale(1) brightness(.75) contrast(1.02);
+}
+@media (max-width: 760px) {
+  .troy-victory-scroll { --victory-opacity: .30; }
+  :root[data-theme="light"] .troy-victory-scroll { --victory-opacity: .16; }
+  .troy-victory-shot img {
+    right: auto; left: 50%; width: max(120%, 78svh);
+    transform: translate(-50%, calc(-5% + var(--victory-shift))) scale(var(--victory-scale));
+    transform-origin: 50% 24%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .troy-victory-shot img { transform: translateY(-7%); opacity: var(--victory-opacity); transition: none; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .troy-victory-shot img { transform: translate(-50%, -5%); }
+}
+/* TROY WINGED VICTORY V3 END */
+
+/* TROY WINGED VICTORY V4 — seamless entrance, scroll and footer */
+/* Blend the wall itself into the page colour. No overlay on artwork or text. */
+.troy-real-entrance {
+  background: var(--bg);
+}
+.troy-real-entrance::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--wall-fallback) var(--wall) center top / 100% 100% no-repeat;
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 88px), transparent 100%);
+}
+@media (max-width: 760px) {
+  .troy-real-entrance::before { background-size: cover; mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 64px), transparent 100%); }
+}
+/* Preserve the original header layout. Transparency at the entrance, a quiet solid bar after scrolling. */
+body:has(.troy-real-entrance) .site-header {
+  position: sticky; top: 0; z-index: 20;
+  background-color: var(--bg);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  transition: background-color 220ms ease, border-bottom-color 220ms ease;
+}
+body:has(.troy-real-entrance) .site-header[data-troy-entrance-top] { background-color: transparent !important; }
+body:has(.troy-real-entrance) #view { background-color: var(--bg); }
+/* One continuous sculpture layer, not separate clipped viewport-sized shots. */
+.troy-victory-scroll {
+  --victory-opacity: .32;
+  padding-bottom: clamp(26px, 4vw, 52px);
+}
+:root[data-theme="light"] .troy-victory-scroll { --victory-opacity: .18; }
+.troy-victory-backdrop {
+  mask-image: linear-gradient(to bottom, transparent, #000 110px, #000 calc(100% - 110px), transparent);
+}
+.troy-victory-shot {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; max-height: none;
+  overflow: visible;
+}
+.troy-victory-shot img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; max-width: none;
+  aspect-ratio: auto; object-fit: cover; object-position: center top;
+  mask-image: none;
+  transform: translate3d(0, var(--victory-shift), 0) scale(var(--victory-scale));
+  transform-origin: 55% 22%;
+  opacity: calc(var(--victory-opacity) * min(1, var(--victory-reveal) * 1.8));
+  filter: grayscale(1) brightness(.88) contrast(1.09);
+  transition: transform 1.6s cubic-bezier(.2,.65,.25,1), opacity 1.2s ease-out;
+}
+:root[data-theme="light"] .troy-victory-shot img { filter: grayscale(1) brightness(.81) contrast(1.08); }
+/* Avoid a flash of empty sections during scroll: only the decorative sculpture moves. */
+.troy-victory-scroll > .section.reveal { opacity: 1; transform: none; transition: none; }
+/* Move the final breathing space inside the scene; don't expose the global art canvas/glow. */
+body:has(.troy-real-entrance) .site-footer { margin-top: 0; background: var(--bg); }
+@media (max-width: 760px) {
+  .troy-victory-scroll { --victory-opacity: .30; padding-bottom: 28px; }
+  :root[data-theme="light"] .troy-victory-scroll { --victory-opacity: .16; }
+  .troy-victory-shot img { object-position: 43% top; transform-origin: 43% 22%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .troy-victory-shot img { transform: none; opacity: var(--victory-opacity); transition: none; }
+  body:has(.troy-real-entrance) .site-header { transition: none; }
+}
+/* Avoid smooth document scrolling on the homepage without touching custom routing. */
+html:has(body .troy-real-entrance) { scroll-behavior: auto; }
+/* TROY WINGED VICTORY V4 END */
+
+/* TROY TRANSPARENT NAVIGATION — all pages and scroll positions */
+html body .site-header,
+html body:has(.troy-real-entrance) .site-header,
+html body:has(.troy-real-entrance) .site-header[data-troy-entrance-top] {
+  background: transparent !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* TROY TRANSPARENT NAVIGATION END */
+
+/* TROY AUTO-HIDE NAVIGATION START */
+/* Keep the header in the document flow. Hiding never moves the page. */
+html body .site-header[data-troy-auto-nav] {
+  position: sticky;
+  top: 0;
+  background: transparent !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: opacity 180ms ease !important;
+}
+html body .site-header[data-troy-auto-nav="hidden"]:not(:has(:focus-visible, .lab-settings[open])) {
+  opacity: 0;
+  pointer-events: none;
+}
+html body .site-header[data-troy-auto-nav="hidden"]:not(:has(:focus-visible, .lab-settings[open])) * {
+  pointer-events: none !important;
+}
+/* Hidden links remain keyboard-accessible; focus restores the bar instantly. */
+html body .site-header[data-troy-auto-nav]:has(:focus-visible) {
+  opacity: 1;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .site-header[data-troy-auto-nav] { transition: none !important; }
+}
+/* TROY AUTO-HIDE NAVIGATION END */
+
+/* TROY DAILY READING V1 */
+.today-info .troy-daily-reading { max-width: 48ch; color: var(--text); overflow-wrap: anywhere; }
+.today-info .troy-reading-kicker { display: block; font-size: .875rem; font-weight: 400; margin-bottom: 5px; }
+.today-info .troy-daily-reading strong { display: block; font-weight: 500; margin-bottom: 5px; }
+.today-info .troy-daily-reading p { margin: 0; font: inherit; color: inherit; }
+/* TROY DAILY READING V1 END */
+
+
+/* TROY HOME ARRANGEMENT V1 */
+/* Spacing only: keep the existing painting dimensions, typography and surfaces. */
+.troy-real-entrance {
+  gap: clamp(10px, 1.6svh, 16px);
+  padding-top: calc(var(--troy-entrance-header) + clamp(10px, 2svh, 20px));
+  padding-bottom: clamp(16px, 2.4svh, 24px);
+}
+.troy-real-entrance > .troy-real-copy { gap: 6px; }
+.troy-real-entrance > .troy-real-work { gap: 10px; }
+.troy-real-entrance > .troy-real-enter { align-self: center; }

@@ -2,3 +2,12 @@ node_modules/
 *.tmp
 .env
 PROMPT_FOR_CLAUDE.md
+.env.*
+!.env.example
+_shots/
+*.log
+*.jsonl
+*.pem
+*.key
+.troy-*-backup*/
+_intro_backup_*/
