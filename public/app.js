@@ -37,6 +37,10 @@
     ctx: [], cur: null, zoom: null, show: null, refresh: null,
     bgPath: null, title: 'TROY', cleanup: null, modalId: null, lastFocus: null,
   };
+  // TROY: archived IDs resolve to the one original artwork.
+  const paintingAliases = new Map();
+  const canonicalPaintingId = id => paintingAliases.get(id) ?? id;
+  const canonicalPaintingIds = ids => [...new Set(ids.map(canonicalPaintingId))];
   const view = $('#view');
   const modalRoot = $('#modal-root');
 
@@ -252,9 +256,27 @@
 
   /* ---------- data ---------- */
   fetch('/api/site').then((r) => r.json()).then((d) => { state.email = d.email || ''; state.owner = d.owner || ''; if (state.bgPath === '/contact' || state.bgPath === '/privacy') renderPage(state.bgPath); }).catch(() => {});
-  const ready = fetch('/api/paintings')
-    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then((list) => { state.paintings = list; state.byId = new Map(list.map((p) => [p.id, p])); if (list.length && window.TroyArt) window.TroyArt.setGlow(entranceImage(pick(list, 'today'))); })
+  const ready = Promise.all([
+    fetch('/api/paintings').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+    fetch('/api/painting-aliases').then(r => r.ok ? r.json() : {}).catch(() => ({}))
+  ]).then(([list, aliasData]) => {
+    state.paintings = list; state.byId = new Map(list.map((p) => [p.id, p]));
+    for (const [old, id] of Object.entries(aliasData || {})) {
+      const n = Number(old);
+      if (/^\d+$/.test(old) && Number.isSafeInteger(n) && n > 0 && Number.isSafeInteger(id) && id > 0 && state.byId.has(id) && !state.byId.has(n)) paintingAliases.set(n,id);
+    }
+    const saved = canonicalPaintingIds([...state.saves]);
+    if (JSON.stringify(saved) !== JSON.stringify([...state.saves])) {
+      state.saves = new Set(saved); store.set('troy.saves', saved);
+    }
+    let changed = false;
+    for (const c of state.cols) if (Array.isArray(c.ids)) {
+      const ids = canonicalPaintingIds(c.ids);
+      if (JSON.stringify(ids) !== JSON.stringify(c.ids)) { c.ids = ids; changed = true; }
+    }
+    if (changed) store.set('troy.cols',state.cols);
+    if (list.length && window.TroyArt) window.TroyArt.setGlow(entranceImage(pick(list, 'today')));
+  })
     .catch(() => { state.error = true; });
 
   // Subject metadata is a static, same-origin index, never a visitor-side museum lookup.
@@ -289,7 +311,12 @@
       return r.json();
     }).then(data => {
       if (!data || typeof data !== 'object' || Array.isArray(data)) return;
-      subjectIndex = Object.fromEntries(Object.entries(data).filter(([id, tags]) => /^\d+$/.test(id) && Array.isArray(tags) && tags.every(t => typeof t === 'string')));
+      subjectIndex = Object.create(null);
+      for (const [id, tags] of Object.entries(data)) {
+        if (!/^\d+$/.test(id) || !Array.isArray(tags) || !tags.every(t => typeof t === 'string')) continue;
+        const key = canonicalPaintingId(Number(id));
+        subjectIndex[key] = [...new Set([...(subjectIndex[key] || []), ...tags])];
+      }
     }).catch(() => {}); // Title/artist search remains usable if the index is absent.
     return subjectRequest;
   }
@@ -661,11 +688,7 @@
       <div class="troy-victory-scroll">
         <div class="troy-victory-backdrop" aria-hidden="true"><div class="troy-victory-shot"><img src="/home-entrance/victory-detail.webp" alt="" loading="lazy" decoding="async" width="1086" height="1448"></div></div>
       ${todaySection(today)}
-      <section class="container section" aria-labelledby="home-legends">
-        <header class="section-head"><h2 id="home-legends">Legends</h2></header>
-        <p class="muted">Read the myths and folklore behind works in the gallery.</p>
-        <div class="hero-actions"><a class="btn" href="/legends" data-link>Explore Legends</a></div>
-      </section>
+      ${homeLegendsSection()}
       ${ritualSection()}
       </div>`;
   }
@@ -683,7 +706,7 @@
   function todaySection(p, tight = false) {
     const label = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     return `
-      <section class="container section"${tight ? ' style="padding-top:0"' : ''}>
+      <section class="container section" id="troy-today-selection"${tight ? ' style="padding-top:0"' : ''}>
         <header class="section-head"><h2>Today’s Selection</h2><span class="muted">${esc(label)}</span></header>
         <div class="today-grid">
           ${frame(p)}
@@ -701,15 +724,84 @@ ${troyDailyReflection(p)}
       </section>`;
   }
 
-  function ritualSection() {
+  /* TROY HOMEPAGE LEGENDS & RITUAL — local covers, existing private visit data */
+  function homeLegendsSection() {
     return `
-      <section class="container section">
-        <header class="section-head"><h2>Your Daily Ritual</h2></header>
-        <div class="ritual-body">
-<p class="lab-ritual-note">There is always another painting waiting for you.</p>
+      <section class="container section troy-home-legends" aria-labelledby="home-legends">
+        <header class="section-head troy-home-legends-head">
+          <h2 id="home-legends">Legends</h2>
+          <a class="btn" href="/legends" data-link>Explore Legends <span aria-hidden="true">↗</span></a>
+        </header>
+        <div class="troy-home-legend-grid" id="home-legend-previews" aria-live="polite" aria-busy="true"><p class="muted troy-home-legend-status">Discovering stories…</p></div>
+      </section>`;
+  }
+
+  async function fillHomeLegends() {
+    const box = $('#home-legend-previews');
+    if (!box) return;
+    try {
+      const list = await searchLegends();
+      if (!box.isConnected || state.bgPath !== '/') return;
+      const entries = Array.isArray(list) ? list.filter(e => e && typeof e.title === 'string' && /^[a-z0-9-]+$/.test(e.slug)) : [];
+      const preferred = ['medusa', 'minotaur', 'dragons-saint-george'];
+      const featured = [];
+      for (const slug of preferred) {
+        const entry = entries.find(e => e.slug === slug);
+        if (entry) featured.push(entry);
+      }
+      for (const entry of [...entries.filter(e => legendCovers.has(e.slug)), ...entries]) {
+        if (featured.length >= 3) break;
+        if (!featured.some(e => e.slug === entry.slug)) featured.push(entry);
+      }
+      if (!featured.length) {
+        box.innerHTML = '<p class="muted troy-home-legend-status">No legends are available right now.</p>';
+        return;
+      }
+      box.innerHTML = featured.map(e => {
+        const localCover = legendCovers.has(e.slug);
+        const related = (e.relatedPaintingIds || []).map(id => state.byId.get(id)).find(p => p?.thumb);
+        const museum = (e.artworks || []).find(p => p?.image);
+        const artwork = related ? entranceImage(related) : museum?.image || '';
+        const src = localCover ? '/legend-covers/' + e.slug + '.webp' : artwork;
+        return `<a class="troy-home-legend-card" href="/legends/${esc(e.slug)}" data-link>
+          ${src ? `<div class="troy-home-legend-art${localCover ? ' is-cover' : ''}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="768" height="640"></div>` : ''}
+          <div class="troy-home-legend-label"><div><h3>${esc(e.title)}</h3>${e.tradition ? `<p>${esc(e.tradition)}</p>` : ''}</div><span aria-hidden="true">↗</span></div>
+        </a>`;
+      }).join('');
+      box.querySelectorAll('img').forEach(img => {
+        const failed = () => img.closest('.troy-home-legend-art')?.remove();
+        img.addEventListener('error', failed, { once:true });
+        if (img.complete && !img.naturalWidth) failed();
+      });
+    } catch {
+      if (box.isConnected) box.innerHTML = '<p class="muted troy-home-legend-status">The previews could not load. Explore Legends to try again.</p>';
+    } finally {
+      if (box.isConnected) box.setAttribute('aria-busy', 'false');
+    }
+  }
+
+  function ritualSection() {
+    const current = visit();
+    const dayCount = n => Math.max(0, Number.isFinite(Number(n)) ? Math.floor(Number(n)) : 0);
+    const streak = dayCount(current.streak), best = Math.max(streak, dayCount(current.best));
+    const todayPage = state.bgPath === '/today';
+    return `
+      <section class="container section troy-daily-ritual" aria-labelledby="daily-ritual-title">
+        <header class="section-head"><h2 id="daily-ritual-title">Your Daily Ritual</h2></header>
+        <div class="ritual-body troy-ritual-body">
+          <div class="troy-ritual-copy">
+            <p class="troy-ritual-visited"><span aria-hidden="true">✓</span> Today’s visit</p>
+            <p>There is always another painting waiting for you.</p>
+            <a class="btn" href="${todayPage ? '#troy-today-selection' : '/today'}"${todayPage ? '' : ' data-link'}>${todayPage ? 'Return to today’s painting' : 'Visit today’s selection'} <span aria-hidden="true">→</span></a>
+          </div>
+          <dl class="troy-ritual-stats">
+            <div><dt>Current streak</dt><dd>${esc(streak)} <span>${streak === 1 ? 'day' : 'days'}</span></dd></div>
+            <div><dt>Best streak</dt><dd>${esc(best)} <span>${best === 1 ? 'day' : 'days'}</span></dd></div>
+          </dl>
         </div>
       </section>`;
   }
+  /* TROY HOMEPAGE LEGENDS & RITUAL END */
 
   function todayView() {
     if (!state.paintings.length) return emptyGallery();
@@ -1311,7 +1403,7 @@ ${troyDailyReflection(p)}
     const ids = new Set();
     for (const raw of (sp.get('ids') || '').split(',')) {
       if (!/^\d+$/.test(raw)) continue;
-      const id = Number(raw);
+      const id = canonicalPaintingId(Number(raw));
       if (!Number.isSafeInteger(id) || id <= 0 || !state.byId.has(id)) continue;
       ids.add(id);
       if (ids.size === 500) break;
@@ -1330,12 +1422,30 @@ ${troyDailyReflection(p)}
 
   /* Artists index, artist page, timeline (all built from the museum's own fields) */
   const slug = (n) => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // TROY artist collection aliases (preserve existing artist URLs).
+  const artistAliases = Object.freeze({
+    'joseph-mallord-william-turner': 'j-m-w-turner',
+    'joseph-mallord-w-turner': 'j-m-w-turner',
+    'caravaggio-michelangelo-merisi': 'caravaggio',
+    'michelangelo-merisi-da-caravaggio': 'caravaggio'
+  });
+  function artistSlug(n) {
+    const k = slug(n);
+    return Object.prototype.hasOwnProperty.call(artistAliases, k) ? artistAliases[k] : k;
+  }
+  function artistGroupName(p) {
+    const k = artistSlug(p.artist);
+    if (k === 'j-m-w-turner') return 'J. M. W. Turner';
+    if (k === 'caravaggio') return 'Caravaggio';
+    if (k === 'jacques-louis-david') return 'Jacques-Louis David';
+    return p.artist;
+  }
   function artistGroups() {
     const g = new Map();
     for (const p of state.paintings) {
       if (!p.artist) continue;
-      const k = slug(p.artist); if (!k) continue;
-      if (!g.has(k)) g.set(k, { slug: k, name: p.artist, nationality: p.nationality, list: [] });
+      const k = artistSlug(p.artist); if (!k) continue;
+      if (!g.has(k)) g.set(k, { slug: k, name: artistGroupName(p), nationality: p.nationality, list: [] });
       g.get(k).list.push(p);
     }
     return [...g.values()].sort((a, b) => (b.list[0].famous ? 1 : 0) - (a.list[0].famous ? 1 : 0) || b.list.length - a.list.length || a.name.localeCompare(b.name));
@@ -1393,7 +1503,7 @@ ${troyDailyReflection(p)}
 <ul class="artist-list">${rows}</ul></div>`;
   }
   function artistView(sl) {
-    const a = artistGroups().find((x) => x.slug === sl);
+    const a = artistGroups().find((x) => x.slug === artistSlug(sl));
     if (!a) return '<div class="container empty">Artist not found. <a href="/artists" data-link>See all artists</a></div>';
     const list = [...a.list].sort((x, y) => (x.year || 0) - (y.year || 0));
     const bio = list[0].artistBio; setCtx(list);
@@ -1606,7 +1716,7 @@ ${secs}</div>`;
   }
 
   const PAGES = {
-    '/': { title: 'TROY', render: homeView, after() { watchImages(view); const cleanupEntrance = wireRealEntrance(); const cleanupVictory = wireVictoryBackground(); state.cleanup = () => { cleanupVictory(); cleanupEntrance(); }; } },
+    '/': { title: 'TROY', render: homeView, after() { watchImages(view); fillHomeLegends(); const cleanupEntrance = wireRealEntrance(); const cleanupVictory = wireVictoryBackground(); state.cleanup = () => { cleanupVictory(); cleanupEntrance(); }; } },
     '/explore': { title: 'Explore · TROY', render: () => exploreView(false), after: () => wireExplore(false) },
     '/saves': { title: 'My Saves · TROY', render: () => exploreView(true), after: () => wireExplore(true) },
     '/today': { title: 'Today · TROY', render: todayView, after: () => watchImages(view) },
@@ -1650,7 +1760,11 @@ ${secs}</div>`;
       await loadSubjectIndex();
       if ((location.pathname.replace(/\/+$/, '') || '/') !== path) return;
     }
-    if (m) { if (state.bgPath === null) renderPage('/explore'); showModal(+m[1]); return; }
+    if (m) {
+      const id = canonicalPaintingId(+m[1]);
+      if (id !== +m[1]) history.replaceState(history.state, '', '/painting/' + id);
+      if (state.bgPath === null) renderPage('/explore'); showModal(id); return;
+    }
     hideModal();
     if (state.bgPath !== path) renderPage(path);
   }
@@ -1807,6 +1921,7 @@ ${secs}</div>`;
 
   /* ---------- painting detail modal ---------- */
   async function showModal(id) {
+    id = canonicalPaintingId(id);
     if (state.modalId === id) return;
     hideModal(true);
     state.modalId = id; state.lastFocus = document.activeElement;
@@ -1850,7 +1965,7 @@ ${secs}</div>`;
     $('#m-info').innerHTML = `
       <div>
         <h2 id="m-title">${esc(p.title)}</h2>
-        <p class="artist-line" style="margin-top:14px">${p.artist && slug(p.artist) ? `<a href="/artist/${slug(p.artist)}" data-link data-close>${esc(p.artist)}</a>` : esc(p.artist || 'Artist unknown')}</p>
+        <p class="artist-line" style="margin-top:14px">${p.artist && artistSlug(p.artist) ? `<a href="/artist/${artistSlug(p.artist)}" data-link data-close>${esc(p.artist)}</a>` : esc(p.artist || 'Artist unknown')}</p>
         ${p.artistBio ? `<p class="artist-bio">${esc(p.artistBio)}</p>` : ''}
       </div>
       <dl class="facts">${rows}</dl>
@@ -1927,7 +2042,7 @@ ${secs}</div>`;
     const file = e.target.files[0]; if (!file) return;
     const msg = $('#backup-msg');
     file.text().then((txt) => {
-      const d = JSON.parse(txt), ok = (a) => Array.isArray(a) ? a.filter((n) => Number.isInteger(n)) : [];
+      const d = JSON.parse(txt), ok = (a) => Array.isArray(a) ? canonicalPaintingIds(a.filter((n) => Number.isInteger(n))) : [];
       if (d.app !== 'troy') throw 0;
       ok(d.saves).forEach((id) => state.saves.add(id)); store.set('troy.saves', [...state.saves]);
       (Array.isArray(d.collections) ? d.collections : []).forEach((c) => {
