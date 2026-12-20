@@ -3889,3 +3889,117 @@ html body .site-header[data-troy-auto-nav]:has(:focus-visible) {
 .troy-real-entrance > .troy-real-copy { gap: 6px; }
 .troy-real-entrance > .troy-real-work { gap: 10px; }
 .troy-real-entrance > .troy-real-enter { align-self: center; }
+
+/* TROY HOMEPAGE LEGENDS & RITUAL START */
+.troy-home-legends-head {
+  align-items: center;
+  margin-bottom: clamp(20px, 3vw, 30px);
+}
+.troy-home-legends-head .btn { flex: 0 0 auto; }
+.troy-home-legends-head .btn span,
+.troy-ritual-copy .btn span { margin-left: .4em; }
+.troy-home-legend-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 24px);
+}
+.troy-home-legend-status {
+  grid-column: 1 / -1;
+  padding-block: 12px;
+}
+.troy-home-legend-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg) 93%, var(--text));
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+  transition: border-color .2s ease;
+}
+.troy-home-legend-card:hover { border-color: var(--muted); }
+.troy-home-legend-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.troy-home-legend-art {
+  aspect-ratio: 6 / 5;
+  width: 100%;
+  background: #151918;
+  overflow: hidden;
+}
+.troy-home-legend-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.troy-home-legend-art.is-cover img { object-fit: cover; object-position: center; }
+.troy-home-legend-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  flex: 1;
+  padding: clamp(12px, 1.7vw, 21px);
+}
+.troy-home-legend-label > div { min-width: 0; }
+.troy-home-legend-label h3 {
+  font-size: clamp(1rem, 1.35vw, 1.3rem);
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.troy-home-legend-label p {
+  font-size: .8rem;
+  margin-top: 6px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.troy-home-legend-label > span { color: var(--muted); }
+.troy-daily-ritual .section-head { margin-bottom: clamp(16px,2.5vw,26px); }
+.troy-daily-ritual .troy-ritual-body {
+  align-items: center;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(20px,4vw,60px);
+  padding-block: clamp(24px,3.5vw,44px) clamp(18px,2.5vw,32px);
+}
+.troy-ritual-copy { min-width: 0; display: grid; gap: 10px; justify-items: start; }
+.troy-ritual-copy > p { color: var(--lab-readable, var(--muted)); line-height: 1.6; }
+.troy-ritual-copy .troy-ritual-visited { font-size: 1.025rem; font-weight: 500; color: var(--text); display: inline-flex; gap: .5em; align-items: center; }
+.troy-ritual-visited span { color: var(--accent); }
+.troy-ritual-copy .btn { margin-top: 6px; max-width: 100%; white-space: normal; }
+.troy-ritual-stats {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  margin: 0;
+  padding: clamp(17px, 2.4vw, 30px) 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg) 94%, var(--text));
+}
+.troy-ritual-stats > div { min-width: 0; padding-inline: clamp(12px,2.4vw,28px); }
+.troy-ritual-stats > div + div { border-left: 1px solid var(--line); }
+.troy-ritual-stats dt { color: var(--lab-readable,var(--muted)); font-size: .86rem; line-height: 1.4; }
+.troy-ritual-stats dd {
+  margin: 12px 0 0;
+  color: var(--text);
+  font-size: clamp(1.9rem, 3.6vw, 3rem);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.troy-ritual-stats dd span { font-size: .85rem; letter-spacing: 0; color: var(--muted); }
+#troy-today-selection { scroll-margin-top: 80px; }
+@media (max-width: 680px) {
+  .troy-home-legends-head { flex-wrap: wrap; gap: 12px; }
+  .troy-home-legends-head .btn { padding: 9px 14px; }
+  .troy-home-legend-grid { grid-template-columns: 1fr; gap: 12px; }
+  .troy-home-legend-card { flex-direction: row; align-items: stretch; }
+  .troy-home-legend-art { width: clamp(108px,35vw,154px); flex: 0 0 auto; align-self: center; }
+  .troy-home-legend-label { padding: 12px 14px; min-width: 0; }
+  .troy-daily-ritual .troy-ritual-body { grid-template-columns: 1fr; gap: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .troy-home-legend-card { transition: none; } }
+/* TROY HOMEPAGE LEGENDS & RITUAL END */
