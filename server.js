@@ -29,6 +29,12 @@ function hiddenSet() {
   return hidden;
 }
 const validId = (id) => Number.isSafeInteger(id) && id > 0;
+// Catalogue aliases are local data, never supplied by the visitor.
+function canonicalPaintingId(id) {
+  const aliases = db.load().paintingAliases || {};
+  const target = Object.hasOwn(aliases, id) ? aliases[id] : id;
+  return validId(target) ? target : id;
+}
 const visible = () => { const h = hiddenSet(); return db.list().filter(p => p && validId(p.id) && !h.has(p.id)); };
 
 // Basic abuse guard: per-address request budget (in memory).
@@ -126,6 +132,11 @@ async function api(req, res, url) {
   const lm = /^\/api\/legends\/([a-z0-9-]+)$/.exec(url.pathname);
   if (lm) { const e = visibleLegends().find((x) => x.slug === lm[1]); return e ? json(res, 200, e) : json(res, 404, { error: 'Not found' }); }
   if (url.pathname === '/api/paintings') { const list = visible(); return list.length ? json(res, 200, list.map(lite)) : json(res, 503, { error: 'Gallery temporarily unavailable' }); }
+  if (url.pathname === '/api/painting-aliases') {
+    const ids = new Set(visible().map(p => p.id)), h = hiddenSet();
+    return json(res, 200, Object.fromEntries(Object.entries(db.load().paintingAliases || {}).filter(([old,id]) =>
+      /^\d+$/.test(old) && validId(Number(old)) && !h.has(Number(old)) && validId(id) && ids.has(id) && !ids.has(Number(old)))));
+  }
   if (url.pathname === '/api/site') return json(res, 200, { email: SUPPORT_EMAIL });
   if (url.pathname === '/api/status') { const count = visible().length; return json(res, count ? 200 : 503, { ...db.meta(), count, source: 'database' }); }
 
@@ -133,9 +144,11 @@ async function api(req, res, url) {
   if (!m) return json(res, 404, { error: 'Not found' });
   if (!validId(Number(m[1]))) return json(res, 400, { error: 'Invalid painting ID' });
 
-  if (hiddenSet().has(Number(m[1]))) return json(res, 404, { error: 'Painting not found' });
-  const cached = db.getById(m[1]);
+  const requestedId = Number(m[1]), canonicalId = canonicalPaintingId(requestedId);
+  if (hiddenSet().has(requestedId) || hiddenSet().has(canonicalId)) return json(res, 404, { error: 'Painting not found' });
+  const cached = db.getById(canonicalId);
   if (cached) return json(res, 200, cached);
+  if (canonicalId !== requestedId) return json(res, 404, { error: 'Painting not found' });
 
   // Not in the DB: try the live Met API once. If it is down, answer 404 (never crash).
   if (metActive >= 4 || limited(req, 'met', 20) || limited(req, 'met-global', 60, true)) return json(res, 429, { error: 'Please try again later' });
@@ -161,7 +174,7 @@ function servePage(req, res, url, code = 200) {
   let html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
   const base = baseUrl(req);
   const m = /^\/painting\/(\d+)/.exec(url.pathname);
-  const p = m && !hiddenSet().has(Number(m[1])) && db.getById(m[1]);
+  const p = m && !hiddenSet().has(Number(m[1])) && !hiddenSet().has(canonicalPaintingId(Number(m[1]))) && db.getById(canonicalPaintingId(Number(m[1])));
   // Titles/descriptions/images for link previews (WhatsApp, X, Facebook ...) so shared links look good.
   const title = p ? `${p.title} · TROY` : 'TROY';
   const desc = p ? [p.artist, p.date, p.museum].filter(Boolean).join(', ') : 'A calm gallery of public-domain paintings from museums around the world, shown in their original proportions.';
