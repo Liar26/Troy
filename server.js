@@ -14,6 +14,7 @@ const PUBLIC = path.join(__dirname, 'public');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
+  '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2',
 };
 const PAGES = /^\/(explore|today|about|saves|artists|timeline|c|privacy|terms|contact|feedback)?\/?$|^\/artist\/[a-z0-9-]+\/?$|^\/legends(\/[a-z0-9-]+)?\/?$|^\/painting\/\d+\/?$/;

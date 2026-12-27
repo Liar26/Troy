@@ -137,3 +137,9 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 ## 2026-12-27 — Stage 2a Timeline
 
 - Show more scrolls only the selected century to the first newly added painting. The row moves instantly when reduced motion is enabled.
+
+## 2026-12-27 — Stage 3
+
+- Applied the flat gallery palette, Device/Light/Dark preferences, original crest in two colours and self-hosted Instrument Serif and Sans. Kept the illustrated Legends editions.
+- Removed the intro, generated backdrops, Home quotes, Winged Victory and visit counting. Existing browser data stays intact. Updated About and Privacy.
+- Local HTTP and simulated navigation checks passed for themes, CSP, fonts, all six stories and catalogue controls. The browser timed out connecting to localhost, so visual review is pending.

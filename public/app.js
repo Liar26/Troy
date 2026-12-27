@@ -15,20 +15,6 @@
   const centuryOf = (y) => (y > 0 ? Math.ceil(y / 100) : null);
   const plainClick = (e) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
-  // Daily pick: same painting for everyone on a given local date (FNV-1a hash of "salt:date").
-  const dateKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-  const pick = (list, salt) => list[hash(`${salt}:${dateKey()}`) % list.length];
-
-  // Quotes are widely attributed; edit freely. (Not museum text, so safe to curate.)
-  const QUOTES = [
-    ['Every child is an artist. The problem is how to remain an artist once we grow up.', 'Pablo Picasso (attributed)'],
-    ['Art is not what you see, but what you make others see.', 'Edgar Degas (attributed)'],
-    ['I dream my painting and then I paint my dream.', 'Vincent van Gogh (attributed)'],
-    ['Creativity takes courage.', 'Henri Matisse (attributed)'],
-    ['Painting is poetry that is seen rather than felt.', 'Leonardo da Vinci (attributed)'],
-  ];
-
   /* ---------- state ---------- */
   const state = {
     paintings: [], byId: new Map(), error: false,
@@ -188,7 +174,7 @@
   }
 
   /* ---------- colours: read from each painting's image, kept in this browser ---------- */
-  const COLOURS = [['red', '#b5483f'], ['orange', '#cc8138'], ['yellow', '#d1b94a'], ['green', '#5f8c57'], ['blue', '#4a78a8'], ['purple', '#83619b'], ['brown', '#7a5538'], ['dark', '#1c1c1c'], ['light', '#e9e5db'], ['grey', '#8a8a86']];
+  const COLOURS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'brown', 'dark', 'light', 'grey'];
   function dominant(d) {
     const c = {};
     for (let i = 0; i < d.length; i += 4) {
@@ -249,29 +235,23 @@
   }
 
   /* ---------- theme ---------- */
-  const labThemeSelect = $('#theme-toggle');
-  labThemeSelect.value = document.documentElement.dataset.theme;
-
-  labThemeSelect.addEventListener('change', () => {
-    const next = labThemeSelect.value;
-    if (next !== 'dark' && next !== 'light') return;
-    document.documentElement.dataset.theme = next;
-    store.set('troy.theme', next);
-  });
-
-  /* ---------- daily ritual (visit streak) ---------- */
-  function visit() {
-    const r = store.get('troy.ritual', { last: null, streak: 0, total: 0, best: 0 });
-    const today = dateKey();
-    if (r.last !== today) {
-      const y = new Date(); y.setDate(y.getDate() - 1);
-      r.streak = r.last === dateKey(y) ? r.streak + 1 : 1;
-      r.total += 1; r.best = Math.max(r.best, r.streak); r.last = today;
-      store.set('troy.ritual', r);
-    }
-    return r;
+  const themeSelect = $('#theme-toggle');
+  const deviceTheme = matchMedia('(prefers-color-scheme: dark)');
+  const root = document.documentElement;
+  themeSelect.value = root.dataset.appearance || 'device';
+  function applyTheme() {
+    const choice = themeSelect.value;
+    root.dataset.appearance = choice;
+    root.dataset.theme = choice === 'device' ? (deviceTheme.matches ? 'dark' : 'light') : choice;
   }
-  const ritual = visit();
+  themeSelect.addEventListener('change', () => {
+    applyTheme();
+    store.set('troy.theme', themeSelect.value);
+  });
+  deviceTheme.addEventListener('change', () => {
+    if (themeSelect.value === 'device') applyTheme();
+  });
+  applyTheme();
 
   /* ---------- data ---------- */
   fetch('/api/site').then((r) => r.json()).then((d) => { state.email = d.email || ''; state.owner = d.owner || ''; if (state.bgPath === '/contact' || state.bgPath === '/privacy') renderPage(state.bgPath); }).catch(() => {});
@@ -294,7 +274,6 @@
       if (JSON.stringify(ids) !== JSON.stringify(c.ids)) { c.ids = ids; changed = true; }
     }
     if (changed) store.set('troy.cols',state.cols);
-    if (list.length && window.TroyArt) window.TroyArt.setGlow(sameOriginImage(pick(list, 'today')));
   })
     .catch(() => { state.error = true; });
 
@@ -355,78 +334,36 @@
       </a>
     </figure>`;
 
-  // Fade images in once loaded (runs for any img inside a container).
-  function watchImages(root) {
-    root.addEventListener('load', (e) => {
-      if (e.target.tagName !== 'IMG') return;
-      e.target.classList.add('loaded');
-      const ph = e.target.closest('.ph');
-      if (ph) { ph.classList.add('loaded'); if (e.target.naturalWidth) ph.style.aspectRatio = `${e.target.naturalWidth} / ${e.target.naturalHeight}`; } // true ratio, never cropped
-    }, true);
-    root.querySelectorAll('img').forEach((i) => { if (i.complete && i.naturalWidth) i.dispatchEvent(new Event('load')); });
+  // Keep each grid frame at the painting's natural aspect ratio, including cached images.
+  function fitPainting(img) {
+    if (img.tagName !== 'IMG' || !img.naturalWidth || !img.naturalHeight) return;
+    const frame = img.closest('.ph');
+    if (frame) frame.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
+  }
+  view.addEventListener('load', e => fitPainting(e.target), true);
+  function fitCachedPaintings(root) {
+    root.querySelectorAll('.ph img').forEach(fitPainting);
   }
 
   /* ---------- views ---------- */
   function wireRealEntrance() {
     const hero = $('.troy-real-entrance');
     const header = $('.site-header');
-    if (!hero || !header) return () => {};
-    const sync = () => {
-      document.documentElement.style.setProperty('--troy-entrance-header', header.getBoundingClientRect().height + 'px');
-      header.toggleAttribute('data-troy-entrance-top', window.scrollY < 16);
-    };
+    if (!hero || !header) return;
+    const sync = () => hero.style.setProperty('--header-height', header.getBoundingClientRect().height + 'px');
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
     observer?.observe(header);
-    window.addEventListener('resize', sync); window.addEventListener('scroll', sync, { passive: true }); sync();
-    const slider = hero.querySelector('#slider');
-    const quotes = [...slider.querySelectorAll('.quote')], dots = [...slider.querySelectorAll('.dot-btn')];
-    dots.forEach((dot,i) => dot.addEventListener('click', () => {
-      quotes.forEach((q,k) => q.classList.toggle('is-active',i === k));
-      dots.forEach((d,k) => d.setAttribute('aria-current',String(i === k)));
-    }));
-    const painting = hero.querySelector('.troy-real-painting');
-    const unavailable = () => { painting.hidden = true; hero.querySelector('.troy-real-unavailable').hidden = false; };
+    sync();
+    const painting = $('.troy-real-painting', hero);
     if (painting) {
-      painting.addEventListener('error',unavailable,{once:true});
+      const unavailable = () => {
+        painting.hidden = true;
+        $('.troy-real-unavailable', hero).hidden = false;
+      };
+      painting.addEventListener('error', unavailable, { once: true });
       if (painting.complete && !painting.naturalWidth) unavailable();
     }
-    return () => {
-      observer?.disconnect(); window.removeEventListener('resize',sync); window.removeEventListener('scroll',sync);
-      header.removeAttribute('data-troy-entrance-top'); document.documentElement.style.removeProperty('--troy-entrance-header');
-    };
-  }
-
-  // A decorative, scroll-linked camera move; never changes the scroll position.
-  function wireVictoryBackground() {
-    const scene = $('.troy-victory-scroll');
-    if (!scene) return () => {};
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let pending = 0;
-    const update = () => {
-      pending = 0;
-      if (reduced.matches) return;
-      const bounds = scene.getBoundingClientRect(), vh = Math.max(1, window.innerHeight);
-      const progress = Math.max(0, Math.min(1, (vh - bounds.top) / (vh + bounds.height)));
-      const entry = Math.max(0, Math.min(1, (vh - bounds.top) / (vh * .72)));
-      const todayHeight = scene.querySelector('.section')?.offsetHeight || vh;
-      const depth = Math.max(0, Math.min(1, -bounds.top / (todayHeight * .75)));
-      const reveal = entry * (.55 + .45 * depth);
-      scene.style.setProperty('--victory-reveal', reveal.toFixed(3));
-      scene.style.setProperty('--victory-shift', (22 - progress * 54).toFixed(2) + 'px');
-      scene.style.setProperty('--victory-scale', (1 + progress * .13).toFixed(4));
-    };
-    const schedule = () => { if (!pending && !reduced.matches) pending = requestAnimationFrame(update); };
-    const preference = () => { if (reduced.matches) { if (pending) cancelAnimationFrame(pending); pending = 0; } else update(); };
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    reduced.addEventListener('change', preference);
-    update();
-    return () => {
-      if (pending) cancelAnimationFrame(pending);
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      reduced.removeEventListener('change', preference);
-    };
+    return () => observer?.disconnect();
   }
 
   /* TROY DAILY CURATION V1 — local editorial notes and independent entrance */
@@ -690,26 +627,20 @@
     state.heroId = hero?.id ?? null;
     return `
       <section class="troy-real-entrance" aria-labelledby="troy-real-title">
-        <div class="troy-real-copy" id="slider">
+        <div class="troy-real-copy">
           <h1 id="troy-real-title">Your home, your museum.</h1>
-          <div class="quotes troy-real-quotes">${QUOTES.map(([t, a], i) => `<figure class="quote${i ? '' : ' is-active'}"><blockquote>“${esc(t)}”</blockquote><figcaption>${esc(a)}</figcaption></figure>`).join('')}</div>
-          <div class="dots troy-real-dots">${QUOTES.map((_, i) => `<button type="button" class="dot-btn" aria-label="Show quote ${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div>
         </div>
         ${hero ? `<figure class="troy-real-work">
           <a class="troy-real-frame" href="/painting/${esc(hero.id)}" data-open="${esc(hero.id)}" aria-label="Open ${esc(hero.title)}">
-            <img class="troy-real-painting" src="${esc(String(hero.thumb || '').startsWith('/') && !String(hero.thumb).startsWith('//') ? hero.thumb : '/img?u=' + encodeURIComponent(hero.thumb || ''))}" alt="${esc(hero.title)}${hero.artist ? ' by ' + esc(hero.artist) : ''}" fetchpriority="high" decoding="async">
+            <img class="troy-real-painting" src="${esc(sameOriginImage(hero))}" alt="${esc(hero.title)}${hero.artist ? ' by ' + esc(hero.artist) : ''}" fetchpriority="high" decoding="async">
             <span class="troy-real-unavailable" hidden>Painting unavailable. View details.</span>
           </a>
           <figcaption><strong>${esc(hero.title)}</strong><span>${esc(hero.artist || 'Unidentified artist')}${hero.date || hero.year ? ' · ' + esc(hero.date || hero.year) : ''}</span></figcaption>
         </figure>` : ''}
         <a class="troy-real-enter" href="/explore" data-link>Explore the collection</a>
       </section>
-      <div class="troy-victory-scroll">
-        <div class="troy-victory-backdrop" aria-hidden="true"><div class="troy-victory-shot"><img src="/home-entrance/victory-detail.webp" alt="" loading="lazy" decoding="async" width="1086" height="1448"></div></div>
       ${todaySection(today)}
-      ${homeLegendsSection()}
-      ${ritualSection()}
-      </div>`;
+      ${homeLegendsSection()}`;
   }
 
 
@@ -719,7 +650,7 @@
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
     }), { threshold: 0.08, rootMargin: '0px 0px -5% 0px' });
-    view.querySelectorAll('.hero, .section, .page-head, .divider').forEach((el) => { el.classList.add('reveal'); io.observe(el); });
+    view.querySelectorAll('.section, .page-head, .divider').forEach((el) => { el.classList.add('reveal'); io.observe(el); });
   }
 
   function todaySection(p, tight = false) {
@@ -743,7 +674,7 @@ ${troyDailyReflection(p)}
       </section>`;
   }
 
-  /* TROY HOMEPAGE LEGENDS & RITUAL — local covers, existing private visit data */
+  /* Home previews use the local Legends covers. */
   function homeLegendsSection() {
     return `
       <section class="container section troy-home-legends" aria-labelledby="home-legends">
@@ -783,7 +714,7 @@ ${troyDailyReflection(p)}
         const artwork = related ? sameOriginImage(related) : museum?.image || '';
         const src = localCover ? '/legend-covers/' + e.slug + '.webp' : artwork;
         return `<a class="troy-home-legend-card" href="/legends/${esc(e.slug)}" data-link>
-          ${src ? `<div class="troy-home-legend-art${localCover ? ' is-cover' : ''}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="768" height="640"></div>` : ''}
+          ${src ? `<div class="troy-home-legend-art"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="768" height="640"></div>` : ''}
           <div class="troy-home-legend-label"><div><h3>${esc(e.title)}</h3>${e.tradition ? `<p>${esc(e.tradition)}</p>` : ''}</div><span aria-hidden="true">↗</span></div>
         </a>`;
       }).join('');
@@ -799,32 +730,9 @@ ${troyDailyReflection(p)}
     }
   }
 
-  function ritualSection() {
-    const current = visit();
-    const dayCount = n => Math.max(0, Number.isFinite(Number(n)) ? Math.floor(Number(n)) : 0);
-    const streak = dayCount(current.streak), best = Math.max(streak, dayCount(current.best));
-    const todayPage = state.bgPath === '/today';
-    return `
-      <section class="container section troy-daily-ritual" aria-labelledby="daily-ritual-title">
-        <header class="section-head"><h2 id="daily-ritual-title">Your Daily Ritual</h2></header>
-        <div class="ritual-body troy-ritual-body">
-          <div class="troy-ritual-copy">
-            <p class="troy-ritual-visited"><span aria-hidden="true">✓</span> Today’s visit</p>
-            <p>There is always another painting waiting for you.</p>
-            <a class="btn" href="${todayPage ? '#troy-today-selection' : '/today'}"${todayPage ? '' : ' data-link'}>${todayPage ? 'Return to today’s painting' : 'Visit today’s selection'} <span aria-hidden="true">→</span></a>
-          </div>
-          <dl class="troy-ritual-stats">
-            <div><dt>Current streak</dt><dd>${esc(streak)} <span>${streak === 1 ? 'day' : 'days'}</span></dd></div>
-            <div><dt>Best streak</dt><dd>${esc(best)} <span>${best === 1 ? 'day' : 'days'}</span></dd></div>
-          </dl>
-        </div>
-      </section>`;
-  }
-  /* TROY HOMEPAGE LEGENDS & RITUAL END */
-
   function todayView() {
     if (!state.paintings.length) return emptyGallery();
-    return `<div class="container page-head lab-today-head"><p class="eyebrow">A moment for yourself</p><h1>Today</h1><p>One day. One painting. A moment of quiet.</p></div>${todaySection(troyCuratedToday(state.paintings), true)}${ritualSection()}`;
+    return `<div class="container page-head lab-today-head"><p class="eyebrow">A moment for yourself</p><h1>Today</h1><p>One day. One painting. A moment of quiet.</p></div>${todaySection(troyCuratedToday(state.paintings), true)}`;
   }
 
   function aboutView() {
@@ -836,7 +744,7 @@ ${troyDailyReflection(p)}
         <p>Most images come from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>. Others come from the open-access collections of <a href="https://www.metmuseum.org/about-the-met/policies-and-documents/open-access" target="_blank" rel="noopener">The Metropolitan Museum of Art</a> and <a href="https://www.clevelandart.org/open-access" target="_blank" rel="noopener">The Cleveland Museum of Art</a>.</p>
         <p>Painting details come from museum records and <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>. Open a painting to see its image source, the collection where known and any recorded image rights.</p>
         <h2>Privacy</h2>
-        <p>No accounts, no ads and no page-view analytics. Your saves, theme choice and daily streak live only in this browser.</p>
+        <p>No accounts, no ads and no page-view analytics. Your saved paintings, collections and appearance choice stay in your browser. TROY follows your device’s appearance unless you choose Light or Dark in Settings.</p>
       </div>`;
   }
 
@@ -852,14 +760,14 @@ ${troyDailyReflection(p)}
         <ul>
           <li><b>Feedback you send.</b> Your message, the type and star rating you chose, your email only if you type it, the page path (without query or fragment). We use it to read it, improve TROY and reply to you.</li>
           <li><b>Technical data.</b> To keep the site running and stop abuse, our server briefly counts requests per internet address (in memory, expired after one minute and cleared within about 90 seconds), and our hosting company, Render, processes server logs that include your internet address.</li>
-          <li><b>Items in your own browser.</b> Your saved paintings and collections, theme, background choice, daily-visit streak and colours read from paintings are kept in your browser (local storage). We cannot see them. Clear this site’s data in your browser settings to erase them.</li>
+          <li><b>Stored in your browser.</b> TROY uses local storage for saved paintings, collections, your appearance choice and colours read from paintings. Session storage helps avoid repeating the last opening painting and remembers where you opened feedback. You can clear this data in your browser settings.</li>
         </ul>
         <h2>Who we share it with</h2>
         <ul>
           <li><b>Museums and image sources.</b> Your browser may load images directly from The Metropolitan Museum of Art, The Cleveland Museum of Art and Wikimedia Commons. They can see your internet address when your browser fetches an image. TROY asks your browser not to tell them which page you were on.</li>
           <li><b>Render</b> (hosting), as described above.</li>
           <li><b>Feedback delivery.</b> Your feedback is sent through Web3Forms to our email inbox. Web3Forms and our email provider process the submission, including your optional email address. See the <a href="https://web3forms.com/privacy" target="_blank" rel="noopener noreferrer">Web3Forms privacy policy</a>.</li>
-          <li>We do not sell your information and we do not use it for advertising. The text font is hosted by TROY itself, so Google is not contacted.</li>
+          <li>We do not sell your information or use it for advertising. TROY serves its own fonts, so your browser does not contact an external font service.</li>
         </ul>
         <h2>How long we keep it</h2>
         <ul>
@@ -965,7 +873,7 @@ ${troyDailyReflection(p)}
           return `<section class="legend-group"><h2>${esc(name)}</h2>${entries.map(plate).join('')}</section>`;
         }).join('') : '';
         if (status) status.textContent = hits.length ? '' : 'No legends match your search.';
-        watchImages(box);
+        fitCachedPaintings(box);
       };
       const input = box.closest('.container').querySelector('#lq') || $('#lq');
       if (!box.isConnected || !input) return;
@@ -1191,7 +1099,7 @@ ${troyDailyReflection(p)}
       `}
       <div class="prose legend-prose"><h2>Sources</h2>${src}${e.imageCredit ? `<p class="muted">Image credit: ${vf(e.imageCredit)}</p>` : ''}</div>`;
     if (illustrated) state.cleanup = window.mountMedusaStory?.(box);
-    watchImages(view); syncSaves();
+    fitCachedPaintings(view); syncSaves();
   }
 
   let legendRequest;
@@ -1259,7 +1167,7 @@ ${troyDailyReflection(p)}
           <button class="btn" id="savedOnly" role="switch" aria-checked="${f.savedOnly}" aria-pressed="${f.savedOnly}">Saved only</button></div></details>
         </div>
         <div class="tool-row">
-          <div class="chips" role="group" aria-label="Colour"><span class="muted">Colour</span>${COLOURS.map(([n, c]) => `<button class="chip" data-colour="${n}" aria-pressed="${f.colour === n}" aria-label="Colour: ${n}" title="${n}"><i style="background:${c}"></i></button>`).join('')}<span class="muted" id="colour-status" aria-live="polite"></span></div>
+          <div class="chips" role="group" aria-label="Colour"><span class="muted">Colour</span>${COLOURS.map(n => `<button class="chip" data-colour="${n}" aria-pressed="${f.colour === n}" aria-label="Colour: ${n}" title="${n}"><i></i></button>`).join('')}<span class="muted" id="colour-status" aria-live="polite"></span></div>
           <button class="btn" data-slideshow>Slideshow</button>
         </div>`}
         <p class="count" id="count" aria-live="polite"></p>
@@ -1321,7 +1229,7 @@ ${troyDailyReflection(p)}
   function wireExplore(savedPage) {
     const grid = $('#grid'); if (!grid) return;
     const f = state.filters;
-    watchImages(grid);
+    fitCachedPaintings(grid);
     let rendered = false;
     const hay = (p) => `${p.title} ${p.artist} ${p.medium || ''} ${p.nationality} ${p.region || ''} ${p.museum || ''} ${p.date}`.toLowerCase();
     const update = (reset = true) => {
@@ -1565,7 +1473,7 @@ ${troyDailyReflection(p)}
   function wireArtist() {
     const grid = $('#grid');
     if (!grid) return;
-    watchImages(grid);
+    fitCachedPaintings(grid);
     paintingBatches(grid, state.ctx.map(id => state.byId.get(id)));
   }
   function timelineView() {
@@ -1580,81 +1488,6 @@ ${troyDailyReflection(p)}
         aria-live="polite"></p>
 </div>
 </div>`;
-  }
-
-  /* Quote slider: slow, pauses on hover/focus, no autoplay with reduced motion. */
-  let labQuotesPaused = reduceMotion;
-
-  function startSlider(root) {
-    const qs = [...root.querySelectorAll('.quote')];
-    const dots = [...root.querySelectorAll('.dot-btn')];
-    // The entrance is still: quotes remain selectable, but do not autoplay.
-    if (state.bgPath === '/') {
-      dots.forEach((dot, i) => dot.addEventListener('click', () => {
-        qs.forEach((q, k) => q.classList.toggle('is-active', i === k));
-        dots.forEach((d, k) => d.setAttribute('aria-current', i === k));
-      }));
-      return () => {};
-    }
-    let i = 0, timer = null;
-
-    const control = document.createElement('button');
-    control.type = 'button';
-    control.className = 'lab-quote-control';
-    root.querySelector('.dots').appendChild(control);
-
-    const show = (n) => {
-      i = (n + qs.length) % qs.length;
-      qs.forEach((q, k) =>
-        q.classList.toggle('is-active', k === i));
-      dots.forEach((d, k) =>
-        d.setAttribute('aria-current', k === i));
-    };
-
-    const stop = () => clearInterval(timer);
-
-    const play = () => {
-      stop();
-      if (!labQuotesPaused && !document.hidden &&
-          !root.matches(':hover') &&
-          !root.contains(document.activeElement)) {
-        timer = setInterval(() => show(i + 1), 8000);
-      }
-    };
-
-    const sync = () => {
-      control.textContent = labQuotesPaused
-        ? 'Play quotes' : 'Pause quotes';
-    };
-
-    control.addEventListener('click', () => {
-      labQuotesPaused = !labQuotesPaused;
-      sync();
-      play();
-    });
-
-    dots.forEach((d, k) =>
-      d.addEventListener('click', () => {
-        show(k);
-        play();
-      }));
-
-    root.addEventListener('mouseenter', stop);
-    root.addEventListener('mouseleave', play);
-    root.addEventListener('focusin', stop);
-    root.addEventListener('focusout', () => {
-      queueMicrotask(play);
-    });
-
-    document.addEventListener('visibilitychange', play);
-
-    sync();
-    play();
-
-    return () => {
-      stop();
-      document.removeEventListener('visibilitychange', play);
-    };
   }
 
   /* ---------- router ---------- */
@@ -1737,13 +1570,13 @@ ${troyDailyReflection(p)}
   }
 
   const PAGES = {
-    '/': { title: 'TROY', render: homeView, after() { watchImages(view); fillHomeLegends(); const cleanupEntrance = wireRealEntrance(); const cleanupVictory = wireVictoryBackground(); state.cleanup = () => { cleanupVictory(); cleanupEntrance(); }; } },
+    '/': { title: 'TROY', render: homeView, after() { fillHomeLegends(); state.cleanup = wireRealEntrance(); } },
     '/explore': { title: 'Explore · TROY', render: () => exploreView(false), after: () => wireExplore(false) },
     '/saves': { title: 'My Saves · TROY', render: () => exploreView(true), after: () => wireExplore(true) },
-    '/today': { title: 'Today · TROY', render: todayView, after: () => watchImages(view) },
+    '/today': { title: 'Today · TROY', render: todayView, after() {} },
     '/artists': { title: 'Artists · TROY', render: artistsView, after: wireArtists },
     '/timeline': { title: 'Timeline · TROY', render: timelineView, after: wireTimeline },
-    '/c': { title: 'Shared collection · TROY', render: sharedView, after: () => watchImages(view) },
+    '/c': { title: 'Shared collection · TROY', render: sharedView, after: () => fitCachedPaintings(view) },
     '/about': { title: 'About · TROY', render: aboutView, after() {} },
     '/privacy': { title: 'Privacy & safety · TROY', render: privacyView, after() {} },
     '/terms': { title: 'Terms · TROY', render: termsView, after() {} },

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,29 +8,27 @@
   <meta name="description" content="TROY is a calm gallery of paintings from around the world, shown in their original proportions.">
   <meta name="color-scheme" content="dark light">
   <link rel="icon" type="image/png" href="/favicon.png">
+  <script>
+    // Resolve the saved preference before the first paint. The server hashes this block for CSP.
+    (() => {
+      let choice;
+      try { choice = JSON.parse(localStorage.getItem('troy.theme')); } catch {}
+      const root = document.documentElement;
+      const fixed = choice === 'light' || choice === 'dark';
+      root.dataset.appearance = fixed ? choice : 'device';
+      root.dataset.theme = fixed ? choice : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })();
+  </script>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/art.css">
   <link rel="stylesheet" href="/medusa-story.css">
-  <script>
-    // Apply the saved theme before first paint (dark is the default).
-    try { var t = JSON.parse(localStorage.getItem('troy.theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
-  </script>
-  <!-- TROY INTRO START -->
-  <link rel="stylesheet" href="/troy-intro/intro.css">
-  <script src="/troy-intro/intro.js" defer></script>
-  <!-- TROY INTRO END -->
 </head>
 <body>
   <a class="skip" href="#view">Skip to content</a>
 
-  <!-- Background art: drawn by art.js (choose a style in Settings) -->
-  <div id="art-glow" class="art-glow" aria-hidden="true"></div>
-  <canvas id="art" class="art" aria-hidden="true"></canvas>
-
-
   <header class="site-header">
     <div class="container header-inner">
-      <a class="wordmark" href="/" data-link aria-label="TROY home"><img class="logo" src="/logo.png" alt="" height="44"><b>TROY<span>.</span></b></a>
+      <a class="wordmark" href="/" data-link aria-label="TROY home"><span class="logo" aria-hidden="true"></span><b>TROY<span>.</span></b></a>
       <nav class="nav" aria-label="Main">
     <a href="/explore" data-link data-nav="/explore">Explore</a>
     <a href="/artists" data-link data-nav="/artists">Artists</a>
@@ -81,13 +79,10 @@
 
             <label for="theme-toggle">Appearance</label>
             <select id="theme-toggle" class="field">
-                <option value="dark">Dark</option>
+                <option value="device">Device</option>
                 <option value="light">Light</option>
+                <option value="dark">Dark</option>
             </select>
-
-            <label for="art-toggle">Background art</label>
-            <select id="art-toggle" class="field"></select>
-            <span id="art-name" class="lab-art-status"></span>
 
             <div class="lab-settings-links">
                 <a href="/about" data-link>About TROY</a>
@@ -108,7 +103,6 @@
   </footer>
 
   <div id="modal-root"></div>
-  <script src="/art.js" defer></script>
   <script src="/medusa-story.js" defer></script>
   <script src="/app.js" defer></script>
 </body>
