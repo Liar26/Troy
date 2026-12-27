@@ -177,7 +177,7 @@ function servePage(req, res, url, code = 200) {
   const p = m && !hiddenSet().has(Number(m[1])) && !hiddenSet().has(canonicalPaintingId(Number(m[1]))) && db.getById(canonicalPaintingId(Number(m[1])));
   // Titles/descriptions/images for link previews (WhatsApp, X, Facebook ...) so shared links look good.
   const title = p ? `${p.title} · TROY` : 'TROY';
-  const desc = p ? [p.artist, p.date, p.museum].filter(Boolean).join(', ') : 'A calm gallery of public-domain paintings from museums around the world, shown in their original proportions.';
+  const desc = p ? [p.artist, p.date, p.museum].filter(Boolean).join(', ') : 'A calm gallery of paintings from around the world, shown in their original proportions.';
   const image = p ? (p.thumb.startsWith('/') ? base + p.thumb : p.thumb) : `${base}/logo.png`;
   const tags = `<title>${esc(title)}</title>
 <meta property="og:site_name" content="TROY">

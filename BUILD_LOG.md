@@ -112,3 +112,8 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 
 ## Step 25: Pinterest domain verification
 - Added `<meta name="p:domain_verify" content="d55fec45ee7e27e1a71dc59c212404f1"/>` in the `<head>` of public/index.html (raw HTML, not JavaScript). DO NOT REMOVE: Pinterest rechecks it. The server only replaces the `<title>` line, so the tag stays on every page.
+
+## 2026-12-27 — Stage 1 credits, museums and image rights
+
+- Corrected source descriptions and per-image credits. Resolved 28 Wikidata labels, merged 38 alternate spellings and omitted 556 unknown collection labels.
+- Checked 542 Commons images and recorded 517 rights statements. Listed all 1,201 unconfirmed records in `reports/stage-1-unconfirmed.csv`. All 4,231 paintings, IDs and existing source links are preserved.

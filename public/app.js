@@ -88,7 +88,7 @@
     const cur = kind === 'painting' && state.cur;
     const url = cur ? `${location.origin}/painting/${cur.id}` : `${location.origin}/`;
     const title = cur ? cur.title : 'TROY';
-    const text = cur ? `${cur.title}${cur.artist ? ' · ' + cur.artist : ''} on TROY` : 'TROY: a calm gallery of public-domain paintings from museums around the world';
+    const text = cur ? `${cur.title}${cur.artist ? ' · ' + cur.artist : ''} on TROY` : 'TROY is a calm gallery of paintings from around the world';
     const mobile = matchMedia('(pointer:coarse)').matches;
     if (mobile && navigator.share) { navigator.share({ title, text, url }).catch(() => {}); return; }
     const u = encodeURIComponent(url), t = encodeURIComponent(text);
@@ -812,10 +812,10 @@ ${troyDailyReflection(p)}
     return `
       <div class="container page-head"><h1>About</h1></div>
       <div class="container prose">
-        <p>TROY is a calm place to look at paintings. Each work is shown in its original proportions, never cropped, with the information the museum itself publishes.</p>
+        <p>TROY is a calm place to look at paintings. Each work is shown in its original proportions, never cropped.</p>
         <h2>Credit</h2>
-        <p>Every painting, image and piece of information comes from the open-access programs of <a href="https://www.metmuseum.org/about-the-met/policies-and-documents/open-access" target="_blank" rel="noopener">The Metropolitan Museum of Art</a>, <a href="https://www.artic.edu/open-access" target="_blank" rel="noopener">The Art Institute of Chicago</a> and <a href="https://www.clevelandart.org/open-access" target="_blank" rel="noopener">The Cleveland Museum of Art</a>. Only works the museums mark as public domain (CC0) are shown. Images are loaded directly from the museums’ servers and are not stored here. Titles, artist details, dates, media, dimensions and credit lines are the museums’ own words; the only things TROY adds are grouped nationalities and regions, so you can browse them.</p>
-        <p>A few famous paintings that none of these museums own (the Mona Lisa is in the Louvre, for example) come from <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (facts, CC0) and <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (public-domain images). They are marked with the museum that holds them.</p>
+        <p>Most images come from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>. Others come from the open-access collections of <a href="https://www.metmuseum.org/about-the-met/policies-and-documents/open-access" target="_blank" rel="noopener">The Metropolitan Museum of Art</a> and <a href="https://www.clevelandart.org/open-access" target="_blank" rel="noopener">The Cleveland Museum of Art</a>.</p>
+        <p>Painting details come from museum records and <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>. Open a painting to see its image source, the collection where known and any recorded image rights.</p>
         <h2>Privacy</h2>
         <p>No accounts, no ads and no page-view analytics. Your saves, theme choice and daily streak live only in this browser.</p>
       </div>`;
@@ -837,7 +837,7 @@ ${troyDailyReflection(p)}
         </ul>
         <h2>Who we share it with</h2>
         <ul>
-          <li><b>Museums and image sources.</b> Paintings load straight from the servers of the Metropolitan Museum of Art, the Art Institute of Chicago, the Cleveland Museum of Art and Wikimedia Commons. They can see your internet address when your browser fetches an image. TROY asks your browser not to tell them which page you were on.</li>
+          <li><b>Museums and image sources.</b> Your browser may load images directly from The Metropolitan Museum of Art, The Cleveland Museum of Art and Wikimedia Commons. They can see your internet address when your browser fetches an image. TROY asks your browser not to tell them which page you were on.</li>
           <li><b>Render</b> (hosting), as described above.</li>
           <li><b>Feedback delivery.</b> Your feedback is sent through Web3Forms to our email inbox. Web3Forms and our email provider process the submission, including your optional email address. See the <a href="https://web3forms.com/privacy" target="_blank" rel="noopener noreferrer">Web3Forms privacy policy</a>.</li>
           <li>We do not sell your information and we do not use it for advertising. The text font is hosted by TROY itself, so Google is not contacted.</li>
@@ -869,11 +869,11 @@ ${troyDailyReflection(p)}
     return `
       <div class="container page-head"><h1>Terms of use</h1></div>
       <div class="container prose">
-        <p>TROY is a free gallery for looking at public-domain paintings. By using it you agree to these plain terms.</p>
+        <p>TROY is a free gallery for looking at paintings. By using it you agree to these plain terms.</p>
         <h2>Content</h2>
-        <p>Paintings, images and details come from the museums credited on each painting and on the <a href="/about" data-link>About</a> page, under their public-domain (CC0) open-access programs, and from Wikimedia Commons and Wikidata for a few famous works. Each museum or project remains the source. Details are shown as the sources publish them and can contain mistakes.</p>
+        <p>Images come from museum open-access collections and Wikimedia Commons. Painting details come from museums and Wikidata and may contain errors. Each painting links to its sources. See <a href="/about" data-link>About</a> for more on the collection.</p>
         <h2>Use</h2>
-        <p>You may look, save, share links and print for your own use. Please do not overload the site with automated requests. Public-domain images may be reused under the rules of the museum that published them; check the museum link on each painting if you plan to publish one.</p>
+        <p>You may look, save, share links and print for your own use. Please do not overload the site with automated requests. The image of a painting may have its own licence. Before reusing an image, check the linked source for its terms and any required credit, especially if TROY has no rights information.</p>
         <h2>No guarantees</h2>
         <p>TROY is provided as it is, without promises that it will always be available or free of errors. Links to other websites are for your convenience; we do not control them.</p>
         <h2>Changes</h2>
@@ -892,7 +892,7 @@ ${troyDailyReflection(p)}
         <h2>Report a painting</h2>
         <p>Open the painting, copy its link, and send it with a short note: wrong information, broken image, or a rights concern. Every painting window also has a “Report a problem” link that fills this in for you.</p>
         <h2>Common questions</h2>
-        <p><strong>Why is a famous painting missing?</strong> TROY only shows works that museums publish as public domain with a usable image, and each museum owns different paintings. Many famous works are in museums that do not publish open data.</p>
+        <p><strong>Why is a famous painting missing?</strong> TROY draws from museum open-access collections and Wikimedia Commons. A painting may be missing if those sources have no suitable image.</p>
         <p><strong>How do I remove my saves?</strong> They live only in your browser. Delete a collection on the Saves page, or clear this site’s data in your browser settings.</p>
         <p><strong>The page looks wrong or won’t load.</strong> Refresh with Ctrl+F5. If it still fails, tell us your browser and what you saw.</p>
         <p><strong>Is my data safe?</strong> See what TROY collects and how it is used in <a href="/privacy" data-link>Privacy &amp; safety</a>.</p>
@@ -1959,8 +1959,27 @@ ${secs}</div>`;
     $('#m-media').innerHTML = `<button class="zoom-hit" data-zoom aria-label="Zoom in on the painting" title="Click to zoom"><img src="${esc(p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}"></button>`;
   }
 
+  function paintingCredit(p) {
+    const link = (url, label) => url
+      ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
+      : esc(label);
+    const record = link(p.objectURL, p.source === 'wikimedia' ? 'Wikidata' : p.museum || 'Museum record');
+    const file = p.sourceImagePage?.startsWith('https://commons.wikimedia.org/wiki/File:') ? p.sourceImagePage : '';
+    const onCommons = file || p.source === 'wikimedia';
+    const image = onCommons ? link(file || 'https://commons.wikimedia.org', 'Wikimedia Commons') : record;
+    const credit = p.imageCredit ? esc(p.imageCredit) + ' · ' : '';
+    const licence = /^CC (BY(?:-SA)?) ([234]\.0)$/.exec(p.rights || '');
+    const rights = licence
+      ? link(`https://creativecommons.org/licenses/${licence[1].toLowerCase()}/${licence[2]}/`, p.rights)
+      : esc(p.rights || 'Image rights unconfirmed');
+    return `${credit}${image} · ${rights}${onCommons ? '<br>Painting details from ' + record : ''}`;
+  }
+
   function fillInfo(p) {
-    const rows = [['Date', p.date], ['Medium', p.medium], ['Dimensions', p.dimensions], ['Nationality', p.nationality], ['Museum', p.museum], ['Credit line', p.creditLine]]
+    // Older Commons credit lines repeat a generic rights claim.
+    // Show only the recorded rights and retain individual museum credits.
+    const creditLine = /^Public[- ]domain reproduction via Wikimedia Commons$/i.test(p.creditLine) ? '' : p.creditLine;
+    const rows = [['Date', p.date], ['Medium', p.medium], ['Dimensions', p.dimensions], ['Nationality', p.nationality], ['Museum', p.museum], ['Credit line', creditLine]]
       .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
     $('#m-info').innerHTML = `
       <div>
@@ -1975,15 +1994,13 @@ ${secs}</div>`;
         <span class="pop-wrap"><button class="btn" id="add-col" aria-expanded="false">Add to collection</button><div class="col-pop" id="col-pop" hidden></div></span>
         <button class="btn" data-share="painting">Share</button>
         <button class="btn" id="copy-link">Copy link</button>
-        ${p.objectURL ? `<a class="btn" href="${esc(p.objectURL)}" target="_blank" rel="noopener">View at the museum ↗</a>` : ''}
+        ${p.objectURL ? `<a class="btn" href="${esc(p.objectURL)}" target="_blank" rel="noopener">${p.source === 'wikimedia' ? 'View on Wikidata' : 'View at the museum'} ↗</a>` : ''}
         ${p.image ? `<button class="btn" id="dl">Download</button><a class="btn" href="${esc(p.image)}" target="_blank" rel="noopener">Original file ↗</a>` : ''}
         <button class="btn" id="print">Print</button>
         ${state.email ? `<a class="btn" href="mailto:${esc(state.email)}?subject=${encodeURIComponent('TROY painting ' + p.id)}&body=${encodeURIComponent(`I'd like to report a problem with: ${location.origin}/painting/${esc(p.id)}\n\nWhat's wrong:\n`)}">Report a problem</a>` : '<a class="btn" href="/contact" data-link data-close>Report a problem</a>'}
       </div>
       ${relatedHtml(p)}
-      <p class="credit">${p.source === 'wikimedia'
-        ? `In the collection of ${esc(p.museum)}. Image: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (public domain). Information: <a href="${esc(p.objectURL)}" target="_blank" rel="noopener">Wikidata</a> (CC0).`
-        : `Image and information: <a href="${esc(p.objectURL || '#')}" target="_blank" rel="noopener">${esc(p.museum || 'The museum')}</a>. Public domain (CC0).`}</p>`;
+      <p class="credit">${paintingCredit(p)}</p>`;
     state.cur = p;
     wireInfoExtras(p);
     $('#copy-link').addEventListener('click', async (e) => {
