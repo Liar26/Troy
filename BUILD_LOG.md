@@ -117,3 +117,9 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 
 - Corrected source descriptions and per-image credits. Resolved 28 Wikidata labels, merged 38 alternate spellings and omitted 556 unknown collection labels.
 - Checked 542 Commons images and recorded 517 rights statements. Listed all 1,201 unconfirmed records in `reports/stage-1-unconfirmed.csv`. All 4,231 paintings, IDs and existing source links are preserved.
+
+## 2026-12-27 — Stage 1 museum rights and Commons review
+
+- Set 1,176 rights fields to CC0. The Met API confirmed `isPublicDomain` for 739 object IDs. Cleveland confirmed `share_license_status` of CC0 for 437 matching IDs and accession numbers. No museum rights remain unresolved.
+- Met object 435846 is public domain. Its stored thumbnail and full image (`0540.jpg`) returned 404. The API now lists `DP-48131-001.jpg`. Both stored URLs remain unchanged.
+- Hid the 25 unresolved Commons records via `data/hidden.json`, including in Legend links and the image proxy. The review CSV lists them. All 4,231 records remain on disk, with 4,206 visible and all six Legends available.

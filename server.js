@@ -123,7 +123,10 @@ function visibleLegends() {
   const entries = readLegends().map(legendPublic).filter((entry) =>
     [entry.summary, entry.legend, entry.origins, entry.today, entry.inArt].every((section) => section.trim()));
   const paintingIds = new Set(visible().filter((painting) => painting.thumb).map((painting) => painting.id));
-  return entries.filter((entry) => entry.artworks.length || entry.relatedPaintingIds.some((id) => paintingIds.has(id)));
+  for (const entry of entries) {
+    entry.relatedPaintingIds = entry.relatedPaintingIds.filter((id) => paintingIds.has(id));
+  }
+  return entries.filter((entry) => entry.artworks.length || entry.relatedPaintingIds.length);
 }
 
 let metActive = 0;
@@ -255,7 +258,7 @@ function seo(req, res, url) {
 
 // Same-origin copy of a painting's image so the browser may read its pixels (colour filter).
 // Only addresses that are already in the gallery are allowed, so this is not an open proxy. Nothing is stored.
-let imgSet = null, imgStamp = null, imgActive = 0;
+let imgSet = null, imgStamp = null, imgHiddenStamp = null, imgActive = 0;
 const IMAGE_HOSTS = new Set(['images.metmuseum.org', 'openaccess-cdn.clevelandart.org', 'commons.wikimedia.org', 'upload.wikimedia.org', 'www.artic.edu', 'iiif.artic.edu']);
 const RASTER_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/tiff']);
 function safeImageURL(raw) {
@@ -280,7 +283,12 @@ async function boundedResponse(r, max) {
 async function imgProxy(req, res, url) {
   const u = url.searchParams.get('u') || '', stamp = db.meta().updatedAt;
   if (limited(req, 'img', 900) || imgActive >= 8) { res.writeHead(429); return res.end('Slow down'); }
-  if (!imgSet || stamp !== imgStamp) { imgSet = new Set(db.list().flatMap(p => [p.thumb, p.image])); imgStamp = stamp; }
+  hiddenSet(); // Refresh the takedown list even when the catalogue hasn't changed.
+  if (!imgSet || stamp !== imgStamp || hiddenStamp !== imgHiddenStamp) {
+    imgSet = new Set(visible().flatMap(p => [p.thumb, p.image]));
+    imgStamp = stamp;
+    imgHiddenStamp = hiddenStamp;
+  }
   const source = safeImageURL(u);
   if (!imgSet.has(u) || !source) { res.writeHead(403); return res.end('Not a gallery image'); }
   imgActive++;

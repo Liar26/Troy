@@ -98,9 +98,11 @@ function cell(value) {
 }
 const unresolved = db.paintings.filter(p => !p.rights)
   .sort((a,b) => Number(pending.has(b.id)) - Number(pending.has(a.id)) || a.id - b.id);
+const hidden = new Set(require('../data/hidden.json'));
 const rows = unresolved.map(p => [p.id, p.title, p.artist, p.museum, p.sourceImagePage || '',
-  p.objectURL, p.image, pending.get(p.id) || 'Museum image without a Commons file page in this record']);
-const report = '\uFEFF' + [['ID','Title','Artist','Collection','Commons file','Record','Image','Reason'], ...rows]
+  p.objectURL, p.image, pending.get(p.id) || 'Museum API did not confirm rights for this image',
+  hidden.has(p.id) ? 'Hidden' : 'Visible']);
+const report = '\uFEFF' + [['ID','Title','Artist','Collection','Commons file','Record','Image','Reason','Visibility'], ...rows]
   .map(row => row.map(cell).join(',')).join('\n') + '\n';
 const updated = JSON.stringify(db);
 
@@ -114,7 +116,7 @@ function writeIfChanged(filename, content) {
 if (process.argv[2] === '--write') {
   writeIfChanged(reportPath, report);
   writeIfChanged(dbPath, updated);
-  console.log('Applied the review. Unconfirmed images remain visible.');
+  console.log('Applied the review. Unconfirmed images hidden:', unresolved.filter(p => hidden.has(p.id)).length);
 } else {
   console.log(original === updated ? 'Catalogue already clean.' : 'Dry run. No files written.');
 }
