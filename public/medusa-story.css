@@ -37,7 +37,6 @@ mark.verify { background: transparent; color: var(--accent); border: 1px dashed 
 .legend-museum-work figcaption { margin-top: 10px; }
 .legend-museum-work figcaption p { margin: 4px 0 0; }
 
-body:has(.medusa-story) .art, body:has(.medusa-story) .art-glow { display:none; }
 body:has(.medusa-story) .site-header {
   position:fixed; inset:0 0 auto; width:100%;
   transform:translateY(calc(-100% + 10px)); opacity:0;

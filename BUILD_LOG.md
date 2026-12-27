@@ -137,3 +137,9 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 ## 2026-12-27 — Stage 2a Timeline
 
 - Show more scrolls only the selected century to the first newly added painting. The row moves instantly when reduced motion is enabled.
+
+## 2026-12-28 — Stage 3b, Keep the spirit
+
+- Restored the gallery wall and Winged Victory on Home, with the daily quote, framed paintings, three Legend medallions and the existing local streak. Added the preview’s SVG wordmark and shared black footer.
+- Replaced the old intro and generative backgrounds with a skippable daily dust intro. Added thumbnail and full-image recovery for the featured paintings.
+- Checked 19 routes and the theme CSP hash with Node. Tested both themes at 320, 390, 768 and 1440 px in Edge, including reduced motion, painting details, Show more and Saves. Browser tests used API snapshots and local images because external image servers were unreachable.

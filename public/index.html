@@ -15,29 +15,39 @@
     // Apply the saved theme before first paint (dark is the default).
     try { var t = JSON.parse(localStorage.getItem('troy.theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
-  <!-- TROY INTRO START -->
-  <link rel="stylesheet" href="/troy-intro/intro.css">
-  <script src="/troy-intro/intro.js" defer></script>
-  <!-- TROY INTRO END -->
+  <link rel="stylesheet" href="/spirit.css">
 </head>
 <body>
   <a class="skip" href="#view">Skip to content</a>
 
-  <!-- Background art: drawn by art.js (choose a style in Settings) -->
-  <div id="art-glow" class="art-glow" aria-hidden="true"></div>
-  <canvas id="art" class="art" aria-hidden="true"></canvas>
-
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="T" viewBox="0 0 130 100"><path d="M0 8H130M65 8V100"/></symbol>
+  <symbol id="R" viewBox="0 0 126 100"><path d="M8 100V8H102Q118 8 118 24V40Q118 56 102 56H8M76 56L117 104"/></symbol>
+  <symbol id="O" viewBox="0 0 130 100"><rect x="8" y="8" width="114" height="84" rx="17"/></symbol>
+  <symbol id="Y" viewBox="0 0 130 100"><path d="M3 -10L65 52L127 -10M65 50V100"/></symbol>
+  </svg>
+  <div id="pre" hidden role="button" tabindex="0" aria-label="TROY. Skip the introduction">
+    <canvas aria-hidden="true"></canvas>
+    <span class="mark" aria-hidden="true">
+      <i></i><svg viewBox="0 0 130 100"><use href="#T"/></svg><svg viewBox="0 0 126 100"><use href="#R"/></svg><svg viewBox="0 0 130 100"><use href="#O"/></svg><svg viewBox="0 0 130 100"><use href="#Y"/></svg><i></i>
+    </span>
+    <small>Tap to skip</small>
+  </div>
+  <script src="/preloader.js" defer></script>
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="wordmark" href="/" data-link aria-label="TROY home"><img class="logo" src="/logo.png" alt="" height="44"><b>TROY<span>.</span></b></a>
+      <a class="wordmark" href="/" data-link aria-label="TROY">
+        <img class="logo" src="/logo.png" alt="" height="36">
+        <span class="mark" aria-hidden="true"><svg viewBox="0 0 130 100"><use href="#T"/></svg><svg viewBox="0 0 126 100"><use href="#R"/></svg><svg viewBox="0 0 130 100"><use href="#O"/></svg><svg viewBox="0 0 130 100"><use href="#Y"/></svg></span>
+      </a>
       <nav class="nav" aria-label="Main">
-    <a href="/explore" data-link data-nav="/explore">Explore</a>
-    <a href="/artists" data-link data-nav="/artists">Artists</a>
-    <a href="/timeline" data-link data-nav="/timeline">Timeline</a>
-    <a href="/legends" data-link data-nav="/legends">Legends</a>
-    <a href="/today" data-link data-nav="/today">Today</a>
-</nav>
+        <a href="/explore" data-link data-nav="/explore">Explore</a>
+        <a href="/artists" data-link data-nav="/artists">Artists</a>
+        <a href="/timeline" data-link data-nav="/timeline">Timeline</a>
+        <a href="/legends" data-link data-nav="/legends">Legends</a>
+        <a href="/today" data-link data-nav="/today">Today</a>
+      </nav>
       <div class="hdr-search" id="hdr-search" hidden>
         <input class="field" id="hq" type="search" placeholder="Search paintings…" aria-label="Search paintings" autocomplete="off">
         <div class="sugg" id="hsugg" hidden></div>
@@ -68,7 +78,7 @@
     </a>
 
     <details class="lab-settings" id="lab-settings">
-        <summary aria-label="Settings" title="Settings">
+        <summary aria-label="Menu and settings" title="Menu and settings">
             <svg viewBox="0 0 24 24" width="22" height="22"
                 fill="none" stroke="currentColor"
                 stroke-width="1.6" stroke-linecap="round">
@@ -77,6 +87,8 @@
         </summary>
 
         <div class="lab-settings-panel">
+            <nav class="mobile-links" aria-label="Main menu"></nav>
+            <a class="menu-saves" href="/saves" data-link>My Saves</a>
             <h2>Settings</h2>
 
             <label for="theme-toggle">Appearance</label>
@@ -84,10 +96,6 @@
                 <option value="dark">Dark</option>
                 <option value="light">Light</option>
             </select>
-
-            <label for="art-toggle">Background art</label>
-            <select id="art-toggle" class="field"></select>
-            <span id="art-name" class="lab-art-status"></span>
 
             <div class="lab-settings-links">
                 <a href="/about" data-link>About TROY</a>
@@ -101,14 +109,20 @@
   <main id="view" tabindex="-1"></main>
 
   <footer class="site-footer">
-    <div class="container">
-      <span>TROY.</span>
-      <span>Each painting is credited on its own page. Images come from museum open-access collections and Wikimedia Commons. <a href="/about" data-link>About</a> · <a href="/privacy" data-link>Privacy &amp; safety</a> · <a href="/contact" data-link>Contact</a> · <a href="/feedback" data-link>Feedback</a> · <button class="linklike" data-share="site">Share TROY</button></span>
+    <div class="footer-credit">
+      <p>Each painting is credited on its own page. Images come from museum open-access collections and Wikimedia Commons.</p>
+      <div class="footer-links">
+        <a href="/about" data-link>About</a>
+        <a href="/privacy" data-link>Privacy &amp; safety</a>
+        <a href="/contact" data-link>Contact</a>
+        <a href="/feedback" data-link>Feedback</a>
+        <button class="linklike" data-share="site">Share TROY</button>
+      </div>
     </div>
+    <div class="mark" role="img" aria-label="TROY"><svg viewBox="0 0 130 100"><use href="#T"/></svg><svg viewBox="0 0 126 100"><use href="#R"/></svg><svg viewBox="0 0 130 100"><use href="#O"/></svg><svg viewBox="0 0 130 100"><use href="#Y"/></svg></div>
   </footer>
 
   <div id="modal-root"></div>
-  <script src="/art.js" defer></script>
   <script src="/medusa-story.js" defer></script>
   <script src="/app.js" defer></script>
 </body>

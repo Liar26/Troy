@@ -42,11 +42,6 @@ b, strong { font-weight: 500; }
 /* header */
 .site-header { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
 .header-inner { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 32px; min-height: 64px; }
-.wordmark { font-weight: 500; font-size: 1.25rem; letter-spacing: .14em; color: var(--text); }
-.wordmark { display: inline-flex; align-items: center; gap: 12px; }
-.wordmark b { font-weight: 500; }
-.wordmark span { color: var(--accent); }
-.logo { width: auto; height: 44px; }
 :root[data-theme="light"] .logo { filter: invert(1) brightness(.15); } /* cream art becomes dark on light theme */
 .nav { display: flex; gap: 28px; font-size: .9375rem; }
 .nav a, .saves-link { color: var(--muted); transition: color .2s; }
@@ -92,19 +87,6 @@ b, strong { font-weight: 500; }
 .caption { font-size: var(--fs-s); color: var(--muted); text-align: center; max-width: 44ch; }
 .caption strong { color: var(--text); font-weight: 400; }
 
-/* hero */
-.hero { display: grid; gap: 40px; align-items: center; padding-block: clamp(40px, 7vw, 96px) 0; }
-@media (min-width: 900px) { .hero { grid-template-columns: 1fr 1fr; gap: 80px; } }
-.hero-copy { display: grid; gap: 28px; align-content: center; }
-.quotes { display: grid; }
-.quote { grid-area: 1 / 1; margin: 0; opacity: 0; visibility: hidden; transition: opacity 1.2s var(--ease), visibility 1.2s; }
-.quote.is-active { opacity: 1; visibility: visible; }
-.quote blockquote { margin: 0; font-size: var(--fs-xxl); font-weight: 300; line-height: 1.25; letter-spacing: -.02em; }
-.quote figcaption { margin-top: 16px; color: var(--muted); font-size: var(--fs-s); }
-.dots { display: flex; gap: 2px; margin-left: -8px; }
-.dot-btn { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
-.dot-btn::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background-color .3s, transform .3s; }
-.dot-btn[aria-current="true"]::after { background: var(--accent); transform: scale(1.2); }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 
 /* today + ritual */
@@ -177,10 +159,6 @@ select.field { background-image: linear-gradient(45deg, transparent 50%, var(--m
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .credit { font-size: var(--fs-s); color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
 .credit a { color: var(--text); } .credit a:hover { color: var(--accent); }
-
-.site-footer { margin-top: var(--section); border-top: 1px solid var(--line); padding-block: 28px; color: var(--muted); font-size: var(--fs-s); }
-.site-footer .container { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
-.site-footer a { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
