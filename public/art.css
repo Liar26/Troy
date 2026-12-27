@@ -3502,7 +3502,9 @@ textarea.field {
 #count:empty,
 .lab-index-search > .lab-search-count:empty,
 #legend-count:empty { display: none; }
-.container > #count:empty + .masonry { margin-top: 16px; }
+.container > #count:empty + #grid { margin-top: 16px; }
+.btn.show-more { display: flex; margin: 16px auto 40px; overflow-anchor: none; }
+.artist-list:has(+ .show-more) { margin-bottom: 24px; }
 .artist-list .artist-row { grid-template-columns: 54px minmax(0, 1fr); grid-template-areas: "portrait name" "portrait nationality"; }
 .artist-row .lab-portrait-placeholder[hidden] { display: none !important; }
 @media (max-width: 600px) { .artist-list .artist-row { grid-template-columns: 42px minmax(0, 1fr); } }
