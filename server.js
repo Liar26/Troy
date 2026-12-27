@@ -3,6 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const net = require('net');
+const { gzip } = require('node:zlib');
 const db = require('./lib/db');
 const met = require('./lib/met');
 const { region } = require('./lib/world');
@@ -77,10 +78,37 @@ function csp() {
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const json = (res, code, data) => {
-  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-  res.end(JSON.stringify(data));
-};
+function acceptsGzip(header = '') {
+  let wildcard = false;
+  for (const entry of header.split(',')) {
+    const [name, quality] = entry.toLowerCase().split(';').map(s => s.trim());
+    const allowed = quality === undefined || Number(quality.replace(/^q\s*=\s*/, '')) > 0;
+    if (name === 'gzip') return allowed; // An explicit gzip;q=0 overrides *.
+    if (name === '*') wildcard = allowed;
+  }
+  return wildcard;
+}
+
+function send(res, code, type, body) {
+  const finish = data => {
+    res.writeHead(code, { 'Content-Type': type, 'Content-Length': Buffer.byteLength(data) });
+    res.end(res.req.method === 'HEAD' ? undefined : data);
+  };
+  if (!/^(application\/json|text\/(html|javascript|css))(;|$)/.test(type)) return finish(body);
+  res.setHeader('Vary', 'Accept-Encoding');
+  if (!acceptsGzip(res.req.headers['accept-encoding'])) return finish(body);
+  gzip(body, (err, compressed) => {
+    if (res.destroyed) return;
+    if (err) return finish(body);
+    res.setHeader('Content-Encoding', 'gzip');
+    finish(compressed);
+  });
+}
+
+function json(res, code, data) {
+  res.setHeader('Cache-Control', 'no-cache');
+  send(res, code, MIME['.json'], JSON.stringify(data));
+}
 
 // Light record for the grid (full record is fetched on demand).
 const lite = (p) => ({ id: p.id, title: p.title, artist: p.artist, nationality: p.nationality,
@@ -200,8 +228,8 @@ function servePage(req, res, url, code = 200) {
     html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(legendTitle)} · TROY</title>`)
       .replace('<head>', '<head>\n<meta name="robots" content="noindex">');
   }
-  res.writeHead(code, { 'Content-Type': MIME['.html'], 'Content-Security-Policy': csp() });
-  res.end(html);
+  res.setHeader('Content-Security-Policy', csp());
+  send(res, code, MIME['.html'], html);
 }
 
 // ---- site feedback: Web3Forms email only, no local persistence or webhook ----
@@ -294,12 +322,16 @@ async function imgProxy(req, res, url) {
   imgActive++;
   try {
     const signal = AbortSignal.timeout(10000), headers = { 'User-Agent': 'TROY-gallery/0.2' };
-    // Wikimedia Special:FilePath intentionally redirects to its media CDN. Permit only this exact host transition, once.
+    // Follow one museum/CDN redirect. The Met may only change the host of the exact catalogue image.
     let r = await fetch(source, { headers, signal, redirect: 'manual' });
     if ([301,302,303,307,308].includes(r.status)) {
       const location = r.headers.get('location'); await r.body?.cancel();
-      const target = location && safeImageURL(new URL(location, source).href);
-      if (source.hostname !== 'commons.wikimedia.org' || !source.pathname.startsWith('/wiki/Special:FilePath/') || !target || target.hostname !== 'upload.wikimedia.org') throw new Error('Redirect refused');
+      const target = location && new URL(location, source);
+      const metImage = source.hostname === 'images.metmuseum.org' && source.pathname.startsWith('/CRDImages/') &&
+        target?.href === 'https://images2.metmuseum.org' + source.pathname;
+      const commonsImage = source.hostname === 'commons.wikimedia.org' && source.pathname.startsWith('/wiki/Special:FilePath/') &&
+        target?.hostname === 'upload.wikimedia.org' && safeImageURL(target.href);
+      if (!metImage && !commonsImage) throw new Error('Redirect refused');
       r = await fetch(target, { headers, signal, redirect: 'error' });
     }
     const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
@@ -319,8 +351,8 @@ function serveStatic(req, res, url) {
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     if (path.extname(file).toLowerCase() === '.html') res.setHeader('Content-Security-Policy', csp());
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    res.end(buf);
+    res.setHeader('Cache-Control', 'no-cache');
+    send(res, 200, MIME[path.extname(file)] || 'application/octet-stream', buf);
   });
 }
 
