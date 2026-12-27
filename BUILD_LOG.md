@@ -133,3 +133,7 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 - Added Show more for painting grids (24), individual Timeline groups (12) and the Artists list (30). Search and navigation use full results. History keeps the expanded batches and scroll positions.
 - Included BCE and undated paintings in Timeline. Colour analysis continues past failed images and supports the Met’s same-path image redirect.
 - Added negotiated gzip with Node zlib. Local HTTP tests measured 1,638,229 bytes for `/api/paintings` and 238,781 bytes with gzip. Node simulations checked list controls and history. Browser layout remains unverified.
+
+## 2026-12-27 — Stage 2a Timeline
+
+- Show more scrolls only the selected century to the first newly added painting. The row moves instantly when reduced motion is enabled.

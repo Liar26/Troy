@@ -9,7 +9,8 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
   };
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduceMotion = motionPreference.matches;
   const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3) ^ 1 && n % 10 < 4 ? n % 10 : 0]);
   const centuryOf = (y) => (y > 0 ? Math.ceil(y / 100) : null);
   const plainClick = (e) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
@@ -1279,7 +1280,7 @@ ${troyDailyReflection(p)}
     </figure>`;
 
   // Only the DOM is paged. Keep the complete, ordered result for navigation.
-  function batches(root, list, size, key, markup, label) {
+  function batches(root, list, size, key, markup, label, onMore) {
     root.replaceChildren();
     if (root.nextElementSibling?.classList.contains('show-more')) root.nextElementSibling.remove();
     const limit = state.limits[key] || size;
@@ -1299,10 +1300,12 @@ ${troyDailyReflection(p)}
     if (label) more.setAttribute('aria-label', 'Show more ' + label);
     more.addEventListener('click', () => {
       const y = window.scrollY;
+      const start = end;
       append();
       state.limits[key] = end;
       if (end >= list.length) more.remove();
       if (window.scrollY !== y) window.scrollTo({ top: y, behavior: 'instant' });
+      onMore?.(start);
     });
     root.after(more);
   }
@@ -1721,7 +1724,11 @@ ${troyDailyReflection(p)}
           subjectMatches(p, terms, [name, p.title, p.artist, p.date, p.year].join(' '))) : list;
         section.hidden = !results.length;
         strip.scrollLeft = 0;
-        batches(strip, results, 12, name, batch => batch.map(timelineItem).join(''), 'from ' + name);
+        batches(strip, results, 12, name, batch => batch.map(timelineItem).join(''), 'from ' + name, start => {
+          // Measure the actual cards and gaps, and move only this century's row.
+          const left = strip.children[start].getBoundingClientRect().left - strip.children[0].getBoundingClientRect().left;
+          strip.scrollTo({ left, behavior: motionPreference.matches ? 'instant' : 'smooth' });
+        });
         matches.push(...results);
       }
       setCtx(matches);
