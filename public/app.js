@@ -666,7 +666,10 @@
     const streak = days === 1 ? 'Your first day.' : `Your ${ordinal(days)} day in a row.`;
     return `
       <div class="home-wall" aria-hidden="true">
-        <img src="/home-entrance/victory-detail.webp" alt="" width="1086" height="1448">
+        <div class="home-light"></div>
+        <div class="home-victory">
+          <img src="/home-entrance/victory-detail.webp" alt="" width="1086" height="1448">
+        </div>
       </div>
       <section class="home-hero" aria-labelledby="home-title">
         <div>
@@ -694,17 +697,19 @@
           </div>
         </div>
       </section>
-      <section class="home-block" id="legends" aria-labelledby="home-legends">
-        <div class="home-head">
-          <h2 id="home-legends">Legends</h2>
-          <a href="/legends" data-link>Explore all</a>
-        </div>
-        <div class="home-legends" id="home-legend-previews" aria-live="polite" aria-busy="true"></div>
+      <div class="container home-outro">
+        <section class="section" id="legends" aria-labelledby="home-legends">
+          <header class="section-head">
+            <h2 id="home-legends">Legends</h2>
+            <a class="btn" href="/legends" data-link>Explore legends <span aria-hidden="true">↗</span></a>
+          </header>
+          <div class="home-legends" id="home-legend-previews" aria-live="polite" aria-busy="true"></div>
+        </section>
         <div class="home-visit">
           <p><strong>${streak}</strong> There is always another painting waiting for you.</p>
           <a class="home-button" href="#today">Visit today’s painting</a>
         </div>
-      </section>`;
+      </div>`;
   }
 
   function wireHome() {
@@ -713,29 +718,132 @@
     wireFeaturedImages();
     const wall = $('.home-wall', view);
     if (!wall) return;
-    let frame = 0;
-    function update() {
-      frame = 0;
-      const height = Math.max(1, window.innerHeight);
-      const max = document.documentElement.scrollHeight - height;
-      const y = Math.max(0, window.scrollY);
-      wall.style.setProperty('--dim', (Math.min(1, y / height) * .26).toFixed(3));
-      const shift = motionPreference.matches || max <= 0 ? 0 : -28 * Math.min(1, y / max);
-      wall.style.setProperty('--drift', shift.toFixed(1) + 'px');
+    const light = $('.home-light', wall), statue = $('.home-victory', wall);
+    const photo = $('img', statue), hero = $('.home-hero', view);
+    const title = $('#home-title', hero);
+    const phone = matchMedia('(max-width: 599px), (orientation: landscape) and (max-height: 480px)');
+    let frame = 0, last = 0, renderer, modelRequest, disposed = false;
+    let distance, dx, dy, zoom, hold, slowFrames = 0, useStill = false;
+    const ease = value => {
+      const x = Math.max(0, Math.min(1, value));
+      return x * x * (3 - 2 * x);
+    };
+    // A critically damped spring eases into wheel steps as well as out of them.
+    // Time is measured in milliseconds so the motion also works on fast displays.
+    function follow(response) {
+      let value = 0, speed = 0;
+      return (target, dt) => {
+        const offset = value - target;
+        if (motionPreference.matches || Math.abs(offset) + Math.abs(speed) < .0002) {
+          speed = 0;
+          value = target;
+          return value;
+        }
+        const step = dt / response, decay = Math.exp(-step);
+        const change = (speed + offset) * step;
+        speed = (speed - change) * decay;
+        value = target + (offset + change) * decay;
+        return value;
+      };
     }
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
-    resize?.observe(view);
+    const glide = follow(120), rotate = follow(225);
+    // Measure the stationary anchor, never the moving sculpture.
+    function measure() {
+      const { width, height } = wall.getBoundingClientRect();
+      if (!width || !height) return;
+      distance = Math.max(1, hero.offsetHeight);
+      hold = 0;
+      if (!phone.matches) {
+        // Fit beside the actual rendered heading. On tall tablets the space
+        // below it accommodates the sculpture better than a narrow strip.
+        const heading = title.getBoundingClientRect();
+        const bottom = heading.bottom - hero.getBoundingClientRect().top;
+        const room = width - parseFloat(getComputedStyle(statue).right) - heading.right - 28;
+        const alongside = Math.min(height * .75, room / .89); // 11% transparent left margin
+        const below = alongside < height * .38;
+        const w = below ? Math.min(width * .58, (height - bottom - 28) * .75) : alongside;
+        statue.style.setProperty('--opening-width', w + 'px');
+        statue.style.setProperty('--opening-top', (below ? bottom + 28 : (height - w * 4 / 3) / 2) + 'px');
+        hold = bottom / distance;
+      }
+      const box = statue.getBoundingClientRect();
+      if (!box.width) return;
+      const targetWidth = Math.max(box.width, Math.min(1086, height * 1.45, Math.max(width * .9, height * .96)));
+      const centre = .44 + .06 * ease((width / height - .6) / .85);
+      dx = width / 2 - targetWidth * centre - box.left;
+      dy = height * .21 - targetWidth * .24 - box.top;
+      zoom = targetWidth / box.width;
+      schedule();
+    }
+    function schedule() {
+      if (distance && !frame && !disposed) frame = requestAnimationFrame(update);
+    }
+    function update(now) {
+      frame = 0;
+      const progress = window.scrollY / distance;
+      // Only count consecutive slow frames during an active phone turn.
+      if (renderer && phone.matches && last && !document.hidden && now - last > 42) {
+        if (++slowFrames === 8) {
+          renderer.destroy();
+          renderer = null;
+          useStill = true;
+        }
+      } else slowFrames = 0;
+      const still = motionPreference.matches || useStill;
+      const fade = ease(progress), yaw = still ? 0 : ease(progress / 2);
+      const dt = last ? Math.min(64, now - last) : 16;
+      const arrival = glide(fade, dt), turn = rotate(yaw, dt);
+      // Keep the heading clear even when reversing a fast scroll.
+      const clearance = hold ? ease((progress - hold) / (1 - hold)) : 1;
+      const travel = still ? 0 : Math.min(arrival, clearance);
+      const angle = still ? 0 : Math.min(turn, clearance);
+      light.style.opacity = 1 - arrival;
+      statue.style.setProperty('--arrival', arrival);
+      statue.style.setProperty('--pose', `translate3d(${dx * travel}px, ${dy * travel}px, 0) scale(${1 + (zoom - 1) * travel})`);
+      statue.style.setProperty('--yaw', angle * 16 + 'deg');
+      renderer?.draw(angle);
+      if (arrival !== fade || turn !== yaw) {
+        last = now;
+        schedule();
+      } else last = 0;
+    }
+    async function prepareTurn() {
+      modelRequest?.abort();
+      renderer?.destroy();
+      renderer = null;
+      if (motionPreference.matches || useStill) return;
+      modelRequest = new AbortController();
+      const { signal } = modelRequest;
+      try {
+        const { createVictory } = await import('./victory.js');
+        if (signal.aborted) return;
+        const model = await createVictory(photo, signal);
+        if (signal.aborted) return model?.destroy();
+        renderer = model;
+        schedule();
+      } catch { /* Leave the photograph in place if the model is unavailable. */ }
+    }
+    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    resize?.observe(hero);
+    resize?.observe(title);
+    resize?.observe($('.home-frame', hero) || hero);
+    resize?.observe(wall);
     window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
+    window.addEventListener('resize', measure);
     motionPreference.addEventListener('change', schedule);
-    update();
+    motionPreference.addEventListener('change', prepareTurn);
+    measure();
+    prepareTurn();
     state.cleanup = () => {
+      disposed = true;
       cancelAnimationFrame(frame);
+      modelRequest?.abort();
+      renderer?.destroy();
       resize?.disconnect();
       window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('resize', measure);
       motionPreference.removeEventListener('change', schedule);
+      motionPreference.removeEventListener('change', prepareTurn);
     };
   }
 
@@ -752,7 +860,7 @@
     const label = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     return `
       <section class="container section" id="troy-today-selection"${tight ? ' style="padding-top:0"' : ''}>
-        <header class="section-head"><h2>Today’s Selection</h2><span class="muted">${esc(label)}</span></header>
+        <header class="section-head"><h2>Today’s selection</h2><span class="muted">${esc(label)}</span></header>
         <div class="today-grid">
           <figure class="frame-wrap">${featuredFrame(p)}</figure>
           <div class="today-info"><p class="eyebrow">Spend a moment with art</p>
@@ -779,15 +887,27 @@ ${troyDailyReflection(p)}
       const available = list.filter(entry => legendCovers.has(entry.slug));
       const featured = [...order.map(slug => available.find(e => e.slug === slug)),
         ...available.filter(e => !order.includes(e.slug))].filter(Boolean).slice(0, 3);
+      if (!featured.length) {
+        box.textContent = 'No legends are available right now.';
+        return;
+      }
       box.innerHTML = featured.map(e => `
-        <a href="/legends/${esc(e.slug)}" data-link>
-          <figure>
-            <img src="/legend-covers/${esc(e.slug)}.webp" alt="" width="768" height="892" decoding="async">
-            <figcaption>${esc(e.title)}<small>${esc(e.tradition)}</small></figcaption>
-          </figure>
+        <a class="home-legend-card" href="/legends/${esc(e.slug)}" data-link>
+          <img src="/legend-covers/${esc(e.slug)}.webp" alt="" width="768" height="892" loading="lazy" decoding="async">
+          <div class="home-legend-label">
+            <div>
+              <h3>${esc(e.title)}</h3>
+              ${e.tradition ? `<p>${esc(e.tradition)}</p>` : ''}
+            </div>
+            <span aria-hidden="true">↗</span>
+          </div>
         </a>`).join('');
+      box.querySelectorAll('img').forEach(img => {
+        if (img.complete && !img.naturalWidth) img.remove();
+        else img.addEventListener('error', () => img.remove(), { once: true });
+      });
     } catch {
-      box.textContent = 'The previews could not load. Explore all Legends to try again.';
+      box.textContent = 'The previews could not load. Explore legends to try again.';
     } finally {
       box.setAttribute('aria-busy', 'false');
     }
@@ -799,7 +919,7 @@ ${troyDailyReflection(p)}
     const streak = dayCount(current.streak), best = Math.max(streak, dayCount(current.best));
     return `
       <section class="container section troy-daily-ritual" aria-labelledby="daily-ritual-title">
-        <header class="section-head"><h2 id="daily-ritual-title">Your Daily Ritual</h2></header>
+        <header class="section-head"><h2 id="daily-ritual-title">Your daily ritual</h2></header>
         <div class="ritual-body troy-ritual-body">
           <div class="troy-ritual-copy">
             <p class="troy-ritual-visited"><span aria-hidden="true">✓</span> Today’s visit</p>
@@ -828,6 +948,7 @@ ${troyDailyReflection(p)}
         <h2>Credit</h2>
         <p>Most images come from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>. Others come from the open-access collections of <a href="https://www.metmuseum.org/about-the-met/policies-and-documents/open-access" target="_blank" rel="noopener">The Metropolitan Museum of Art</a> and <a href="https://www.clevelandart.org/open-access" target="_blank" rel="noopener">The Cleveland Museum of Art</a>.</p>
         <p>Painting details come from museum records and <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>. Open a painting to see its image source, the collection where known and any recorded image rights.</p>
+        <p>The sculpture on Home is <a href="https://www.thingiverse.com/thing:196038" target="_blank" rel="noopener">Winged Victory of Samothrace</a>. Cosmo Wenman scanned the Skulpturhalle Basel plaster cast and shared the model under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. TROY adapted <a href="https://github.com/SJU-Software-Design/Parallax/blob/main/projects/all-stages/Documentation/Gallery/MuseumScan-Credits.md" target="_blank" rel="noopener">Parallax’s simplified model</a> for real-time lighting and rotation.</p>
         <h2>Privacy</h2>
         <p>No accounts, no ads and no page-view analytics. Your saves, theme choice and daily streak live only in this browser.</p>
       </div>`;
@@ -1053,7 +1174,7 @@ ${troyDailyReflection(p)}
       <section class="medusa-poster${edition.connector ? "" : " legend-edition-poster"}" aria-labelledby="legend-edition-title">
         ${edition.connector ? `<img class="medusa-connector" src="${esc(edition.connector)}" alt="" decoding="async">` : ""}
         <div class="medusa-poster-copy">
-          <a class="medusa-poster-back" href="/legends" data-link>← TROY Legends</a>
+          <a class="medusa-poster-back" href="/legends" data-link>← TROY legends</a>
           <img class="medusa-underdrawing" src="${edition.sketch || hero}" alt="" decoding="async">
           <div class="medusa-poster-title">
             <p class="medusa-poster-label">${esc(e.tradition)}</p>
@@ -1119,7 +1240,7 @@ ${troyDailyReflection(p)}
       <section class="medusa-poster" aria-labelledby="medusa-title">
         <img class="medusa-connector" src="/medusa-olive-study.webp" alt="" decoding="async">
         <div class="medusa-poster-copy">
-          <a class="medusa-poster-back" href="/legends" data-link>← TROY Legends</a>
+          <a class="medusa-poster-back" href="/legends" data-link>← TROY legends</a>
           <img class="medusa-underdrawing" src="/medusa-graphite-drapery.webp" alt="" decoding="async">
           <div class="medusa-poster-title">
             <p class="medusa-poster-label">Greek mythology</p>
@@ -1235,7 +1356,7 @@ ${troyDailyReflection(p)}
     const museums = [...new Set(state.paintings.map((p) => p.museum).filter(Boolean))].sort();
     return `
       <div class="container">
-        <div class="page-head" style="padding-bottom:24px"><h1>${savedPage ? 'My Saves' : 'Explore'}</h1>${savedPage ? '<p>Kept on this device only.</p>' : '<p>Follow your curiosity. Discover something worth spending time with.</p>'}</div>
+        <div class="page-head" style="padding-bottom:24px"><h1>${savedPage ? 'My saves' : 'Explore'}</h1>${savedPage ? '<p>Kept on this device only.</p>' : '<p>Follow your curiosity. Discover something worth spending time with.</p>'}</div>
         ${savedPage ? collectionBar() : `
         <div class="toolbar lab-explore-tools">
           <div class="q-wrap"><input class="field" id="q" type="search" autocomplete="off" placeholder="Search paintings, artists, subjects…" aria-label="Search" value="${esc(f.q)}"><div class="sugg" id="sugg" hidden></div></div>
@@ -1657,7 +1778,7 @@ ${troyDailyReflection(p)}
   const PAGES = {
     '/': { title: 'TROY', render: homeView, after: wireHome },
     '/explore': { title: 'Explore · TROY', render: () => exploreView(false), after: () => wireExplore(false) },
-    '/saves': { title: 'My Saves · TROY', render: () => exploreView(true), after: () => wireExplore(true) },
+    '/saves': { title: 'My saves · TROY', render: () => exploreView(true), after: () => wireExplore(true) },
     '/today': { title: 'Today · TROY', render: todayView, after() { watchImages(view); wireFeaturedImages(); } },
     '/artists': { title: 'Artists · TROY', render: artistsView, after: wireArtists },
     '/timeline': { title: 'Timeline · TROY', render: timelineView, after: wireTimeline },

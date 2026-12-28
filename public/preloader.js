@@ -4,6 +4,8 @@
   const pre = document.getElementById('pre');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const key = 'troy.introDate';
+  const preview = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  let playedOn;
   let animation, solidTimer, endTimer, removalTimer;
 
   function finish(event) {
@@ -77,10 +79,17 @@
     if (location.pathname !== '/' || !pre.hidden) return;
     const date = new Date();
     const today = [date.getFullYear(), date.getMonth() + 1, date.getDate()].join('-');
+    // A fresh local Home load replays the intro, never an in-page return to Home.
+    if (playedOn === today) return;
     try {
-      if (localStorage.getItem(key) === today) return;
-      localStorage.setItem(key, today);
-    } catch { return; }
+      if (!preview && localStorage.getItem(key) === today) return;
+    } catch { /* The in-page guard also works with storage disabled. */ }
+    function started() {
+      playedOn = today;
+      if (!preview) {
+        try { localStorage.setItem(key, today); } catch { /* Storage is optional. */ }
+      }
+    }
 
     try {
       const reduced = motion.matches;
@@ -94,6 +103,7 @@
       motion.addEventListener('change', finish);
       if (reduced) {
         pre.classList.add('solid');
+        started();
         return;
       }
 
@@ -140,6 +150,7 @@
       }
       animation = requestAnimationFrame(draw);
       solidTimer = setTimeout(() => pre.classList.add('solid'), 3600);
+      started();
     } catch { finish(); }
   }
 

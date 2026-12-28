@@ -4,7 +4,7 @@
 .legend-card:hover { border-color: var(--accent); }
 .legend-card h2 { font-size: 1.25rem; font-weight: 300; letter-spacing: -.02em; }
 .legend-card p { color: var(--muted); font-size: .92rem; }
-.legend-label { color: var(--muted); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
+.legend-label { color: var(--muted); font-size: .72rem; letter-spacing: .14em; }
 .legend-prose h2, .legend-h { font-size: 1.2rem; font-weight: 400; letter-spacing: -.01em; }
 .legend-h { margin: 40px 0 16px; }
 .legend-sources { padding-left: 1.1em; display: grid; gap: 6px; }
@@ -16,7 +16,7 @@
 .lp-art { background: var(--frame); display: grid; grid-template-rows: 1fr auto; gap: 8px; padding: 14px; min-height: 240px; }
 .lp-main { display: grid; place-items: center; min-height: 200px; }
 .lp-main img { max-width: 100%; max-height: 300px; width: auto; height: auto; object-fit: contain; }   /* whole painting, never cropped */
-.lp-empty span { color: var(--muted); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; border: 1px dashed var(--line); border-radius: 8px; padding: 18px 14px; }
+.lp-empty span { color: var(--muted); font-size: .8rem; letter-spacing: .08em; border: 1px dashed var(--line); border-radius: 8px; padding: 18px 14px; }
 .lp-more { display: flex; gap: 8px; justify-content: center; }
 .lp-more img { height: 52px; width: auto; max-width: 30%; object-fit: contain; opacity: .85; }
 .lp-text { display: grid; gap: 10px; align-content: center; padding: 28px 32px; }
@@ -92,10 +92,10 @@ body:has(.medusa-story[data-menu-open]) .site-header {
   content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
   background:radial-gradient(ellipse at 27% 52%,#f4f3efbd,#f4f3ef40 51%,transparent 78%);
 }
-.medusa-poster-label { margin:0 0 12px; text-transform:uppercase; letter-spacing:.14em; }
+.medusa-poster-label { margin:0 0 12px; letter-spacing:.14em; }
 .medusa-poster h1 {
   font:400 clamp(5rem,11.8vw,16rem)/.91 Impact,'Arial Narrow',sans-serif;
-  margin:0 0 .08em -.035em; text-transform:uppercase; letter-spacing:-.035em; white-space:nowrap;
+  margin:0 0 .08em -.035em; letter-spacing:-.035em; white-space:nowrap;
 }
 .medusa-poster-deck { font:400 clamp(1.4rem,2.5vw,2.7rem)/1.03 Georgia,serif; letter-spacing:-.04em; margin:.65em 0 .85em; }
 .medusa-poster-enter {
@@ -143,9 +143,9 @@ body:has(.medusa-story[data-menu-open]) .site-header {
 .medusa-scene-art img { display:block; width:100%; height:auto; }
 .medusa-sculpture img { width:min(100%,620px); height:clamp(275px,calc(100svh - var(--spread-pad) * 2),780px); object-fit:contain; margin-inline:auto; filter:drop-shadow(10px 15px 14px #292b283a); }
 .medusa-scene-copy { max-width:36rem; }
-.medusa-scene-copy h2 { font:400 clamp(3.7rem,8.5vw,10rem)/.9 Impact,'Arial Narrow',sans-serif; text-transform:uppercase; letter-spacing:-.035em; margin:.18em 0; }
+.medusa-scene-copy h2 { font:400 clamp(3.7rem,8.5vw,10rem)/.9 Impact,'Arial Narrow',sans-serif; letter-spacing:-.035em; margin:.18em 0; }
 .medusa-scene-copy p:not(.medusa-credit) { font:400 clamp(1.12rem,1.7vw,1.55rem)/1.46 Georgia,serif; max-width:33ch; margin-bottom:1.25em; }
-.medusa-credit,.medusa-scene-art figcaption { font:650 .73rem/1.4 'Courier New',monospace; text-transform:uppercase; letter-spacing:.1em; }
+.medusa-credit,.medusa-scene-art figcaption { font:650 .73rem/1.4 'Courier New',monospace; letter-spacing:.1em; }
 .medusa-scene-copy a,.medusa-artwork figcaption a { color:inherit; text-underline-offset:.3em; }
 .medusa-discovery { grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr); background:#20241f; color:#f4ebd7; }
 .medusa-discovery .medusa-scene-art img { aspect-ratio:1.2; max-height:clamp(260px,calc(100svh - var(--medusa-header-height,65px) - var(--spread-pad) * 2 - 30px),700px); object-fit:cover; object-position:67% center; }

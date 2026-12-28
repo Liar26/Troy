@@ -34,13 +34,14 @@ h1, h2, h3 { font-weight: 400; line-height: 1.2; margin: 0; letter-spacing: -.01
 p { margin: 0; }
 b, strong { font-weight: 500; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.skip { position: absolute; left: -999px; } .skip:focus { left: 12px; top: 12px; z-index: 99; background: var(--bg); padding: 8px 12px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 12px; top: 12px; z-index: 99; min-height: 44px; background: var(--bg); padding: 10px 12px; }
 .container { width: 100%; max-width: 1360px; margin-inline: auto; padding-inline: var(--gutter); }
 .muted { color: var(--muted); }
-.eyebrow { color: var(--muted); font-size: var(--fs-s); letter-spacing: .08em; text-transform: uppercase; }
+.eyebrow { color: var(--muted); font-size: var(--fs-s); letter-spacing: .08em; }
 
 /* header */
-.site-header { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+.site-header { position: sticky; top: 0; z-index: 20; background: transparent; }
 .header-inner { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 32px; min-height: 64px; }
 :root[data-theme="light"] .logo { filter: invert(1) brightness(.15); } /* cream art becomes dark on light theme */
 .nav { display: flex; gap: 28px; font-size: .9375rem; }

@@ -25,13 +25,18 @@
   <symbol id="R" viewBox="0 0 126 100"><path d="M8 100V8H102Q118 8 118 24V40Q118 56 102 56H8M76 56L117 104"/></symbol>
   <symbol id="O" viewBox="0 0 130 100"><rect x="8" y="8" width="114" height="84" rx="17"/></symbol>
   <symbol id="Y" viewBox="0 0 130 100"><path d="M3 -10L65 52L127 -10M65 50V100"/></symbol>
+  <symbol id="share-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+    <circle cx="18" cy="5" r="2.6"/>
+    <circle cx="6" cy="12" r="2.6"/>
+    <circle cx="18" cy="19" r="2.6"/>
+    <path d="M8.3 10.7l7.4-4.3M8.3 13.3l7.4 4.3"/>
+  </symbol>
   </svg>
   <div id="pre" hidden role="button" tabindex="0" aria-label="TROY. Skip the introduction">
     <canvas aria-hidden="true"></canvas>
     <span class="mark" aria-hidden="true">
       <i></i><svg viewBox="0 0 130 100"><use href="#T"/></svg><svg viewBox="0 0 126 100"><use href="#R"/></svg><svg viewBox="0 0 130 100"><use href="#O"/></svg><svg viewBox="0 0 130 100"><use href="#Y"/></svg><i></i>
     </span>
-    <small>Tap to skip</small>
   </div>
   <script src="/preloader.js" defer></script>
 
@@ -57,24 +62,17 @@
     <button class="icon-btn" id="share-site"
         data-share="site" aria-label="Share TROY"
         title="Share TROY">
-        <svg viewBox="0 0 24 24" width="20" height="20"
-            fill="none" stroke="currentColor"
-            stroke-width="1.6" stroke-linecap="round">
-            <circle cx="18" cy="5" r="2.6"/>
-            <circle cx="6" cy="12" r="2.6"/>
-            <circle cx="18" cy="19" r="2.6"/>
-            <path d="M8.3 10.7l7.4-4.3M8.3 13.3l7.4 4.3"/>
-        </svg>
+        <svg width="20" height="20" aria-hidden="true"><use href="#share-glyph"/></svg>
     </button>
 
     <a class="saves-link lab-saves" href="/saves"
-        data-link data-nav="/saves" title="My Saves">
+        data-link data-nav="/saves" title="My saves">
         <svg viewBox="0 0 24 24" width="20" height="20"
             fill="none" stroke="currentColor"
             stroke-width="1.6" stroke-linejoin="round">
             <path d="M6 4h12v17l-6-4-6 4z"/>
         </svg>
-        <span class="lab-sr-only">My Saves</span>
+        <span class="lab-sr-only">My saves</span>
     </a>
 
     <details class="lab-settings" id="lab-settings">
@@ -88,7 +86,7 @@
 
         <div class="lab-settings-panel">
             <nav class="mobile-links" aria-label="Main menu"></nav>
-            <a class="menu-saves" href="/saves" data-link>My Saves</a>
+            <a class="menu-saves" href="/saves" data-link>My saves</a>
             <h2>Settings</h2>
 
             <label for="theme-toggle">Appearance</label>
@@ -109,17 +107,24 @@
   <main id="view" tabindex="-1"></main>
 
   <footer class="site-footer">
-    <div class="footer-credit">
-      <p>Each painting is credited on its own page. Images come from museum open-access collections and Wikimedia Commons.</p>
-      <div class="footer-links">
-        <a href="/about" data-link>About</a>
-        <a href="/privacy" data-link>Privacy &amp; safety</a>
-        <a href="/contact" data-link>Contact</a>
-        <a href="/feedback" data-link>Feedback</a>
-        <button class="linklike" data-share="site">Share TROY</button>
+    <div class="container">
+      <div class="footer-credit">
+        <p>Each painting is credited on its own page. Images come from museum open-access collections and Wikimedia Commons.</p>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="/about" data-link>About</a>
+          <a href="/privacy" data-link>Privacy &amp; safety</a>
+          <a href="/contact" data-link>Contact</a>
+          <a href="/feedback" data-link>Feedback</a>
+          <button class="linklike" type="button" data-share="site">Share TROY <svg width="16" height="16" aria-hidden="true"><use href="#share-glyph"/></svg></button>
+        </nav>
+      </div>
+      <div class="mark" role="img" aria-label="TROY">
+        <svg viewBox="0 0 130 100"><use href="#T"/></svg>
+        <svg viewBox="0 0 126 100"><use href="#R"/></svg>
+        <svg viewBox="0 0 130 100"><use href="#O"/></svg>
+        <svg viewBox="0 0 130 100"><use href="#Y"/></svg>
       </div>
     </div>
-    <div class="mark" role="img" aria-label="TROY"><svg viewBox="0 0 130 100"><use href="#T"/></svg><svg viewBox="0 0 126 100"><use href="#R"/></svg><svg viewBox="0 0 130 100"><use href="#O"/></svg><svg viewBox="0 0 130 100"><use href="#Y"/></svg></div>
   </footer>
 
   <div id="modal-root"></div>
