@@ -5,10 +5,6 @@
   /* ---------- helpers ---------- */
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const store = {
-    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
-  };
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   const reduceMotion = motionPreference.matches;
   const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3) ^ 1 && n % 10 < 4 ? n % 10 : 0]);
@@ -41,9 +37,7 @@
   /* ---------- state ---------- */
   const state = {
     paintings: [], byId: new Map(), error: false,
-    saves: new Set(store.get('troy.saves', [])),
-    filters: { q: '', century: '', nat: '', region: '', museum: '', masters: false, savedOnly: false, sort: '', colour: '' },
-    cols: store.get('troy.cols', []), col: 'saves',
+    filters: { q: '', century: '', nat: '', region: '', museum: '', masters: false, sort: '', colour: '' },
     ctx: [], cur: null, zoom: null, show: null, refresh: null,
     limits: {}, indexQuery: '',
     bgPath: null, title: 'TROY', cleanup: null, modalId: null, lastFocus: null,
@@ -51,29 +45,8 @@
   // TROY: archived IDs resolve to the one original artwork.
   const paintingAliases = new Map();
   const canonicalPaintingId = id => paintingAliases.get(id) ?? id;
-  const canonicalPaintingIds = ids => [...new Set(ids.map(canonicalPaintingId))];
   const view = $('#view');
   const modalRoot = $('#modal-root');
-
-  /* ---------- saves ---------- */
-  const isSaved = (id) => state.saves.has(id);
-  function toggleSave(id) {
-    state.saves.has(id) ? state.saves.delete(id) : state.saves.add(id);
-    store.set('troy.saves', [...state.saves]);
-    syncSaves();
-    if (!state.modalId && (state.bgPath === '/saves' || state.filters.savedOnly)) state.refresh?.();
-  }
-  function syncSaves() {
-    document.querySelectorAll('[data-save]').forEach((b) => {
-      const on = isSaved(+b.dataset.save);
-      b.setAttribute('aria-pressed', on);
-      const l = $('.lbl', b); if (l) l.textContent = on ? 'Saved' : 'Save';
-      if (!l) b.setAttribute('aria-label', on ? 'Remove from saves' : 'Save painting');
-    });
-  }
-  const bookmark = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>';
-  const saveBtn = (id) => `<button class="btn" data-save="${id}" aria-pressed="${isSaved(id)}">${bookmark}<span class="lbl">${isSaved(id) ? 'Saved' : 'Save'}</span></button>`;
-
 
   /* ---------- lists the person is browsing (for next/previous, slideshow) ---------- */
   const setCtx = (list) => { state.ctx = list.map((p) => p.id); };
@@ -180,22 +153,6 @@
     });
   }
 
-  /* ---------- collections (Saved + named lists) ---------- */
-  const saveCols = () => store.set('troy.cols', state.cols);
-  const colById = (id) => state.cols.find((c) => c.id === id);
-  function createCollection(name, ids = []) {
-    name = String(name || '').trim().slice(0, 40); if (!name) return null;
-    const c = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, ids: [...new Set(ids)] };
-    state.cols.push(c); saveCols(); return c;
-  }
-  const currentIds = () => (state.col === 'saves' || !colById(state.col) ? [...state.saves] : colById(state.col).ids);
-  function toggleInCollection(cid, pid) {
-    if (cid === 'saves') return toggleSave(pid);
-    const c = colById(cid); if (!c) return;
-    const i = c.ids.indexOf(pid); if (i >= 0) c.ids.splice(i, 1); else c.ids.push(pid);
-    saveCols();
-  }
-
   /* ---------- precomputed catalogue colours ---------- */
   const COLOURS = [['red', '#b5483f'], ['orange', '#cc8138'], ['yellow', '#d1b94a'], ['green', '#5f8c57'], ['blue', '#4a78a8'], ['purple', '#83619b'], ['brown', '#7a5538'], ['dark', '#1c1c1c'], ['light', '#e9e5db'], ['grey', '#8a8a86']];
   /* ---------- theme ---------- */
@@ -206,22 +163,8 @@
     const next = labThemeSelect.value;
     if (next !== 'dark' && next !== 'light') return;
     document.documentElement.dataset.theme = next;
-    store.set('troy.theme', next);
+    try { localStorage.setItem('troy.theme', JSON.stringify(next)); } catch { /* Storage is optional. */ }
   });
-
-  /* ---------- daily ritual (visit streak) ---------- */
-  function visit() {
-    const r = store.get('troy.ritual', { last: null, streak: 0, total: 0, best: 0 });
-    const today = dateKey();
-    if (r.last !== today) {
-      const y = new Date(); y.setDate(y.getDate() - 1);
-      r.streak = r.last === dateKey(y) ? r.streak + 1 : 1;
-      r.total += 1; r.best = Math.max(r.best, r.streak); r.last = today;
-      store.set('troy.ritual', r);
-    }
-    return r;
-  }
-  visit();
 
   /* ---------- data ---------- */
   fetch('/api/site').then((r) => r.json()).then((d) => { state.email = d.email || ''; state.owner = d.owner || ''; if (state.bgPath === '/contact' || state.bgPath === '/privacy') renderPage(state.bgPath); }).catch(() => {});
@@ -234,16 +177,6 @@
       const n = Number(old);
       if (/^\d+$/.test(old) && Number.isSafeInteger(n) && n > 0 && Number.isSafeInteger(id) && id > 0 && state.byId.has(id) && !state.byId.has(n)) paintingAliases.set(n,id);
     }
-    const saved = canonicalPaintingIds([...state.saves]);
-    if (JSON.stringify(saved) !== JSON.stringify([...state.saves])) {
-      state.saves = new Set(saved); store.set('troy.saves', saved);
-    }
-    let changed = false;
-    for (const c of state.cols) if (Array.isArray(c.ids)) {
-      const ids = canonicalPaintingIds(c.ids);
-      if (JSON.stringify(ids) !== JSON.stringify(c.ids)) { c.ids = ids; changed = true; }
-    }
-    if (changed) store.set('troy.cols',state.cols);
   })
     .catch(() => { state.error = true; });
 
@@ -296,7 +229,7 @@
 
   // Local thumbnails need no proxy. External thumbnails use the gallery allowlist.
   const sameOriginImage = p => String(p.thumb || '').startsWith('/') && !String(p.thumb).startsWith('//')
-    ? p.thumb : '/img?u=' + encodeURIComponent(p.thumb || '');
+    ? p.thumb : '/img?v=4&u=' + encodeURIComponent(p.thumb || '');
 
   function setGalleryWash(layer) {
     if (!galleryWash) {
@@ -324,11 +257,13 @@
   }
 
   // A failed selection is retired for this visit. Swap the whole feature so
-  // the image, credits, reading, save button and painting link always agree.
+  // the image, credits, reading and painting link always agree.
   const failedFeatures = new Set();
   function wireFeaturedImages(root = view, attempts = 0) {
-    for (const img of root.querySelectorAll('img[data-featured]')) {
-      const fail = () => {
+    return Promise.all(Array.from(root.querySelectorAll('img[data-featured]'), async img => {
+      try {
+        await img.decode();
+      } catch {
         if (!img.isConnected) return;
         const p = state.byId.get(Number(img.dataset.featured));
         failedFeatures.add(p.id);
@@ -352,14 +287,11 @@
         else if (box.classList.contains('home-today')) box.innerHTML = homeTodayArt(next);
         else {
           box.outerHTML = todaySection(next, true);
-          wireFeaturedImages($('#troy-today-selection'), attempts + 1);
-          return;
+          return wireFeaturedImages($('#troy-today-selection'), attempts + 1);
         }
-        wireFeaturedImages(box, attempts + 1);
-      };
-      if (img.complete && !img.naturalWidth) fail();
-      else img.addEventListener('error', fail, { once: true });
-    }
+        return wireFeaturedImages(box, attempts + 1);
+      }
+    }));
   }
 
   const failedCards = new Set();
@@ -652,7 +584,7 @@
   const artworkByline = p => [p.artist || 'Unidentified artist', p.date || p.year].filter(Boolean).map(esc).join(' · ');
 
   const homePhone = matchMedia('(max-width: 599px), (orientation: landscape) and (max-height: 480px)');
-  const victoryPhoto = () => homePhone.matches ? '/home-entrance/victory-phone.webp' : '/home-entrance/victory-detail.webp';
+  const victoryPhoto = () => homePhone.matches ? '/home-entrance/victory-phone.webp?v=4' : '/home-entrance/victory-detail.webp?v=4';
 
   function entranceArt(p) {
     return `${featuredFrame(p, true)}
@@ -680,8 +612,6 @@
     homeQuote ??= nextInTab('troy.quote', QUOTES);
     const [quote, author] = homeQuote;
     const label = date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    const days = Math.max(1, Math.floor(Number(visit().streak) || 1));
-    const streak = days === 1 ? 'Your first day.' : `Your ${ordinal(days)} day in a row.`;
     return `
       <div class="home-wall" aria-hidden="true">
         <div class="home-light"></div>
@@ -713,18 +643,19 @@
           <div class="home-legends" id="home-legend-previews" aria-live="polite" aria-busy="true"></div>
         </section>
         <div class="home-visit">
-          <p><strong>${streak}</strong> There is always another painting waiting for you.</p>
+          <p>There is always another painting waiting for you.</p>
           <a class="home-button" href="#today">Visit today’s painting</a>
         </div>
       </div>`;
   }
 
   function wireHome() {
-    document.dispatchEvent(new Event('troy:home'));
     fillHomeLegends();
-    wireFeaturedImages();
     const wall = $('.home-wall', view);
-    if (!wall) return;
+    if (!wall) return window.troyIntro?.ready(); // The catalogue error view is ready.
+    const paintings = wireFeaturedImages();
+    let firstFrame;
+    const statueReady = new Promise(resolve => { firstFrame = resolve; });
     const light = $('.home-light', wall), statue = $('.home-victory', wall);
     const photo = $('img', statue), hero = $('.home-hero', view);
     const title = $('#home-title', hero);
@@ -822,7 +753,11 @@
       statue.style.setProperty('--shift', (dx + (targetWidth - endWidth) / 2) * travel + 'px');
       statue.style.setProperty('--size', width + 'px');
       statue.style.setProperty('--yaw', angle * 16 + 'deg');
-      renderer?.draw(angle, width, density);
+      if (renderer) {
+        renderer.draw(angle, width, density);
+        firstFrame?.();
+        firstFrame = null;
+      }
       if (arrival !== fade || turn !== yaw) {
         last = now;
         schedule();
@@ -832,17 +767,28 @@
       modelRequest?.abort();
       renderer?.destroy();
       renderer = null;
-      if (motionPreference.matches || useStill) return;
       modelRequest = new AbortController();
       const { signal } = modelRequest;
       try {
+        if (motionPreference.matches || useStill) return;
         const { createVictory } = await import('./victory.js');
         if (signal.aborted) return;
-        const model = await createVictory(photo, signal, homePhone.matches, schedule);
+        const model = await createVictory(photo, signal, homePhone.matches, schedule, canUpgrade);
         if (signal.aborted) return model?.destroy();
         renderer = model;
         schedule();
-      } catch { /* Leave the photograph in place if the model is unavailable. */ }
+      } catch {
+        // Leave the photograph in place if the model is unavailable.
+      } finally {
+        if (!renderer && !signal.aborted && firstFrame) {
+          await photo.decode().catch(() => {});
+          requestAnimationFrame(() => {
+            if (signal.aborted) return;
+            firstFrame?.();
+            firstFrame = null;
+          });
+        }
+      }
     }
     function switchTexture() {
       photo.src = victoryPhoto();
@@ -859,7 +805,12 @@
     homePhone.addEventListener('change', switchTexture);
     motionPreference.addEventListener('change', schedule);
     motionPreference.addEventListener('change', prepareTurn);
-    measure();
+    measure(); // Force layout so fonts.ready includes the newly inserted Home text.
+    const homeReady = Promise.all([paintings, document.fonts.ready, statueReady]);
+    homeReady.then(() => { if (!disposed) window.troyIntro?.ready(); });
+    const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise(resolve =>
+      window.addEventListener('load', resolve, { once: true }));
+    const canUpgrade = Promise.all([homeReady, loaded, window.troyIntro?.finished]);
     prepareTurn();
     state.cleanup = () => {
       disposed = true;
@@ -899,7 +850,6 @@
 ${troyDailyReflection(p)}
             <div class="hero-actions" style="margin-top:10px">
               <a class="btn btn-primary" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}">View details</a>
-              ${saveBtn(p.id)}
             </div>
           </div>
         </div>
@@ -922,7 +872,7 @@ ${troyDailyReflection(p)}
       }
       box.innerHTML = featured.map(e => `
         <a class="home-legend-card" href="/legends/${esc(e.slug)}" data-link>
-          <img src="/legend-covers/${esc(e.slug)}.webp" alt="" width="768" height="892" loading="lazy" decoding="async">
+          <img src="/legend-covers/${esc(e.slug)}.webp?v=4" alt="" width="768" height="892" loading="lazy" decoding="async">
           <div class="home-legend-label">
             <div>
               <h3>${esc(e.title)}</h3>
@@ -942,31 +892,10 @@ ${troyDailyReflection(p)}
     }
   }
 
-  function ritualSection() {
-    const current = visit();
-    const dayCount = n => Math.max(0, Number.isFinite(Number(n)) ? Math.floor(Number(n)) : 0);
-    const streak = dayCount(current.streak), best = Math.max(streak, dayCount(current.best));
-    return `
-      <section class="container section troy-daily-ritual" aria-labelledby="daily-ritual-title">
-        <header class="section-head"><h2 id="daily-ritual-title">Your daily ritual</h2></header>
-        <div class="ritual-body troy-ritual-body">
-          <div class="troy-ritual-copy">
-            <p class="troy-ritual-visited"><span aria-hidden="true">✓</span> Today’s visit</p>
-            <p>There is always another painting waiting for you.</p>
-            <a class="btn" href="#troy-today-selection">Return to today’s painting <span aria-hidden="true">→</span></a>
-          </div>
-          <dl class="troy-ritual-stats">
-            <div><dt>Current streak</dt><dd>${esc(streak)} <span>${streak === 1 ? 'day' : 'days'}</span></dd></div>
-            <div><dt>Best streak</dt><dd>${esc(best)} <span>${best === 1 ? 'day' : 'days'}</span></dd></div>
-          </dl>
-        </div>
-      </section>`;
-  }
-
   function todayView() {
     if (!state.paintings.length) return emptyGallery();
     setCtx(state.paintings);
-    return `<div class="container page-head lab-today-head"><p class="eyebrow">A moment for yourself</p><h1>Today</h1><p>One day. One painting. A moment of quiet.</p></div>${todaySection(troyCuratedToday(state.paintings), true)}${ritualSection()}`;
+    return `<div class="container page-head lab-today-head"><p class="eyebrow">A moment for yourself</p><h1>Today</h1><p>One day. One painting. A moment of quiet.</p></div>${todaySection(troyCuratedToday(state.paintings), true)}`;
   }
 
   function aboutView() {
@@ -979,7 +908,7 @@ ${troyDailyReflection(p)}
         <p>Painting details come from museum records and <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>. Open a painting to see its image source, the collection where known and any recorded image rights.</p>
         <p>The sculpture on Home is <a href="https://www.thingiverse.com/thing:196038" target="_blank" rel="noopener">Winged Victory of Samothrace</a>. Cosmo Wenman scanned the Skulpturhalle Basel plaster cast and shared the model under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. TROY adapted <a href="https://github.com/SJU-Software-Design/Parallax/blob/main/projects/all-stages/Documentation/Gallery/MuseumScan-Credits.md" target="_blank" rel="noopener">Parallax’s simplified model</a> for real-time lighting and rotation.</p>
         <h2>Privacy</h2>
-        <p>No accounts, no ads and no page-view analytics. Your saves, theme choice and daily streak live only in this browser.</p>
+        <p>No accounts, ads or page-view analytics. Your browser remembers your theme and when you last saw the dust introduction.</p>
       </div>`;
   }
 
@@ -995,11 +924,11 @@ ${troyDailyReflection(p)}
         <ul>
           <li><b>Feedback you send.</b> Your message, the type and star rating you chose, your email only if you type it, the page path (without query or fragment). We use it to read it, improve TROY and reply to you.</li>
           <li><b>Technical data.</b> To keep the site running and stop abuse, our server briefly counts requests per internet address (in memory, expired after one minute and cleared within about 90 seconds), and our hosting company, Render, processes server logs that include your internet address.</li>
-          <li><b>Items in your own browser.</b> Your saved paintings and collections, theme, the date you last saw the introduction and daily-visit streak are kept in your browser (local storage). We cannot see them. Clear this site’s data in your browser settings to erase them.</li>
+          <li><b>Items in your own browser.</b> Local storage keeps your theme and the date of the last Home introduction. During a visit, this tab also remembers the last opening painting, quote, background and the page you came from when giving feedback. Clear this site's data in your browser settings to erase these preferences.</li>
         </ul>
         <h2>Who we share it with</h2>
         <ul>
-          <li><b>Museums and image sources.</b> Your browser may load images directly from The Metropolitan Museum of Art, The Cleveland Museum of Art and Wikimedia Commons. These providers can see your internet address. For painting requests, your browser may also send TROY’s origin (the site address without the page path, search terms or shared collection).</li>
+          <li><b>Museums and image sources.</b> Your browser may load images directly from The Metropolitan Museum of Art, The Cleveland Museum of Art and Wikimedia Commons. These providers can see your internet address. For painting requests, your browser may also send TROY’s origin (the site address without the page path or search terms).</li>
           <li><b>Render</b> (hosting), as described above.</li>
           <li><b>Feedback delivery.</b> Your feedback is sent through Web3Forms to our email inbox. Web3Forms and our email provider process the submission, including your optional email address. See the <a href="https://web3forms.com/privacy" target="_blank" rel="noopener noreferrer">Web3Forms privacy policy</a>.</li>
           <li>We do not sell your information and we do not use it for advertising. The text font is hosted by TROY itself, so Google is not contacted.</li>
@@ -1008,7 +937,7 @@ ${troyDailyReflection(p)}
         <ul>
           <li><b>Feedback:</b> New submissions are not stored on TROY’s server. Web3Forms retains submissions under its policy (up to three years, or a shorter period if configured). Inbox copies are kept as needed to handle feedback. You can request deletion of copies we control.</li>
           <li><b>Server logs:</b> kept by Render under its own rules.</li>
-          <li><b>Items in your browser:</b> until you clear them.</li>
+          <li><b>Items in your browser.</b> Tab preferences last for the session. Your theme and last introduction date remain until replaced or cleared.</li>
         </ul>
         <h2>Your rights and how to use them</h2>
         <p>We have no accounts. Feedback and technical data are described above. You can ask us what we hold, ask us to correct it, or ask us to delete it. Email ${mail} with roughly when you sent it and the email address you used (if any), and we will reply and act on it. You can also complain to your local data protection authority.</p>
@@ -1018,8 +947,6 @@ ${troyDailyReflection(p)}
         <ul>
           <li>TROY does not include advertising or page-view analytics scripts.</li>
           <li>Links to the museums open in a new tab and cannot control this page.</li>
-          <li>Share links contain painting numbers and may include a collection name. Collection names are free text in the URL. Leave personal or sensitive information out of names you share.</li>
-          <li>Imported files are checked before use. Only a TROY export file is accepted.</li>
           <li>Only a TROY server administrator can change what the gallery shows.</li>
         </ul>
         <h2>Contact, and paintings that should not be here</h2>
@@ -1035,7 +962,7 @@ ${troyDailyReflection(p)}
         <h2>Content</h2>
         <p>Images come from museum open-access collections and Wikimedia Commons. Painting details come from museums and Wikidata and may contain errors. Each painting links to its sources. See <a href="/about" data-link>About</a> for more on the collection.</p>
         <h2>Use</h2>
-        <p>You may look, save, share links and print for your own use. Please do not overload the site with automated requests. The image of a painting may have its own licence. Before reusing an image, check the linked source for its terms and any required credit, especially if TROY has no rights information.</p>
+        <p>You may look, share links and print for your own use. Please do not overload the site with automated requests. The image of a painting may have its own licence. Before reusing an image, check the linked source for its terms and any required credit, especially if TROY has no rights information.</p>
         <h2>No guarantees</h2>
         <p>TROY is provided as it is, without promises that it will always be available or free of errors. Links to other websites are for your convenience; we do not control them.</p>
         <h2>Changes</h2>
@@ -1055,7 +982,6 @@ ${troyDailyReflection(p)}
         <p>Open the painting, copy its link, and send it with a short note: wrong information, broken image, or a rights concern. Every painting window also has a “Report a problem” link that fills this in for you.</p>
         <h2>Common questions</h2>
         <p><strong>Why is a famous painting missing?</strong> TROY draws from museum open-access collections and Wikimedia Commons. A painting may be missing if those sources have no suitable image.</p>
-        <p><strong>How do I remove my saves?</strong> They live only in your browser. Delete a collection on the Saves page, or clear this site’s data in your browser settings.</p>
         <p><strong>The page looks wrong or won’t load.</strong> Refresh with Ctrl+F5. If it still fails, tell us your browser and what you saw.</p>
         <p><strong>Is my data safe?</strong> See what TROY collects and how it is used in <a href="/privacy" data-link>Privacy &amp; safety</a>.</p>
       </div>`;
@@ -1082,7 +1008,7 @@ ${troyDailyReflection(p)}
         const ps = [...paintings, ...(e.artworks || []).map((work) => ({ ...work, thumb: work.image }))];
         const main = ps[0];
         const art = legendCovers.has(e.slug)
-          ? `<div class="lp-main"><img src="/legend-covers/${e.slug}.webp" alt="" loading="lazy" decoding="async"></div>`
+          ? `<div class="lp-main"><img src="/legend-covers/${e.slug}.webp?v=4" alt="" loading="lazy" decoding="async"></div>`
           : main
           ? `<div class="lp-main">${cardPicture(main)}</div>${ps.length > 1 ? `<div class="lp-more">${ps.slice(1, 4).map(p => cardPicture(p)).join('')}</div>` : ''}`
           : '<div class="lp-main lp-empty"><span>Artwork not chosen yet</span></div>';
@@ -1138,11 +1064,11 @@ ${troyDailyReflection(p)}
       observation: 'An oversized brow frames the eye. In stone, that single opening holds your attention just as the giant’s gaze does in Redon’s painting.',
       setting: 'The cave at dawn',
       context: 'In Homer’s story, Odysseus and his crew wait until the sheep are let out. They cling beneath the animals as the blinded Polyphemus feels along their backs.',
-      hero: '/legend-cyclops-painted-cutout.webp',
-      sketch: '/legend-cyclops-graphite-figure.webp',
-      connector: '/medusa-olive-study.webp',
+      hero: '/legend-cyclops-painted-cutout.webp?v=4',
+      sketch: '/legend-cyclops-graphite-figure.webp?v=4',
+      connector: '/medusa-olive-study.webp?v=4',
       deck: 'A giant keeps watch over a cave. Odysseus has to get past him.',
-      sculpture: '/legend-cyclops-stone.webp',
+      sculpture: '/legend-cyclops-stone.webp?v=4',
       heroAlt: 'Painted portrait of Polyphemus with a single central eye and a windswept beard',
       sculptureAlt: 'Imagined marble bust of Polyphemus with a single eye and a carved beard',
       settingAlt: 'Imagined rocky island shore with sheep leaving a cavern at dawn'
@@ -1152,9 +1078,9 @@ ${troyDailyReflection(p)}
       observation: 'Look at the curve from the horns to the shoulders. In stone, the bull’s heavy head and the human torso feel as though they were always one form.',
       setting: 'The Labyrinth',
       context: 'Ariadne’s thread turns a place designed to trap people into a route that can be retraced. Follow the line back from the centre.',
-      hero: '/legend-minotaur-painted.webp',
-      sketch: '/legend-minotaur-graphite.webp',
-      sculpture: '/legend-minotaur-stone.webp',
+      hero: '/legend-minotaur-painted.webp?v=4',
+      sketch: '/legend-minotaur-graphite.webp?v=4',
+      sculpture: '/legend-minotaur-stone.webp?v=4',
       heroAlt: 'Painted close-up of a dark bull-headed Minotaur turning toward the viewer',
       sculptureAlt: 'Contemporary limestone-style bust of the Minotaur',
       settingAlt: 'Imagined stone labyrinth with Ariadne’s red thread winding through it'
@@ -1164,9 +1090,9 @@ ${troyDailyReflection(p)}
       observation: 'Follow the carved arms from the mantle to the tips. The deep gaps between the coils give the stone the movement of something rising through water.',
       setting: 'When the water turns',
       context: 'The empty water is the most unsettling part of Pontoppidan’s account. The danger announces itself through the movement of the sea.',
-      hero: '/legend-kraken-painted.webp',
-      sketch: '/legend-kraken-graphite.webp',
-      sculpture: '/legend-kraken-stone.webp',
+      hero: '/legend-kraken-painted.webp?v=4',
+      sketch: '/legend-kraken-graphite.webp?v=4',
+      sculpture: '/legend-kraken-stone.webp?v=4',
       heroAlt: 'Painted Kraken with curling blue-green arms and a copper eye',
       sculptureAlt: 'Contemporary limestone-style sculpture of a Kraken with coiled arms',
       settingAlt: 'A small sailing ship beside a disturbance in the northern sea'
@@ -1176,9 +1102,9 @@ ${troyDailyReflection(p)}
       observation: 'Look at the space beneath the horse. The dragon curls into that opening, while the diagonal lance draws your eye down from the rider to the creature.',
       setting: 'Outside Silene',
       context: 'The princess’s belt is easy to miss. In the Golden Legend, she uses it to lead the dragon into town after George subdues it.',
-      hero: '/legend-george-painted.webp',
-      sketch: '/legend-george-graphite.webp',
-      sculpture: '/legend-george-stone.webp',
+      hero: '/legend-george-painted.webp?v=4',
+      sketch: '/legend-george-graphite.webp?v=4',
+      sculpture: '/legend-george-stone.webp?v=4',
       heroAlt: 'Painting of Saint George in chainmail beside a coiling dragon',
       sculptureAlt: 'Contemporary limestone-style sculpture of Saint George on horseback above a dragon',
       settingAlt: 'An imagined city gate at Silene with a belt and the shadow of a dragon'
@@ -1188,9 +1114,9 @@ ${troyDailyReflection(p)}
       observation: 'Follow the scales down the neck. The serpent’s body loops back into the carved waves, making it hard to tell where the creature ends and the sea begins.',
       setting: 'The unmeasured sea',
       context: 'Job measures human power against a creature that cannot be caught. Psalm 104 places the same creature in a sea full of life.',
-      hero: '/legend-leviathan-user-cover.png',
-      sketch: '/legend-leviathan-graphite.webp',
-      sculpture: '/legend-leviathan-stone.webp',
+      hero: '/legend-leviathan-user-cover.png?v=4',
+      sketch: '/legend-leviathan-graphite.webp?v=4',
+      sculpture: '/legend-leviathan-stone.webp?v=4',
       heroAlt: 'Coiled blue-green sea dragon with bronze fins and a closed jaw',
       sculptureAlt: 'Contemporary limestone-style sculpture of Leviathan curling over carved waves',
       settingAlt: 'An imagined sea with a vast serpentine form beneath its currents'
@@ -1198,7 +1124,7 @@ ${troyDailyReflection(p)}
   };
 
   function legendEdition(e, edition) {
-    const hero = edition.hero || `/legend-${e.slug}.webp`;
+    const hero = edition.hero || `/legend-${e.slug}.webp?v=4`;
     return `
       <section class="medusa-poster${edition.connector ? "" : " legend-edition-poster"}" aria-labelledby="legend-edition-title">
         ${edition.connector ? `<img class="medusa-connector" src="${esc(edition.connector)}" alt="" decoding="async">` : ""}
@@ -1230,7 +1156,7 @@ ${troyDailyReflection(p)}
           <p>${esc(edition.context)}</p>
         </div>
         <figure class="medusa-scene-art">
-          <img src="/legend-${e.slug}-scene.jpg" alt="${esc(edition.settingAlt)}" loading="lazy" decoding="async">
+          <img src="/legend-${e.slug}-scene.jpg?v=4" alt="${esc(edition.settingAlt)}" loading="lazy" decoding="async">
           <figcaption>Artistic interpretation</figcaption>
         </figure>
       </section>`;
@@ -1267,10 +1193,10 @@ ${troyDailyReflection(p)}
     if (edition) box.dataset.legendEdition = slug;
     box.innerHTML = `${isMedusa ? `
       <section class="medusa-poster" aria-labelledby="medusa-title">
-        <img class="medusa-connector" src="/medusa-olive-study.webp" alt="" decoding="async">
+        <img class="medusa-connector" src="/medusa-olive-study.webp?v=4" alt="" decoding="async">
         <div class="medusa-poster-copy">
           <a class="medusa-poster-back" href="/legends" data-link>← TROY legends</a>
-          <img class="medusa-underdrawing" src="/medusa-graphite-drapery.webp" alt="" decoding="async">
+          <img class="medusa-underdrawing" src="/medusa-graphite-drapery.webp?v=4" alt="" decoding="async">
           <div class="medusa-poster-title">
             <p class="medusa-poster-label">Greek mythology</p>
             <h1 id="medusa-title">Medusa</h1>
@@ -1279,13 +1205,13 @@ ${troyDailyReflection(p)}
           </div>
         </div>
         <figure class="medusa-poster-figure">
-          <img src="/medusa-painted-portrait.webp" alt="Close-up of Medusa’s painted face and blue and green serpents" fetchpriority="high">
+          <img src="/medusa-painted-portrait.webp?v=4" alt="Close-up of Medusa’s painted face and blue and green serpents" fetchpriority="high">
         </figure>
       </section>
       <button class="medusa-menu" type="button" aria-expanded="false" aria-controls="medusa-site-header">Menu</button>
       <section class="medusa-spread medusa-sculpture" id="medusa-images" aria-labelledby="medusa-sculpture-title">
         <figure class="medusa-scene-art">
-          <img src="/medusa-marble-bust.png" alt="An imagined marble bust of Medusa, with carved serpents in her hair" loading="lazy" decoding="async">
+          <img src="/medusa-marble-bust.png?v=4" alt="An imagined marble bust of Medusa, with carved serpents in her hair" loading="lazy" decoding="async">
         </figure>
         <div class="medusa-scene-copy">
           <p class="medusa-credit">Contemporary illustration</p>
@@ -1302,7 +1228,7 @@ ${troyDailyReflection(p)}
           <a href="https://www.hh.gr/en/destinations/corfu-museum/" target="_blank" rel="noopener noreferrer">See the museum’s account ↗</a>
         </div>
         <figure class="medusa-scene-art">
-          <img src="/medusa-marble-corfu.jpg" alt="Artistic interpretation of the discovery of the Gorgon pediment" loading="lazy" decoding="async">
+          <img src="/medusa-marble-corfu.jpg?v=4" alt="Artistic interpretation of the discovery of the Gorgon pediment" loading="lazy" decoding="async">
           <figcaption>Artistic interpretation</figcaption>
         </figure>
       </section>` : edition ? legendEdition(e, edition) : `<div class="page-head" style="padding-bottom:24px"><p class="eyebrow"><a href="/legends" data-link>← All legends</a></p>
@@ -1334,7 +1260,7 @@ ${troyDailyReflection(p)}
       `}
       <div class="prose legend-prose"><h2>Sources</h2>${src}${e.imageCredit ? `<p class="muted">Image credit: ${vf(e.imageCredit)}</p>` : ''}</div>`;
     if (illustrated) state.cleanup = window.mountMedusaStory?.(box);
-    watchImages(view); syncSaves();
+    watchImages(view);
   }
 
   let legendRequest;
@@ -1346,7 +1272,7 @@ ${troyDailyReflection(p)}
     return legendRequest;
   }
 
-  /* Explore (and Saves: the same grid for Saved + your collections) */
+  /* Explore */
   const SORTS = [['', 'Mixed (new every visit)'], ['old', 'Oldest first'], ['new', 'Newest first'], ['artist', 'Artist A–Z']];
   const shuffleKey = new Map();
   function sortList(list, mode) {
@@ -1358,25 +1284,7 @@ ${troyDailyReflection(p)}
     return out;
   }
 
-  function collectionBar() {
-    if (!colById(state.col) && state.col !== 'saves') state.col = 'saves';
-    const tabs = [['saves', 'Saved'], ...state.cols.map((c) => [c.id, c.name])];
-    return `
-      <div class="col-bar" role="group" aria-label="Collections">${tabs.map(([id, n]) => `<button class="tab" data-col="${esc(id)}" aria-pressed="${state.col === id}">${esc(n)}</button>`).join('')}<button class="tab tab-new" id="col-new">+ New collection</button></div>
-      <div class="col-actions">
-        <button class="btn" data-slideshow>Slideshow</button>
-        <button class="btn" id="col-share">Copy share link</button>
-        ${state.col !== 'saves' ? '<button class="btn" id="col-rename">Rename</button><button class="btn" id="col-del">Delete</button>' : ''}
-      </div>`;
-  }
-  const backupBox = () => `
-    <section class="backup">
-      <h2>Take your collections with you</h2>
-      <p class="muted">There are no accounts, so everything lives in this browser. Export a file and import it on another device to move your saves and collections.</p>
-      <div class="col-actions"><button class="btn" id="col-export">Export file</button><label class="btn" for="col-import">Import file</label><input type="file" id="col-import" accept="application/json,.json" hidden><span class="muted" id="backup-msg" aria-live="polite"></span></div>
-    </section>`;
-
-  function exploreView(savedPage = false) {
+  function exploreView() {
     if (!state.paintings.length) return emptyGallery();
     const f = state.filters;
     const centuries = [...new Set(state.paintings.map((p) => centuryOf(p.year)).filter(Boolean))].sort((a, b) => a - b);
@@ -1385,12 +1293,11 @@ ${troyDailyReflection(p)}
     const museums = [...new Set(state.paintings.map((p) => p.museum).filter(Boolean))].sort();
     return `
       <div class="container">
-        <div class="page-head" style="padding-bottom:24px"><h1>${savedPage ? 'My saves' : 'Explore'}</h1>${savedPage ? '<p>Kept on this device only.</p>' : '<p>Follow your curiosity. Discover something worth spending time with.</p>'}</div>
-        ${savedPage ? collectionBar() : `
+        <div class="page-head" style="padding-bottom:24px"><h1>Explore</h1><p>Follow your curiosity. Discover something worth spending time with.</p></div>
         <div class="toolbar lab-explore-tools">
           <div class="q-wrap"><input class="field" id="q" type="search" autocomplete="off" placeholder="Search paintings, artists, subjects…" aria-label="Search" value="${esc(f.q)}"><div class="sugg" id="sugg" hidden></div></div>
                     <select class="field" id="sort" aria-label="Sort">${SORTS.map(([v, l]) => `<option value="${v}"${v === f.sort ? ' selected' : ''}>${l}</option>`).join('')}</select>
-<details class="lab-refine"${f.century || f.region || f.nat || f.museum || f.masters || f.savedOnly ? ' open' : ''}>
+<details class="lab-refine"${f.century || f.region || f.nat || f.museum || f.masters ? ' open' : ''}>
 <summary>Refine your discovery</summary>
 <div class="lab-refine-grid">
 <select class="field" id="century" aria-label="Century"><option value="">All centuries</option>${centuries.map((c) => `<option value="${c}"${String(c) === f.century ? ' selected' : ''}>${ordinal(c)} century</option>`).join('')}</select>
@@ -1399,15 +1306,14 @@ ${troyDailyReflection(p)}
           ${museums.length > 1 ? `<select class="field" id="museum" aria-label="Museum"><option value="">All museums</option>${museums.map((m) => `<option${m === f.museum ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select>` : ''}
 
           <button class="btn" id="masters" role="switch" aria-checked="${f.masters}" aria-pressed="${f.masters}" title="Leonardo, Rembrandt, Van Gogh, Monet and other famous painters">Masters only</button>
-          <button class="btn" id="savedOnly" role="switch" aria-checked="${f.savedOnly}" aria-pressed="${f.savedOnly}">Saved only</button></div></details>
+        </div></details>
         </div>
         <div class="tool-row">
           <div class="chips" role="group" aria-label="Colour"><span class="muted">Colour</span>${COLOURS.map(([n, c]) => `<button class="chip" data-colour="${n}" aria-pressed="${f.colour === n}" aria-label="Colour: ${n}" title="${n}"><i style="background:${c}"></i></button>`).join('')}<span class="muted" id="colour-status" aria-live="polite"></span></div>
           <button class="btn" data-slideshow>Slideshow</button>
-        </div>`}
+        </div>
         <p class="count" id="count" aria-live="polite"></p>
         <div id="grid"></div>
-        ${savedPage ? backupBox() : ''}
       </div>`;
   }
 
@@ -1418,7 +1324,6 @@ ${troyDailyReflection(p)}
       </a>
       <figcaption>
         <div><a class="t" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}">${esc(p.title)}</a><span class="m">${esc([p.artist, p.date].filter(Boolean).join(' · '))}</span></div>
-        <button class="icon-btn" data-save="${esc(p.id)}" aria-pressed="${isSaved(p.id)}" aria-label="${isSaved(p.id) ? 'Remove from saves' : 'Save painting'}">${bookmark}</button>
       </figcaption>
     </figure>`;
 
@@ -1461,7 +1366,7 @@ ${troyDailyReflection(p)}
     if (show) show.disabled = !list.length;
   }
 
-  function wireExplore(savedPage) {
+  function wireExplore() {
     const grid = $('#grid'); if (!grid) return;
     const f = state.filters;
     watchImages(grid);
@@ -1469,162 +1374,129 @@ ${troyDailyReflection(p)}
     const hay = (p) => `${p.title} ${p.artist} ${p.medium || ''} ${p.nationality} ${p.region || ''} ${p.museum || ''} ${p.date}`.toLowerCase();
     const update = (reset = true) => {
       if (reset) state.limits = {};
-      const members = savedPage ? new Set(currentIds()) : null;
       const terms = searchNormal(f.q).trim().split(/\s+/).filter(Boolean);
-      let out = state.paintings.filter((p) => savedPage ? members.has(p.id) :
+      let out = state.paintings.filter((p) =>
         (!terms.length || subjectMatches(p, terms, hay(p))) &&
         (!f.century || centuryOf(p.year) === +f.century) &&
         (!f.nat || p.nationality === f.nat) &&
         (!f.region || p.region === f.region) &&
         (!f.museum || p.museum === f.museum) &&
         (!f.masters || p.famous) &&
-        (!f.savedOnly || isSaved(p.id)) &&
         (!f.colour || p.colours?.includes(f.colour)));
-      if (!savedPage) {
-        out = sortList(out, f.sort);
-        $('#colour-status').textContent = f.colour && state.paintings.some(p => !p.colours) ? 'Some paintings still need colour data.' : '';
-      }
+      out = sortList(out, f.sort);
+      $('#colour-status').textContent = f.colour && state.paintings.some(p => !p.colours) ? 'Some paintings still need colour data.' : '';
       if (!rendered || reset || out.length !== state.ctx.length || out.some((p, i) => p.id !== state.ctx[i])) {
         setCtx(out);
         paintingBatches(grid, out);
         rendered = true;
       }
-      $('#count').textContent = out.length
-        ? ''
-        : savedPage ? 'Nothing here yet. Tap the bookmark on any painting, or use “Add to collection” in its window.'
-          : 'No paintings match your search.';
+      $('#count').textContent = out.length ? '' : 'No paintings match your search.';
     };
     state.refresh = () => { if (state.modalId === null) update(false); };
-    if (!savedPage) {
-      const q = $('#q'), sg = $('#sugg');
-      const oldHq = $('#hq'), oldHsg = $('#hsugg');
-      const hq = oldHq.cloneNode(true), hsg = oldHsg.cloneNode(false);
-      oldHq.replaceWith(hq); oldHsg.replaceWith(hsg);
-      hq.placeholder = 'Search paintings…'; hsg.hidden = true;
-      const hwrap = $('#hdr-search'), tb = $('.toolbar');
-      let t;
-      const suggest = (sgEl = sg) => {
-        const w = f.q.trim().toLowerCase();
-        if (w.length < 2) { sgEl.hidden = true; return; }
-        const arts = [...new Set(state.paintings.map((p) => p.artist).filter((a) => a && a.toLowerCase().includes(w)))].slice(0, 4);
-        const titles = state.paintings.filter((p) => p.title.toLowerCase().includes(w)).slice(0, 4).map((p) => p.title);
-        const items = [...arts.map((a) => ['Artist', a]), ...titles.map((x) => ['Title', x])];
-        sgEl.innerHTML = items.map(([k, v]) => `<button type="button" class="sg-item" data-sg="${esc(v)}"><span>${k}</span>${esc(v)}</button>`).join('');
-        sgEl.hidden = !items.length;
-      };
-      // The page search box and the one in the top bar are the same search: they mirror each other.
-      const wire = (input, sgEl, other) => {
-        const wrap = input.parentElement;
+    const q = $('#q'), sg = $('#sugg');
+    const oldHq = $('#hq'), oldHsg = $('#hsugg');
+    const hq = oldHq.cloneNode(true), hsg = oldHsg.cloneNode(false);
+    oldHq.replaceWith(hq); oldHsg.replaceWith(hsg);
+    hq.placeholder = 'Search paintings…'; hsg.hidden = true;
+    const hwrap = $('#hdr-search'), tb = $('.toolbar');
+    let t;
+    const suggest = (sgEl = sg) => {
+      const w = f.q.trim().toLowerCase();
+      if (w.length < 2) { sgEl.hidden = true; return; }
+      const arts = [...new Set(state.paintings.map((p) => p.artist).filter((a) => a && a.toLowerCase().includes(w)))].slice(0, 4);
+      const titles = state.paintings.filter((p) => p.title.toLowerCase().includes(w)).slice(0, 4).map((p) => p.title);
+      const items = [...arts.map((a) => ['Artist', a]), ...titles.map((x) => ['Title', x])];
+      sgEl.innerHTML = items.map(([k, v]) => `<button type="button" class="sg-item" data-sg="${esc(v)}"><span>${k}</span>${esc(v)}</button>`).join('');
+      sgEl.hidden = !items.length;
+    };
+    // The page search box and the one in the top bar are the same search: they mirror each other.
+    const wire = (input, sgEl, other) => {
+      const wrap = input.parentElement;
 
-        input.addEventListener('input', (e) => {
-          f.q = e.target.value;
-          other.value = f.q;
-          clearTimeout(t);
-          t = setTimeout(update, 120);
-          suggest(sgEl);
-        });
+      input.addEventListener('input', (e) => {
+        f.q = e.target.value;
+        other.value = f.q;
+        clearTimeout(t);
+        t = setTimeout(update, 120);
+        suggest(sgEl);
+      });
 
-        wrap.addEventListener('focusout', () => {
-          setTimeout(() => {
-            if (!wrap.contains(document.activeElement)) {
-              sgEl.hidden = true;
-            }
-          }, 0);
-        });
-
-        wrap.addEventListener('keydown', (e) => {
-          if (sgEl.hidden) return;
-
-          const items = [...sgEl.querySelectorAll('[data-sg]')];
-          const n = items.indexOf(document.activeElement);
-
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            input.focus();
+      wrap.addEventListener('focusout', () => {
+        setTimeout(() => {
+          if (!wrap.contains(document.activeElement)) {
             sgEl.hidden = true;
           }
+        }, 0);
+      });
 
-          if (!items.length) return;
+      wrap.addEventListener('keydown', (e) => {
+        if (sgEl.hidden) return;
 
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            items[(n + 1) % items.length].focus();
-          }
+        const items = [...sgEl.querySelectorAll('[data-sg]')];
+        const n = items.indexOf(document.activeElement);
 
-          if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            items[n <= 0 ? items.length - 1 : n - 1].focus();
-          }
-        });
-
-        sgEl.addEventListener('pointerdown', (e) => {
-          if (e.target.closest('[data-sg]')) {
-            e.preventDefault();
-          }
-        });
-
-        sgEl.addEventListener('click', (e) => {
-          const b = e.target.closest('[data-sg]');
-          if (!b) return;
-
-          clearTimeout(t);
-          f.q = b.dataset.sg;
-          q.value = f.q;
-          hq.value = f.q;
+        if (e.key === 'Escape') {
+          e.preventDefault();
           input.focus();
           sgEl.hidden = true;
-          update();
-        });
-      };
-      wire(q, sg, hq); wire(hq, hsg, q);
-      // When the filters scroll out of sight, a search box slides into the top bar.
-      if ('IntersectionObserver' in window && tb) {
-        const io = new IntersectionObserver(([en]) => {
-          const away = !en.isIntersecting && en.boundingClientRect.top < 0;
-          if (away) hq.value = f.q;
-          hwrap.hidden = !away; document.body.classList.toggle('hdr-searching', away);
-          if (!away) hsg.hidden = true;
-        }, { rootMargin: '-72px 0px 0px 0px' });
-        io.observe(tb);
-        state.cleanup = () => { clearTimeout(t); io.disconnect(); hwrap.hidden = true; hsg.hidden = true; document.body.classList.remove('hdr-searching'); };
-      }
-      $('#century').addEventListener('change', (e) => { f.century = e.target.value; update(); });
-      $('#nat').addEventListener('change', (e) => { f.nat = e.target.value; update(); });
-      $('#region').addEventListener('change', (e) => { f.region = e.target.value; update(); });
-      $('#museum')?.addEventListener('change', (e) => { f.museum = e.target.value; update(); });
-      $('#sort').addEventListener('change', (e) => { f.sort = e.target.value; update(); });
-      $('#masters').addEventListener('click', (e) => { f.masters = !f.masters; e.currentTarget.setAttribute('aria-checked', f.masters); e.currentTarget.setAttribute('aria-pressed', f.masters); update(); });
-      $('#savedOnly').addEventListener('click', (e) => { f.savedOnly = !f.savedOnly; e.currentTarget.setAttribute('aria-checked', f.savedOnly); e.currentTarget.setAttribute('aria-pressed', f.savedOnly); update(); });
-      document.querySelectorAll('[data-colour]').forEach((b) => b.addEventListener('click', () => {
-        f.colour = f.colour === b.dataset.colour ? '' : b.dataset.colour;
-        document.querySelectorAll('[data-colour]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.colour === f.colour));
-        update();
-      }));
-    }
-    update(false);
-  }
+        }
 
-  /* Shared collection (a link someone sent: /c?n=Name&ids=1,2,3) */
-  function decodeSharedCollection() {
-    const sp = new URLSearchParams(location.search);
-    const ids = new Set();
-    for (const raw of (sp.get('ids') || '').split(',')) {
-      if (!/^\d+$/.test(raw)) continue;
-      const id = canonicalPaintingId(Number(raw));
-      if (!Number.isSafeInteger(id) || id <= 0 || !state.byId.has(id)) continue;
-      ids.add(id);
-      if (ids.size === 500) break;
+        if (!items.length) return;
+
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          items[(n + 1) % items.length].focus();
+        }
+
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          items[n <= 0 ? items.length - 1 : n - 1].focus();
+        }
+      });
+
+      sgEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('[data-sg]')) {
+          e.preventDefault();
+        }
+      });
+
+      sgEl.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-sg]');
+        if (!b) return;
+
+        clearTimeout(t);
+        f.q = b.dataset.sg;
+        q.value = f.q;
+        hq.value = f.q;
+        input.focus();
+        sgEl.hidden = true;
+        update();
+      });
+    };
+    wire(q, sg, hq); wire(hq, hsg, q);
+    // When the filters scroll out of sight, a search box slides into the top bar.
+    if ('IntersectionObserver' in window && tb) {
+      const io = new IntersectionObserver(([en]) => {
+        const away = !en.isIntersecting && en.boundingClientRect.top < 0;
+        if (away) hq.value = f.q;
+        hwrap.hidden = !away; document.body.classList.toggle('hdr-searching', away);
+        if (!away) hsg.hidden = true;
+      }, { rootMargin: '-72px 0px 0px 0px' });
+      io.observe(tb);
+      state.cleanup = () => { clearTimeout(t); io.disconnect(); hwrap.hidden = true; hsg.hidden = true; document.body.classList.remove('hdr-searching'); };
     }
-    return { name: (sp.get('n') || 'Shared collection').slice(0, 60), ids: [...ids] };
-  }
-  function sharedView() {
-    const { name, ids } = decodeSharedCollection();
-    const list = ids.map((id) => state.byId.get(id));
-    setCtx(list);
-    if (!list.length) return '<div class="container empty">This shared collection has no paintings we can show. <a href="/explore" data-link>Explore the gallery</a></div>';
-    return `<div class="container"><div class="page-head" style="padding-bottom:24px"><p class="eyebrow">Shared with you</p><h1>${esc(name)}</h1></div>
-      <div class="col-actions"><button class="btn btn-primary" id="shared-keep">Keep as my collection</button><button class="btn" data-slideshow>Slideshow</button></div>
-      <div class="masonry" id="grid">${list.map(card).join('')}</div></div>`;
+    $('#century').addEventListener('change', (e) => { f.century = e.target.value; update(); });
+    $('#nat').addEventListener('change', (e) => { f.nat = e.target.value; update(); });
+    $('#region').addEventListener('change', (e) => { f.region = e.target.value; update(); });
+    $('#museum')?.addEventListener('change', (e) => { f.museum = e.target.value; update(); });
+    $('#sort').addEventListener('change', (e) => { f.sort = e.target.value; update(); });
+    $('#masters').addEventListener('click', (e) => { f.masters = !f.masters; e.currentTarget.setAttribute('aria-checked', f.masters); e.currentTarget.setAttribute('aria-pressed', f.masters); update(); });
+    document.querySelectorAll('[data-colour]').forEach((b) => b.addEventListener('click', () => {
+      f.colour = f.colour === b.dataset.colour ? '' : b.dataset.colour;
+      document.querySelectorAll('[data-colour]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.colour === f.colour));
+      update();
+    }));
+    update(false);
   }
 
   /* Artists index, artist page, timeline (all built from the museum's own fields) */
@@ -1704,7 +1576,7 @@ ${troyDailyReflection(p)}
     const list = [...a.list].sort((x, y) => (x.year || 0) - (y.year || 0));
     const bio = list[0].artistBio; setCtx(list);
     return `<div class="container"><div class="page-head" style="padding-bottom:24px"><p class="eyebrow"><a href="/artists" data-link>← All artists</a></p><h1>${esc(a.name)}</h1>${bio ? `<p>${esc(bio)}</p>` : ''}</div>
-      <div class="col-actions"><button class="btn" data-slideshow>Slideshow</button></div><div id="grid"></div></div>`;
+      <div class="artist-actions"><button class="btn" data-slideshow>Slideshow</button></div><div id="grid"></div></div>`;
   }
   function wireArtist() {
     const grid = $('#grid');
@@ -1780,7 +1652,7 @@ ${troyDailyReflection(p)}
       if (!groups.has(name)) {
         const section = document.createElement('section');
         section.className = 'tl-sec';
-        section.innerHTML = `<header class="section-head"><h2>${esc(name)}</h2></header><div class="tl-strip"></div>`;
+        section.innerHTML = `<header class="section-head"><h2>${esc(name)}</h2></header><div class="tl-row"><div class="tl-strip"></div></div>`;
         input.closest('.container').appendChild(section);
         groups.set(name, { section, strip: $('.tl-strip', section), list: [] });
       }
@@ -1807,12 +1679,10 @@ ${troyDailyReflection(p)}
 
   const PAGES = {
     '/': { title: 'TROY', render: homeView, after: wireHome },
-    '/explore': { title: 'Explore · TROY', render: () => exploreView(false), after: () => wireExplore(false) },
-    '/saves': { title: 'My saves · TROY', render: () => exploreView(true), after: () => wireExplore(true) },
+    '/explore': { title: 'Explore · TROY', render: exploreView, after: wireExplore },
     '/today': { title: 'Today · TROY', render: todayView, after() { watchImages(view); wireFeaturedImages(); } },
     '/artists': { title: 'Artists · TROY', render: artistsView, after: wireArtists },
     '/timeline': { title: 'Timeline · TROY', render: timelineView, after: wireTimeline },
-    '/c': { title: 'Shared collection · TROY', render: sharedView, after: () => watchImages(view) },
     '/about': { title: 'About · TROY', render: aboutView, after() {} },
     '/privacy': { title: 'Privacy & safety · TROY', render: privacyView, after() {} },
     '/terms': { title: 'Terms · TROY', render: termsView, after() {} },
@@ -1827,7 +1697,6 @@ ${troyDailyReflection(p)}
     state.limits = saved?.limits || {};
     state.indexQuery = saved?.query || '';
     if (path === '/explore' && saved) state.filters = saved.filters;
-    if (path === '/saves' && saved) state.col = saved.col;
     const am = /^\/artist\/([a-z0-9-]+)$/.exec(path);
     const lm = /^\/legends\/([a-z0-9-]+)$/.exec(path);
     const page = lm ? { title: 'Legends · TROY', render: legendView, after: () => fillLegend(lm[1]) } : am ? { title: 'Artist · TROY', render: () => artistView(am[1]), after: wireArtist } : PAGES[path] || { title: 'Not found · TROY', render: () => '<div class="container empty">Page not found. <a href="/" data-link>Go home</a></div>', after() {} };
@@ -1843,7 +1712,6 @@ ${troyDailyReflection(p)}
     document.querySelectorAll('[data-nav]').forEach((a) => {
       if (a.dataset.nav === path) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    syncSaves();
   }
 
   async function route() {
@@ -1880,7 +1748,7 @@ ${troyDailyReflection(p)}
     if (state.modalId !== null || !$('#grid, .artist-list, .tl-strip', view)) return;
     const gallery = {
       path: state.bgPath, y: window.scrollY, limits: state.limits, query: state.indexQuery,
-      filters: state.filters, col: state.col, refine: $('.lab-refine', view)?.open,
+      filters: state.filters, refine: $('.lab-refine', view)?.open,
       strips: Array.from(view.querySelectorAll('.tl-strip'), strip => strip.scrollLeft)
     };
     history.replaceState({ ...history.state, gallery }, '');
@@ -1920,20 +1788,6 @@ ${troyDailyReflection(p)}
   }
 
   function wireInfoExtras(p) {
-    const pop = $('#col-pop'), addBtn = $('#add-col');
-    const renderPop = () => {
-      const rows = [['saves', 'Saved', state.saves.has(p.id)], ...state.cols.map((c) => [c.id, c.name, c.ids.includes(p.id)])];
-      pop.innerHTML = rows.map(([id, n, on]) => `<button class="pop-item" data-pick="${esc(id)}" aria-pressed="${on}"><span class="tick">${on ? '✓' : ''}</span>${esc(n)}</button>`).join('') + '<button class="pop-item pop-new" data-pick="__new">+ New collection…</button>';
-    };
-    addBtn.addEventListener('click', () => { renderPop(); pop.hidden = !pop.hidden; addBtn.setAttribute('aria-expanded', !pop.hidden); });
-    pop.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-pick]'); if (!b) return;
-      if (b.dataset.pick === '__new') {
-        const c = createCollection(prompt('Name your collection'), [p.id]);
-        if (c) { state.col = c.id; flash(addBtn, 'Added', 'Add to collection'); }
-      } else toggleInCollection(b.dataset.pick, p.id);
-      renderPop();
-    });
     $('#print')?.addEventListener('click', () => window.print());
     $('#dl')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
@@ -1956,7 +1810,7 @@ ${troyDailyReflection(p)}
     const fallback = p.source === 'wikimedia' ? viewURL(p) : p.image;
     for (const url of new Set([detailURL(p), fallback])) {
       try {
-        const response = await fetch('/img?u=' + encodeURIComponent(url));
+        const response = await fetch(url.startsWith('/') && !url.startsWith('//') ? url : '/img?v=4&u=' + encodeURIComponent(url));
         if (!response.ok) continue;
         const blob = await response.blob();
         if (!blob.size || !blob.type.startsWith('image/')) continue;
@@ -2172,9 +2026,7 @@ ${troyDailyReflection(p)}
       </div>
       <dl class="facts">${rows}</dl>
       <div class="actions">
-        ${saveBtn(p.id)}
         <button class="btn" data-zoom>Zoom</button>
-        <span class="pop-wrap"><button class="btn" id="add-col" aria-expanded="false">Add to collection</button><div class="col-pop" id="col-pop" hidden></div></span>
         <button class="btn" data-share="painting">Share</button>
         <button class="btn" id="copy-link">Copy link</button>
         ${p.objectURL ? `<a class="btn" href="${esc(p.objectURL)}" target="_blank" rel="noopener">${p.source === 'wikimedia' ? 'View on Wikidata' : 'View at the museum'} ↗</a>` : ''}
@@ -2195,7 +2047,6 @@ ${troyDailyReflection(p)}
       }
       btn.textContent = ok ? 'Link copied' : 'Copy failed'; setTimeout(() => { btn.textContent = 'Copy link'; }, 1600);
     });
-    syncSaves();
   }
 
   function hideModal(keepScrollLock) {
@@ -2206,7 +2057,7 @@ ${troyDailyReflection(p)}
     if (!keepScrollLock) {
       state.lastFocus?.focus?.({ preventScroll: true });
       state.lastFocus = null;
-      if (state.bgPath === '/saves' || state.filters.savedOnly || state.filters.colour) state.refresh?.();
+      if (state.filters.colour) state.refresh?.();
     }
   }
 
@@ -2219,42 +2070,9 @@ ${troyDailyReflection(p)}
     const zoomBtn = t.closest('[data-zoom]'); if (zoomBtn && state.cur) { openZoom(state.cur); return; }
     const stepBtn = t.closest('[data-step]'); if (stepBtn) { step(+stepBtn.dataset.step); return; }
     if (t.closest('[data-slideshow]')) { startSlideshow(state.ctx); return; }
-    const tab = t.closest('[data-col]'); if (tab) { state.col = tab.dataset.col; renderPage('/saves'); return; }
-    if (t.closest('#col-new')) { const c = createCollection(prompt('Name your collection')); if (c) { state.col = c.id; renderPage('/saves'); } return; }
-    if (t.closest('#col-rename')) { const c = colById(state.col), n = c && prompt('Rename collection', c.name); if (n && n.trim()) { c.name = n.trim().slice(0, 40); saveCols(); renderPage('/saves'); } return; }
-    if (t.closest('#col-del')) { const c = colById(state.col); if (c && confirm(`Delete “${c.name}”? The paintings stay in the gallery.`)) { state.cols = state.cols.filter((x) => x !== c); saveCols(); state.col = 'saves'; renderPage('/saves'); } return; }
-    if (t.closest('#col-share')) {
-      const ids = currentIds(), name = state.col === 'saves' ? 'My saves' : colById(state.col).name, btn = t.closest('#col-share');
-      copyText(`${location.origin}/c?n=${encodeURIComponent(name)}&ids=${ids.join(',')}`).then((ok) => flash(btn, ok ? 'Link copied' : 'Copy failed', 'Copy share link')); return;
-    }
-    if (t.closest('#col-export')) { download('troy-collections.json', JSON.stringify({ app: 'troy', saves: [...state.saves], collections: state.cols }, null, 2)); return; }
-    if (t.closest('#shared-keep')) {
-      const { name, ids } = decodeSharedCollection();
-      if (!ids.length) return;
-      const c = createCollection(name, ids); if (c) { state.col = c.id; navigate('/saves'); } return;
-    }
     const open = e.target.closest('[data-open]');
     if (open && plainClick(e)) { e.preventDefault(); openPainting(+open.dataset.open); return; }
-    const save = e.target.closest('[data-save]');
-    if (save) { toggleSave(+save.dataset.save); return; }
     if (e.target.closest('[data-close]')) closeModal();
-  });
-
-  document.addEventListener('change', (e) => {
-    if (e.target.id !== 'col-import') return;
-    const file = e.target.files[0]; if (!file) return;
-    const msg = $('#backup-msg');
-    file.text().then((txt) => {
-      const d = JSON.parse(txt), ok = (a) => Array.isArray(a) ? canonicalPaintingIds(a.filter((n) => Number.isInteger(n))) : [];
-      if (d.app !== 'troy') throw 0;
-      ok(d.saves).forEach((id) => state.saves.add(id)); store.set('troy.saves', [...state.saves]);
-      (Array.isArray(d.collections) ? d.collections : []).forEach((c) => {
-        if (!c || typeof c.name !== 'string' || colById(c.id)) return;
-        state.cols.push({ id: String(c.id || 'c' + Date.now().toString(36)), name: c.name.slice(0, 40), ids: ok(c.ids) });
-      });
-      saveCols(); syncSaves(); renderPage('/saves');
-      const m = $('#backup-msg'); if (m) m.textContent = 'Imported.';
-    }).catch(() => { if (msg) msg.textContent = 'That file isn’t a TROY export.'; });
   });
 
   document.addEventListener('keydown', (e) => {
@@ -2322,7 +2140,6 @@ ${troyDailyReflection(p)}
   window.addEventListener('popstate', route);
 
   /* ---------- boot ---------- */
-  syncSaves();
   route();
 })();
 

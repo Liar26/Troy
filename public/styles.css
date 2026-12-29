@@ -45,10 +45,9 @@ b, strong { font-weight: 500; }
 .header-inner { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 32px; min-height: 64px; }
 :root[data-theme="light"] .logo { filter: invert(1) brightness(.15); } /* cream art becomes dark on light theme */
 .nav { display: flex; gap: 28px; font-size: .9375rem; }
-.nav a, .saves-link { color: var(--muted); transition: color .2s; }
-.nav a:hover, .saves-link:hover, [aria-current="page"] { color: var(--text); }
+.nav a { color: var(--muted); transition: color .2s; }
+.nav a:hover, [aria-current="page"] { color: var(--text); }
 .controls { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: .9375rem; }
-.saves-link span { color: var(--accent); font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   .header-inner { gap: 0 16px; padding-block: 10px 6px; }
   .nav { order: 3; width: 100%; padding: 6px 0 4px; }
@@ -66,8 +65,7 @@ b, strong { font-weight: 500; }
 .btn-primary:hover { background: transparent; color: var(--accent); }
 .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; transition: color .2s; }
-.icon-btn:hover, .icon-btn[aria-pressed="true"] { color: var(--accent); }
-.icon-btn[aria-pressed="true"] svg path { fill: currentColor; }
+.icon-btn:hover { color: var(--accent); }
 :root[data-theme="dark"] .i-moon, :root[data-theme="light"] .i-sun { display: none; }
 
 /* views */
@@ -90,17 +88,13 @@ b, strong { font-weight: 500; }
 
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 
-/* today + ritual */
+/* today */
 .today-grid { display: grid; gap: 40px; align-items: center; }
 @media (min-width: 900px) { .today-grid { grid-template-columns: 1.3fr 1fr; gap: 80px; } }
 .today-info { display: grid; gap: 14px; align-content: center; }
 .today-info h3 { font-size: var(--fs-xl); font-weight: 300; }
 .today-info .by { color: var(--text); }
 .today-info .meta { color: var(--muted); font-size: var(--fs-s); }
-.ritual-body { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 32px; border-top: 1px solid var(--line); padding-top: 32px; }
-.streak { display: flex; align-items: baseline; gap: 12px; }
-.streak .num { font-size: clamp(3rem, 8vw, 5rem); font-weight: 300; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
-.streak .unit { color: var(--muted); }
 
 /* explore */
 .toolbar { display: grid; gap: 12px; grid-template-columns: 1fr; padding-bottom: 20px; border-bottom: 1px solid var(--line); }

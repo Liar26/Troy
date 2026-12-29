@@ -224,3 +224,11 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 
 - Mapped the existing still photo’s feather grooves to both wings and its stone texture to the plinth. Brought out the folds in the Louvre photograph while preserving the warm palette, framing and motion. No extra image requests.
 - Checked Home in Edge at 390, 1440 and 1890 px with the local texture, including reverse scrolling, 2× density, reduced motion, a missing detail image and the slow phone fallback. No WebGL errors or horizontal overflow.
+
+## 2026-12-30 — Stage 4, a lighter Home and simpler browsing
+
+- Versioned local media and fonts, added conditional GET and HEAD with ETags, compressed the statue model and reused the catalogue response until the catalogue or hidden list changes.
+- Home preloads the model and stone photograph. The daily dust intro or still mark waits for data, both featured paintings, fonts and the first statue frame or fallback, with a ten-second limit. The optional desktop original waits until the page is ready. The model, shaders, wall and textures are unchanged.
+- Kept Timeline’s Show more beside its own scroll strip. Removed saves, collections and visit streaks. Old /saves and /c links lead to Explore. Today still has its painting and reading.
+- Removed two old wall files, the silhouette and two duplicate portraits. Kept the five scene JPEGs after confirming all five load on their respective Legends pages.
+- Checked Edge at 1440 and 390 px with cached artwork, slow and failed loads, reduced motion, WebGL fallback and Timeline layouts from 320 to 1440 px. Repeat Home requests transferred about 6 KB from TROY including headers, down from about 2.4 MB. The full Commons texture and live museum delivery could not be compared locally.

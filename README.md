@@ -32,7 +32,7 @@ The mock returns placeholder "Test Painting" items only. Never use it for real d
 | `lib/met.js` | Met API client: 100+ ms between requests, retries on 403/429/5xx, field mapping. |
 | `lib/db.js` | The "database": one JSON file, atomic writes. Swap for SQLite later by keeping `load/save/upsert/list/getById`. |
 | `server.js` | Static files + `/api/paintings`, `/api/paintings/:id`, `/api/status`. Serves `index.html` for `/painting/:id`, with Open Graph tags. |
-| `public/app.js` | The whole frontend (router, views, modal, saves). |
+| `public/app.js` | The whole frontend (router, views, modal). |
 | `public/styles.css` | Theme variables (colours at the top), type scale, layout. |
 
 ## Good to know
@@ -41,7 +41,7 @@ The mock returns placeholder "Test Painting" items only. Never use it for real d
 - **Aspect ratio:** the import stores `ratio` (height/width) from the museum's measurements to reserve space in the grid; the real image ratio takes over as soon as it loads.
 - **Nationality:** uses `artistNationality`; if the museum leaves it blank, the first word of `artistDisplayBio` ("French, Paris 1832...") is used.
 - **Today's Selection** rotates through curated artworks and readings. The homepage hero is selected independently and prefers landscape-format artwork.
-- **Saves, theme, streak** live in `localStorage` (keys `troy.saves`, `troy.theme`, `troy.ritual`).
+- **Home** plays the full dust introduction once per local day. The browser stores the theme and last introduction date in local storage. Other fresh Home loads show the finished mark until ready, with a ten-second limit.
 - **Quotes** in the slider are widely attributed lines marked "(attributed)". Edit `QUOTES` in `app.js`.
 - The search URL is `v1.1/search?...departmentId=11&medium=Paintings` exactly as in the brief. The cloud sandbox I built this in could not reach the Met, so the live import is untested here; if the first run fails, the error message names the URL and status.
 
@@ -53,14 +53,18 @@ Artist pages and a timeline: all data is already in the DB (`artist`, `year`). A
 
 Images and information: The Metropolitan Museum of Art, Open Access (CC0).
 
+## Caching
+
+HTML, JavaScript, CSS and catalogue data use ETags for revalidation. Images, fonts and the statue model with a revision in the URL are cached for one year. When replacing an asset, change its query revision (currently `?v=4`) at every reference, including the Home preloads in `server.js`. Portrait filenames already contain a content hash. External image providers control their own caching.
+
 ## Current interface
 
-The live frontend loads `public/styles.css`, `public/art.css`, `public/medusa-story.css`, `public/art.js`, `public/medusa-story.js` and `public/app.js` from `public/index.html`. Inter is self-hosted in `public/fonts/`. The active intro uses the three local WebP artworks in `public/troy-intro/`. The homepage uses a random artwork with a landscape-format preference, a curated daily reading, and the Winged Victory backdrop. The header is transparent and hides on scroll. Settings include the background-art controls.
+The main page loads `public/styles.css`, `public/art.css`, `public/medusa-story.css`, `public/spirit.css`, `public/medusa-story.js` and `public/app.js`. Home loads `public/victory.js` for the moving sculpture. Inter is self-hosted in `public/fonts/`. The Home introduction uses `public/preloader.js` and the SVG wordmark. The homepage uses a random artwork with a landscape-format preference, a curated daily reading, and the Winged Victory backdrop. The header is transparent and hides on scroll. Settings include the light and dark themes.
 
 Old optional skin files and superseded trial installers are not part of this release; the original source archive retains them.
 
 ## More features
-Next/previous in the painting window (arrow keys or swipe), zoom, print, download, slideshow, sort, colour filter, collections with share links and export/import (Saves page), Artists and Timeline pages. To put it online, see DEPLOY.md.
+Next/previous in the painting window (arrow keys or swipe), zoom, print, download, slideshow, sort, colour filter, Artists and Timeline pages. To put it online, see DEPLOY.md.
 
 ## Paintings from around the world
 `npm run import` now reads six Met departments (European, Modern, American, Asian, Islamic, Africa/Oceania/Americas), the Art Institute of Chicago and the Cleveland Museum of Art, about 1,400 paintings. Options: `node scripts/import.js --target 800` (per museum), `--sources met,aic` (pick museums). Explore has Region, Nationality and Museum filters.

@@ -15,9 +15,9 @@ const PUBLIC = path.join(__dirname, 'public');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
-  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2',
+  '.bin': 'application/octet-stream', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2',
 };
-const PAGES = /^\/(explore|today|about|saves|artists|timeline|c|privacy|terms|contact|feedback)?\/?$|^\/artist\/[a-z0-9-]+\/?$|^\/legends(\/[a-z0-9-]+)?\/?$|^\/painting\/\d+\/?$/;
+const PAGES = /^\/(explore|today|about|artists|timeline|privacy|terms|contact|feedback)?\/?$|^\/artist\/[a-z0-9-]+\/?$|^\/legends(\/[a-z0-9-]+)?\/?$|^\/painting\/\d+\/?$/;
 
 const crypto = require('crypto');
 const SUPPORT_EMAIL = process.env.TROY_EMAIL || '';   // shown on the Contact page; set it before you go public
@@ -90,14 +90,38 @@ function acceptsGzip(header = '') {
   return wildcard;
 }
 
-function send(res, code, type, body) {
+// Only URLs with an explicit asset revision (or an existing portrait hash)
+// are immutable. Bump the revision in each reference when replacing a file.
+const immutable = 'public, max-age=31536000, immutable';
+function versioned(url) {
+  return /\.(?:png|webp|jpg|svg|woff2|bin)$/i.test(url.pathname) &&
+    (/^[a-z0-9_-]+$/i.test(url.searchParams.get('v') || '') ||
+     /^\/artist-portraits\/[a-z0-9-]+-[a-f0-9]{12}\.(jpg|png|webp)$/.test(url.pathname));
+}
+
+function send(res, code, type, body, cache = 'no-cache') {
+  const req = res.req;
+  const compress = /^(application\/(json|octet-stream)|image\/svg\+xml|text\/(html|javascript|css))(;|$)/.test(type);
+  if (compress) res.setHeader('Vary', 'Accept-Encoding');
+  if (code === 200 && (req.method === 'GET' || req.method === 'HEAD')) {
+    res.setHeader('Cache-Control', cache);
+    // Weak validators cover both gzip and identity representations. Check
+    // before compressing so repeat requests don't spend CPU on gzip.
+    const tag = '"' + crypto.createHash('sha256').update(body).digest('base64url') + '"';
+    res.setHeader('ETag', 'W/' + tag);
+    const match = req.headers['if-none-match'];
+    if (match && match.split(',').some(t => t.trim() === '*' || t.trim().replace(/^W\//, '') === tag)) {
+      res.writeHead(304);
+      return res.end();
+    }
+  } else {
+    res.setHeader('Cache-Control', 'no-store');
+  }
   const finish = data => {
     res.writeHead(code, { 'Content-Type': type, 'Content-Length': Buffer.byteLength(data) });
     res.end(res.req.method === 'HEAD' ? undefined : data);
   };
-  if (!/^(application\/json|text\/(html|javascript|css))(;|$)/.test(type)) return finish(body);
-  res.setHeader('Vary', 'Accept-Encoding');
-  if (!acceptsGzip(res.req.headers['accept-encoding'])) return finish(body);
+  if (!compress || !acceptsGzip(res.req.headers['accept-encoding'])) return finish(body);
   gzip(body, (err, compressed) => {
     if (res.destroyed) return;
     if (err) return finish(body);
@@ -107,14 +131,14 @@ function send(res, code, type, body) {
 }
 
 function json(res, code, data) {
-  res.setHeader('Cache-Control', 'no-cache');
   send(res, code, MIME['.json'], JSON.stringify(data));
 }
 
 // Light record for the grid (full record is fetched on demand).
+const localImage = url => url?.startsWith('/') && !url.startsWith('//') ? url + '?v=4' : url;
 const lite = (p) => ({ id: p.id, title: p.title, artist: p.artist, nationality: p.nationality,
   date: p.date, year: p.year, medium: p.medium, museum: p.museum, region: region(p.nationality), famous: isFamous(p.artist) || undefined,
-  thumb: p.thumb, large: p.source === 'wikimedia' ? p.image : undefined, ratio: p.ratio, colours: p.colours });
+  thumb: localImage(p.thumb), large: p.source === 'wikimedia' ? localImage(p.image) : undefined, ratio: p.ratio, colours: p.colours });
 
 // ---- Legends (trial section): entries live in data/legends.json (plain text, edit by hand) ----
 const LEGENDS_FILE = process.env.TROY_LEGENDS || path.join(path.dirname(db.FILE), 'legends.json');
@@ -159,12 +183,24 @@ function visibleLegends() {
   return entries.filter((entry) => entry.artworks.length || entry.relatedPaintingIds.length);
 }
 
+// Reuse the serialized list until the catalogue or the takedown list changes.
+let catalogue;
+function serveCatalogue(res) {
+  const source = db.load(), excluded = hiddenSet();
+  if (catalogue?.source !== source || catalogue.excluded !== excluded) {
+    const list = visible();
+    if (!list.length) return json(res, 503, { error: 'Gallery temporarily unavailable' });
+    catalogue = { source, excluded, body: JSON.stringify(list.map(lite)) };
+  }
+  send(res, 200, MIME['.json'], catalogue.body);
+}
+
 let metActive = 0;
 async function api(req, res, url) {
   if (url.pathname === '/api/legends') return json(res, 200, visibleLegends().map((l) => ({ slug: l.slug, tradition: l.tradition, title: l.title, label: l.label, summary: l.summary, legend: l.legend, relatedPaintingIds: l.relatedPaintingIds, artworks: l.artworks.map(({ title, artist, image }) => ({ title, artist, image })) })));
   const lm = /^\/api\/legends\/([a-z0-9-]+)$/.exec(url.pathname);
   if (lm) { const e = visibleLegends().find((x) => x.slug === lm[1]); return e ? json(res, 200, e) : json(res, 404, { error: 'Not found' }); }
-  if (url.pathname === '/api/paintings') { const list = visible(); return list.length ? json(res, 200, list.map(lite)) : json(res, 503, { error: 'Gallery temporarily unavailable' }); }
+  if (url.pathname === '/api/paintings') return serveCatalogue(res);
   if (url.pathname === '/api/painting-aliases') {
     const ids = new Set(visible().map(p => p.id)), h = hiddenSet();
     return json(res, 200, Object.fromEntries(Object.entries(db.load().paintingAliases || {}).filter(([old,id]) =>
@@ -180,7 +216,7 @@ async function api(req, res, url) {
   const requestedId = Number(m[1]), canonicalId = canonicalPaintingId(requestedId);
   if (hiddenSet().has(requestedId) || hiddenSet().has(canonicalId)) return json(res, 404, { error: 'Painting not found' });
   const cached = db.getById(canonicalId);
-  if (cached) return json(res, 200, cached);
+  if (cached) return json(res, 200, { ...cached, thumb: localImage(cached.thumb), image: localImage(cached.image) });
   if (canonicalId !== requestedId) return json(res, 404, { error: 'Painting not found' });
 
   // Not in the DB: try the live Met API once. If it is down, answer 404 (never crash).
@@ -211,7 +247,7 @@ function servePage(req, res, url, code = 200) {
   // Titles/descriptions/images for link previews (WhatsApp, X, Facebook ...) so shared links look good.
   const title = p ? `${p.title} · TROY` : 'TROY';
   const desc = p ? [p.artist, p.date, p.museum].filter(Boolean).join(', ') : 'A calm gallery of paintings from around the world, shown in their original proportions.';
-  const image = p ? (p.thumb.startsWith('/') ? base + p.thumb : p.thumb) : `${base}/logo.png`;
+  const image = p ? (p.thumb.startsWith('/') ? base + localImage(p.thumb) : p.thumb) : `${base}/logo.png?v=4`;
   const tags = `<title>${esc(title)}</title>
 <meta property="og:site_name" content="TROY">
 <meta property="og:type" content="website">
@@ -221,6 +257,12 @@ function servePage(req, res, url, code = 200) {
 <meta property="og:url" content="${esc(base + url.pathname)}">
 <link rel="canonical" href="${esc(base + url.pathname)}">
 <meta name="twitter:card" content="${p ? 'summary_large_image' : 'summary'}">`;
+  if (url.pathname === '/') {
+    // Match fetch's CORS mode and the exact URLs used by victory.js.
+    html = html.replace('<title>TROY</title>', `<link rel="preload" href="/home-entrance/winged-victory.bin?v=4" as="fetch" crossorigin media="(prefers-reduced-motion: no-preference)">
+  <link rel="preload" href="/home-entrance/victory-nguyen.jpg?v=4" as="image" media="(prefers-reduced-motion: no-preference)">
+  <title>TROY</title>`);
+  }
   html = html.replace('<title>TROY</title>', tags);
   if (/^\/legends(\/|$)/.test(url.pathname)) {
     const match = /^\/legends\/([a-z0-9-]+)/.exec(url.pathname);
@@ -340,8 +382,7 @@ async function imgProxy(req, res, url) {
     const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
     if (!r.ok || !RASTER_TYPES.has(type)) { await r.body?.cancel(); throw new Error('Invalid upstream image'); }
     const buf = await boundedResponse(r, 15 * 1024 * 1024);
-    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=604800' });
-    res.end(buf);
+    send(res, 200, type, buf, url.searchParams.get('v') === '4' ? immutable : 'public, max-age=604800');
   } catch (e) { res.writeHead(e.name === 'TimeoutError' || e.name === 'AbortError' ? 504 : 502); res.end('Upstream error'); }
   finally { imgActive--; }
 }
@@ -349,7 +390,7 @@ async function imgProxy(req, res, url) {
 // One fixed public-domain image, independent of the catalogue and /img.
 // Share the in-flight request and retain at most one JPEG in memory.
 let victoryOriginal, retryVictoryAt = 0;
-async function victoryTexture(res) {
+async function victoryTexture(res, url) {
   if (!victoryOriginal && Date.now() >= retryVictoryAt) {
     victoryOriginal = (async () => {
       const source = 'https://upload.wikimedia.org/wikipedia/commons/5/5f/Nike_of_Samothrake_Louvre_Ma2369_n4.jpg';
@@ -374,8 +415,7 @@ async function victoryTexture(res) {
     res.writeHead(204, { 'Cache-Control': 'no-store' });
     return res.end();
   }
-  res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' });
-  res.end(image);
+  send(res, 200, 'image/jpeg', image, versioned(url) ? immutable : 'no-cache');
 }
 
 function serveStatic(req, res, url) {
@@ -386,8 +426,7 @@ function serveStatic(req, res, url) {
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     if (path.extname(file).toLowerCase() === '.html') res.setHeader('Content-Security-Policy', csp());
-    res.setHeader('Cache-Control', 'no-cache');
-    send(res, 200, MIME[path.extname(file)] || 'application/octet-stream', buf);
+    send(res, 200, MIME[path.extname(file)] || 'application/octet-stream', buf, versioned(url) ? immutable : 'no-cache');
   });
 }
 
@@ -398,8 +437,12 @@ const server = http.createServer({ requestTimeout: 30000, headersTimeout: 10000,
     if (!['GET','HEAD'].includes(req.method) && !(url.pathname === '/api/feedback' && req.method === 'POST')) { res.setHeader('Allow', 'GET, HEAD'); return json(res, 405, { error: 'Method not allowed' }); }
     if (url.pathname === '/api/feedback' && req.method === 'POST') return await feedback(req, res);
     if (url.pathname.startsWith('/api/')) { if (limited(req, 'api', 600)) return json(res, 429, { error: 'Too many requests' }); return await api(req, res, url); }
+    if (/^\/(saves|c)\/?$/.test(url.pathname)) {
+      res.writeHead(302, { Location: '/explore', 'Cache-Control': 'no-store' });
+      return res.end();
+    }
     if (url.pathname === '/img') return await imgProxy(req, res, url);
-    if (url.pathname === '/home-entrance/victory-original.jpg') return await victoryTexture(res);
+    if (url.pathname === '/home-entrance/victory-original.jpg') return await victoryTexture(res, url);
     if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') return seo(req, res, url);
     if (PAGES.test(url.pathname)) return servePage(req, res, url);
     if (!path.extname(url.pathname) && /text\/html/.test(req.headers.accept || '')) return servePage(req, res, url, 404); // friendly "page not found"
