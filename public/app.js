@@ -15,12 +15,10 @@
   const centuryOf = (y) => (y > 0 ? Math.ceil(y / 100) : null);
   const plainClick = (e) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
-  // Daily pick: same painting for everyone on a given local date (FNV-1a hash of "salt:date").
   const dateKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-  const pick = (list, salt) => list[hash(`${salt}:${dateKey()}`) % list.length];
 
-  // Quotes are widely attributed; edit freely. (Not museum text, so safe to curate.)
+  // Keep the original five attributions. Advance only when a new document
+  // first shows Home, never on a timer or when returning from another route.
   const QUOTES = [
     ['Every child is an artist. The problem is how to remain an artist once we grow up.', 'Pablo Picasso (attributed)'],
     ['Art is not what you see, but what you make others see.', 'Edgar Degas (attributed)'],
@@ -28,6 +26,17 @@
     ['Creativity takes courage.', 'Henri Matisse (attributed)'],
     ['Painting is poetry that is seen rather than felt.', 'Leonardo da Vinci (attributed)'],
   ];
+
+  function nextInTab(key, choices) {
+    let index = Math.floor(Math.random() * choices.length);
+    try {
+      const previous = parseInt(sessionStorage.getItem(key), 10);
+      if (previous >= 0 && previous < choices.length) index = (previous + 1) % choices.length;
+      sessionStorage.setItem(key, String(index));
+    } catch { /* Storage is optional. */ }
+    return choices[index];
+  }
+  let homeQuote, galleryWash;
 
   /* ---------- state ---------- */
   const state = {
@@ -271,7 +280,7 @@
     }
     return r;
   }
-  const ritual = visit();
+  visit();
 
   /* ---------- data ---------- */
   fetch('/api/site').then((r) => r.json()).then((d) => { state.email = d.email || ''; state.owner = d.owner || ''; if (state.bgPath === '/contact' || state.bgPath === '/privacy') renderPage(state.bgPath); }).catch(() => {});
@@ -294,7 +303,6 @@
       if (JSON.stringify(ids) !== JSON.stringify(c.ids)) { c.ids = ids; changed = true; }
     }
     if (changed) store.set('troy.cols',state.cols);
-    if (list.length && window.TroyArt) window.TroyArt.setGlow(sameOriginImage(pick(list, 'today')));
   })
     .catch(() => { state.error = true; });
 
@@ -348,12 +356,57 @@
   // Local thumbnails need no proxy. External thumbnails use the gallery allowlist.
   const sameOriginImage = p => String(p.thumb || '').startsWith('/') && !String(p.thumb).startsWith('//')
     ? p.thumb : '/img?u=' + encodeURIComponent(p.thumb || '');
-  const frame = (p, { eager = false } = {}) => `
-    <figure class="frame-wrap">
-      <a class="frame" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}">
-        <img src="${esc(state.bgPath === '/' ? sameOriginImage(p) : p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" ${eager ? '' : 'loading="lazy"'} decoding="async">
-      </a>
-    </figure>`;
+
+  function setGalleryWash(layer) {
+    if (!galleryWash) {
+      galleryWash = nextInTab('troy.wash', ['tide', 'glow-ochre', 'iris', 'glow-blue', 'sienna', 'glow-rose']);
+      if (galleryWash.startsWith('glow-') && state.paintings.length) {
+        const today = troyCuratedToday(state.paintings);
+        if (today?.thumb) document.body.style.setProperty('--glow-image', `url(${JSON.stringify(sameOriginImage(today))})`);
+      }
+    }
+    layer.dataset.wash = galleryWash;
+  }
+
+  function featuredFrame(p, hero = false) {
+    const home = state.bgPath === '/';
+    return `<a class="${home ? 'home-frame' : 'frame'}" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}">
+      <img data-featured="${esc(p.id)}" src="${esc(sameOriginImage(p))}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" loading="eager" ${hero ? 'fetchpriority="high"' : ''} decoding="async">
+      <span hidden>Image unavailable. View details</span>
+    </a>`;
+  }
+
+  // A failed thumbnail should not leave an empty frame. Try the original
+  // provider and the same record's full image without changing the selection.
+  function wireFeaturedImages() {
+    for (const img of view.querySelectorAll('img[data-featured]')) {
+      const p = state.byId.get(Number(img.dataset.featured));
+      const retry = async () => {
+        if (!img.isConnected) return;
+        const src = img.getAttribute('src');
+        if (p?.thumb && src !== p.thumb) {
+          img.addEventListener('error', fullImage, { once: true });
+          img.src = p.thumb;
+        } else await fullImage();
+      };
+      const unavailable = () => {
+        img.hidden = true;
+        img.nextElementSibling.hidden = false;
+      };
+      const fullImage = async () => {
+        try {
+          const res = await fetch('/api/paintings/' + p.id);
+          const full = res.ok && (await res.json()).image;
+          if (!img.isConnected) return;
+          if (!full || full === p.thumb) return unavailable();
+          img.addEventListener('error', unavailable, { once: true });
+          img.src = full;
+        } catch { unavailable(); }
+      };
+      if (img.complete && !img.naturalWidth) retry();
+      else img.addEventListener('error', retry, { once: true });
+    }
+  }
 
   // Fade images in once loaded (runs for any img inside a container).
   function watchImages(root) {
@@ -367,68 +420,6 @@
   }
 
   /* ---------- views ---------- */
-  function wireRealEntrance() {
-    const hero = $('.troy-real-entrance');
-    const header = $('.site-header');
-    if (!hero || !header) return () => {};
-    const sync = () => {
-      document.documentElement.style.setProperty('--troy-entrance-header', header.getBoundingClientRect().height + 'px');
-      header.toggleAttribute('data-troy-entrance-top', window.scrollY < 16);
-    };
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
-    observer?.observe(header);
-    window.addEventListener('resize', sync); window.addEventListener('scroll', sync, { passive: true }); sync();
-    const slider = hero.querySelector('#slider');
-    const quotes = [...slider.querySelectorAll('.quote')], dots = [...slider.querySelectorAll('.dot-btn')];
-    dots.forEach((dot,i) => dot.addEventListener('click', () => {
-      quotes.forEach((q,k) => q.classList.toggle('is-active',i === k));
-      dots.forEach((d,k) => d.setAttribute('aria-current',String(i === k)));
-    }));
-    const painting = hero.querySelector('.troy-real-painting');
-    const unavailable = () => { painting.hidden = true; hero.querySelector('.troy-real-unavailable').hidden = false; };
-    if (painting) {
-      painting.addEventListener('error',unavailable,{once:true});
-      if (painting.complete && !painting.naturalWidth) unavailable();
-    }
-    return () => {
-      observer?.disconnect(); window.removeEventListener('resize',sync); window.removeEventListener('scroll',sync);
-      header.removeAttribute('data-troy-entrance-top'); document.documentElement.style.removeProperty('--troy-entrance-header');
-    };
-  }
-
-  // A decorative, scroll-linked camera move; never changes the scroll position.
-  function wireVictoryBackground() {
-    const scene = $('.troy-victory-scroll');
-    if (!scene) return () => {};
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let pending = 0;
-    const update = () => {
-      pending = 0;
-      if (reduced.matches) return;
-      const bounds = scene.getBoundingClientRect(), vh = Math.max(1, window.innerHeight);
-      const progress = Math.max(0, Math.min(1, (vh - bounds.top) / (vh + bounds.height)));
-      const entry = Math.max(0, Math.min(1, (vh - bounds.top) / (vh * .72)));
-      const todayHeight = scene.querySelector('.section')?.offsetHeight || vh;
-      const depth = Math.max(0, Math.min(1, -bounds.top / (todayHeight * .75)));
-      const reveal = entry * (.55 + .45 * depth);
-      scene.style.setProperty('--victory-reveal', reveal.toFixed(3));
-      scene.style.setProperty('--victory-shift', (22 - progress * 54).toFixed(2) + 'px');
-      scene.style.setProperty('--victory-scale', (1 + progress * .13).toFixed(4));
-    };
-    const schedule = () => { if (!pending && !reduced.matches) pending = requestAnimationFrame(update); };
-    const preference = () => { if (reduced.matches) { if (pending) cancelAnimationFrame(pending); pending = 0; } else update(); };
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    reduced.addEventListener('change', preference);
-    update();
-    return () => {
-      if (pending) cancelAnimationFrame(pending);
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      reduced.removeEventListener('change', preference);
-    };
-  }
-
   /* TROY DAILY CURATION V1 — local editorial notes and independent entrance */
   const troyDailyNotes = [
     {
@@ -682,36 +673,221 @@
   }
   /* TROY DAILY CURATION V1 END */
 
+  const artworkByline = p => [p.artist || 'Unidentified artist', p.date || p.year].filter(Boolean).map(esc).join(' · ');
+
+  const homePhone = matchMedia('(max-width: 599px), (orientation: landscape) and (max-height: 480px)');
+  const victoryPhoto = () => homePhone.matches ? '/home-entrance/victory-phone.webp' : '/home-entrance/victory-detail.webp';
+
   function homeView() {
     const list = state.paintings;
     if (!list.length) return emptyGallery();
-    const today = troyCuratedToday(list);
+    setCtx(list);
+    const date = new Date();
+    const today = troyCuratedToday(list, date);
     const hero = troyChooseEntrance(list, today);
-    state.heroId = hero?.id ?? null;
+    homeQuote ??= nextInTab('troy.quote', QUOTES);
+    const [quote, author] = homeQuote;
+    const label = date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const note = troyDailyNote(today);
+    const days = Math.max(1, Math.floor(Number(visit().streak) || 1));
+    const streak = days === 1 ? 'Your first day.' : `Your ${ordinal(days)} day in a row.`;
     return `
-      <section class="troy-real-entrance" aria-labelledby="troy-real-title">
-        <div class="troy-real-copy" id="slider">
-          <h1 id="troy-real-title">Your home, your museum.</h1>
-          <div class="quotes troy-real-quotes">${QUOTES.map(([t, a], i) => `<figure class="quote${i ? '' : ' is-active'}"><blockquote>“${esc(t)}”</blockquote><figcaption>${esc(a)}</figcaption></figure>`).join('')}</div>
-          <div class="dots troy-real-dots">${QUOTES.map((_, i) => `<button type="button" class="dot-btn" aria-label="Show quote ${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div>
+      <div class="home-wall" aria-hidden="true">
+        <div class="home-light"></div>
+        <div class="home-victory">
+          <img src="${victoryPhoto()}" alt="" width="1086" height="1448">
         </div>
-        ${hero ? `<figure class="troy-real-work">
-          <a class="troy-real-frame" href="/painting/${esc(hero.id)}" data-open="${esc(hero.id)}" aria-label="Open ${esc(hero.title)}">
-            <img class="troy-real-painting" src="${esc(String(hero.thumb || '').startsWith('/') && !String(hero.thumb).startsWith('//') ? hero.thumb : '/img?u=' + encodeURIComponent(hero.thumb || ''))}" alt="${esc(hero.title)}${hero.artist ? ' by ' + esc(hero.artist) : ''}" fetchpriority="high" decoding="async">
-            <span class="troy-real-unavailable" hidden>Painting unavailable. View details.</span>
-          </a>
-          <figcaption><strong>${esc(hero.title)}</strong><span>${esc(hero.artist || 'Unidentified artist')}${hero.date || hero.year ? ' · ' + esc(hero.date || hero.year) : ''}</span></figcaption>
+      </div>
+      <section class="home-hero" aria-labelledby="home-title">
+        <div>
+          <h1 id="home-title">Your Home, Your Museum.</h1>
+          <blockquote>“${esc(quote)}”<cite>${esc(author)}</cite></blockquote>
+        </div>
+        ${hero ? `<figure>
+          ${featuredFrame(hero, true)}
+          <figcaption><b>${esc(hero.title)}</b>${artworkByline(hero)}</figcaption>
         </figure>` : ''}
-        <a class="troy-real-enter" href="/explore" data-link>Explore the collection</a>
+        <a class="home-more" href="/explore" data-link>Explore the collection</a>
       </section>
-      <div class="troy-victory-scroll">
-        <div class="troy-victory-backdrop" aria-hidden="true"><div class="troy-victory-shot"><img src="/home-entrance/victory-detail.webp" alt="" loading="lazy" decoding="async" width="1086" height="1448"></div></div>
-      ${todaySection(today)}
-      ${homeLegendsSection()}
-      ${ritualSection()}
+      <section class="home-block" id="today" aria-labelledby="today-title">
+        <div class="home-head">
+          <h2 id="today-title">Today’s painting</h2>
+          <time datetime="${dateKey(date)}">${esc(label)}</time>
+        </div>
+        <div class="home-today">
+          ${featuredFrame(today)}
+          <div>
+            <h3>${esc(today.title)}</h3>
+            <p>${artworkByline(today)}</p>
+            ${note ? `<p class="home-reading">${esc(note.text)}</p>` : ''}
+            <a class="home-button" href="/painting/${esc(today.id)}" data-open="${esc(today.id)}">View details</a>
+          </div>
+        </div>
+      </section>
+      <div class="container home-outro">
+        <section class="section" id="legends" aria-labelledby="home-legends">
+          <header class="section-head">
+            <h2 id="home-legends">Legends</h2>
+            <a class="btn" href="/legends" data-link>Explore legends <span aria-hidden="true">↗</span></a>
+          </header>
+          <div class="home-legends" id="home-legend-previews" aria-live="polite" aria-busy="true"></div>
+        </section>
+        <div class="home-visit">
+          <p><strong>${streak}</strong> There is always another painting waiting for you.</p>
+          <a class="home-button" href="#today">Visit today’s painting</a>
+        </div>
       </div>`;
   }
 
+  function wireHome() {
+    document.dispatchEvent(new Event('troy:home'));
+    fillHomeLegends();
+    wireFeaturedImages();
+    const wall = $('.home-wall', view);
+    if (!wall) return;
+    const light = $('.home-light', wall), statue = $('.home-victory', wall);
+    const photo = $('img', statue), hero = $('.home-hero', view);
+    const title = $('#home-title', hero);
+    let frame = 0, last = 0, renderer, modelRequest, disposed = false;
+    let distance, dx, targetWidth, hold, box, density, slowFrames = 0, useStill = false;
+    const ease = value => {
+      const x = Math.max(0, Math.min(1, value));
+      return x * x * (3 - 2 * x);
+    };
+    // A critically damped spring eases into wheel steps as well as out of them.
+    // Time is measured in milliseconds so the motion also works on fast displays.
+    function follow(response) {
+      let value = 0, speed = 0;
+      return (target, dt) => {
+        const offset = value - target;
+        if (motionPreference.matches || Math.abs(offset) + Math.abs(speed) < .0002) {
+          speed = 0;
+          value = target;
+          return value;
+        }
+        const step = dt / response, decay = Math.exp(-step);
+        const change = (speed + offset) * step;
+        speed = (speed - change) * decay;
+        value = target + (offset + change) * decay;
+        return value;
+      };
+    }
+    const glide = follow(120), rotate = follow(225);
+    // Measure the stationary anchor, never the moving sculpture.
+    function measure() {
+      const { width, height } = wall.getBoundingClientRect();
+      if (!width || !height) return;
+      density = Math.min(window.devicePixelRatio || 1, 2);
+      // The scan fills 88.5% of its 3:4 canvas at every angle (victory.js).
+      const canvasWidth = height * .75 / .885;
+      targetWidth = canvasWidth * 1.15;
+      distance = Math.max(1, hero.offsetHeight);
+      const heading = title.getBoundingClientRect();
+      const picture = $('.home-frame', hero)?.getBoundingClientRect() || heading;
+      const top = hero.getBoundingClientRect().top;
+      const spaceBelow = Math.max(0, height - (picture.bottom - top) - 26) * .75;
+      hold = 0;
+      let opening, left;
+      if (homePhone.matches) {
+        opening = Math.min(width * .56, height * .60);
+        left = width - opening * .91;
+      } else {
+        // At the starting angle the left edge of the plinth is 12.9% into
+        // the canvas. Keep the whole base in view, allowing the wing to bleed.
+        const clear = Math.max(heading.right, picture.right) + 26;
+        const edge = width - width * .01;
+        const beside = Math.max(0, (edge - clear) / .5);
+        const below = Math.min(width * .42, spaceBelow);
+        opening = Math.min(canvasWidth * .88, Math.max(beside, below));
+        left = Math.max(edge - opening, opening > beside ? 0 : clear - opening * .125);
+        hold = (heading.bottom - top) / distance;
+      }
+      statue.style.setProperty('--opening-width', opening + 'px');
+      statue.style.left = left + 'px';
+      box = statue.getBoundingClientRect();
+      dx = (width - targetWidth) / 2 - box.left;
+      schedule();
+    }
+    function schedule() {
+      if (distance && !frame && !disposed) frame = requestAnimationFrame(update);
+    }
+    function update(now) {
+      frame = 0;
+      const progress = window.scrollY / distance;
+      // Only count consecutive slow frames during an active phone turn.
+      if (renderer && homePhone.matches && last && !document.hidden && now - last > 42) {
+        if (++slowFrames === 8) {
+          renderer.destroy();
+          renderer = null;
+          useStill = true;
+        }
+      } else slowFrames = 0;
+      const still = motionPreference.matches || useStill;
+      const fade = ease(progress), yaw = still ? 0 : ease(progress / 2);
+      const dt = last ? Math.min(64, now - last) : 16;
+      const arrival = glide(fade, dt), turn = rotate(yaw, dt);
+      // Keep the heading clear even when reversing a fast scroll.
+      const clearance = hold ? ease((progress - hold) / (1 - hold)) : 1;
+      const travel = motionPreference.matches ? 0 : Math.min(arrival, clearance);
+      const angle = still ? 0 : Math.min(turn, clearance);
+      light.style.opacity = 1 - arrival;
+      const width = box.width + (targetWidth - box.width) * travel;
+      statue.style.setProperty('--arrival', arrival);
+      statue.style.setProperty('--shift', dx * travel + 'px');
+      statue.style.setProperty('--size', width + 'px');
+      statue.style.setProperty('--yaw', angle * 16 + 'deg');
+      renderer?.draw(angle, width, density);
+      if (arrival !== fade || turn !== yaw) {
+        last = now;
+        schedule();
+      } else last = 0;
+    }
+    async function prepareTurn() {
+      modelRequest?.abort();
+      renderer?.destroy();
+      renderer = null;
+      if (motionPreference.matches || useStill) return;
+      modelRequest = new AbortController();
+      const { signal } = modelRequest;
+      try {
+        const { createVictory } = await import('./victory.js');
+        if (signal.aborted) return;
+        const model = await createVictory(photo, signal, homePhone.matches, schedule);
+        if (signal.aborted) return model?.destroy();
+        renderer = model;
+        schedule();
+      } catch { /* Leave the photograph in place if the model is unavailable. */ }
+    }
+    function switchTexture() {
+      photo.src = victoryPhoto();
+      measure();
+      prepareTurn();
+    }
+    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    resize?.observe(hero);
+    resize?.observe(title);
+    resize?.observe($('.home-frame', hero) || hero);
+    resize?.observe(wall);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', measure);
+    homePhone.addEventListener('change', switchTexture);
+    motionPreference.addEventListener('change', schedule);
+    motionPreference.addEventListener('change', prepareTurn);
+    measure();
+    prepareTurn();
+    state.cleanup = () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      modelRequest?.abort();
+      renderer?.destroy();
+      resize?.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', measure);
+      homePhone.removeEventListener('change', switchTexture);
+      motionPreference.removeEventListener('change', schedule);
+      motionPreference.removeEventListener('change', prepareTurn);
+    };
+  }
 
   // Gentle fade-in as sections scroll into view.
   function initReveal() {
@@ -719,16 +895,16 @@
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
     }), { threshold: 0.08, rootMargin: '0px 0px -5% 0px' });
-    view.querySelectorAll('.hero, .section, .page-head, .divider').forEach((el) => { el.classList.add('reveal'); io.observe(el); });
+    view.querySelectorAll('.section, .page-head, .divider').forEach((el) => { el.classList.add('reveal'); io.observe(el); });
   }
 
   function todaySection(p, tight = false) {
     const label = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     return `
       <section class="container section" id="troy-today-selection"${tight ? ' style="padding-top:0"' : ''}>
-        <header class="section-head"><h2>Today’s Selection</h2><span class="muted">${esc(label)}</span></header>
+        <header class="section-head"><h2>Today’s selection</h2><span class="muted">${esc(label)}</span></header>
         <div class="today-grid">
-          ${frame(p)}
+          <figure class="frame-wrap">${featuredFrame(p)}</figure>
           <div class="today-info"><p class="eyebrow">Spend a moment with art</p>
             <h3>${esc(p.title)}</h3>
             ${p.artist ? `<p class="by">${esc(p.artist)}</p>` : ''}
@@ -743,59 +919,39 @@ ${troyDailyReflection(p)}
       </section>`;
   }
 
-  /* TROY HOMEPAGE LEGENDS & RITUAL — local covers, existing private visit data */
-  function homeLegendsSection() {
-    return `
-      <section class="container section troy-home-legends" aria-labelledby="home-legends">
-        <header class="section-head troy-home-legends-head">
-          <h2 id="home-legends">Legends</h2>
-          <a class="btn" href="/legends" data-link>Explore Legends <span aria-hidden="true">↗</span></a>
-        </header>
-        <div class="troy-home-legend-grid" id="home-legend-previews" aria-live="polite" aria-busy="true"><p class="muted troy-home-legend-status">Discovering stories…</p></div>
-      </section>`;
-  }
-
   async function fillHomeLegends() {
     const box = $('#home-legend-previews');
     if (!box) return;
     try {
       const list = await searchLegends();
-      if (!box.isConnected || state.bgPath !== '/') return;
-      const entries = Array.isArray(list) ? list.filter(e => e && typeof e.title === 'string' && /^[a-z0-9-]+$/.test(e.slug)) : [];
-      const preferred = ['medusa', 'minotaur', 'dragons-saint-george'];
-      const featured = [];
-      for (const slug of preferred) {
-        const entry = entries.find(e => e.slug === slug);
-        if (entry) featured.push(entry);
-      }
-      for (const entry of [...entries.filter(e => legendCovers.has(e.slug)), ...entries]) {
-        if (featured.length >= 3) break;
-        if (!featured.some(e => e.slug === entry.slug)) featured.push(entry);
-      }
+      if (!box.isConnected) return;
+      const order = ['medusa', 'minotaur', 'dragons-saint-george'];
+      const available = list.filter(entry => legendCovers.has(entry.slug));
+      const featured = [...order.map(slug => available.find(e => e.slug === slug)),
+        ...available.filter(e => !order.includes(e.slug))].filter(Boolean).slice(0, 3);
       if (!featured.length) {
-        box.innerHTML = '<p class="muted troy-home-legend-status">No legends are available right now.</p>';
+        box.textContent = 'No legends are available right now.';
         return;
       }
-      box.innerHTML = featured.map(e => {
-        const localCover = legendCovers.has(e.slug);
-        const related = (e.relatedPaintingIds || []).map(id => state.byId.get(id)).find(p => p?.thumb);
-        const museum = (e.artworks || []).find(p => p?.image);
-        const artwork = related ? sameOriginImage(related) : museum?.image || '';
-        const src = localCover ? '/legend-covers/' + e.slug + '.webp' : artwork;
-        return `<a class="troy-home-legend-card" href="/legends/${esc(e.slug)}" data-link>
-          ${src ? `<div class="troy-home-legend-art${localCover ? ' is-cover' : ''}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="768" height="640"></div>` : ''}
-          <div class="troy-home-legend-label"><div><h3>${esc(e.title)}</h3>${e.tradition ? `<p>${esc(e.tradition)}</p>` : ''}</div><span aria-hidden="true">↗</span></div>
-        </a>`;
-      }).join('');
+      box.innerHTML = featured.map(e => `
+        <a class="home-legend-card" href="/legends/${esc(e.slug)}" data-link>
+          <img src="/legend-covers/${esc(e.slug)}.webp" alt="" width="768" height="892" loading="lazy" decoding="async">
+          <div class="home-legend-label">
+            <div>
+              <h3>${esc(e.title)}</h3>
+              ${e.tradition ? `<p>${esc(e.tradition)}</p>` : ''}
+            </div>
+            <span aria-hidden="true">↗</span>
+          </div>
+        </a>`).join('');
       box.querySelectorAll('img').forEach(img => {
-        const failed = () => img.closest('.troy-home-legend-art')?.remove();
-        img.addEventListener('error', failed, { once:true });
-        if (img.complete && !img.naturalWidth) failed();
+        if (img.complete && !img.naturalWidth) img.remove();
+        else img.addEventListener('error', () => img.remove(), { once: true });
       });
     } catch {
-      if (box.isConnected) box.innerHTML = '<p class="muted troy-home-legend-status">The previews could not load. Explore Legends to try again.</p>';
+      box.textContent = 'The previews could not load. Explore legends to try again.';
     } finally {
-      if (box.isConnected) box.setAttribute('aria-busy', 'false');
+      box.setAttribute('aria-busy', 'false');
     }
   }
 
@@ -803,15 +959,14 @@ ${troyDailyReflection(p)}
     const current = visit();
     const dayCount = n => Math.max(0, Number.isFinite(Number(n)) ? Math.floor(Number(n)) : 0);
     const streak = dayCount(current.streak), best = Math.max(streak, dayCount(current.best));
-    const todayPage = state.bgPath === '/today';
     return `
       <section class="container section troy-daily-ritual" aria-labelledby="daily-ritual-title">
-        <header class="section-head"><h2 id="daily-ritual-title">Your Daily Ritual</h2></header>
+        <header class="section-head"><h2 id="daily-ritual-title">Your daily ritual</h2></header>
         <div class="ritual-body troy-ritual-body">
           <div class="troy-ritual-copy">
             <p class="troy-ritual-visited"><span aria-hidden="true">✓</span> Today’s visit</p>
             <p>There is always another painting waiting for you.</p>
-            <a class="btn" href="${todayPage ? '#troy-today-selection' : '/today'}"${todayPage ? '' : ' data-link'}>${todayPage ? 'Return to today’s painting' : 'Visit today’s selection'} <span aria-hidden="true">→</span></a>
+            <a class="btn" href="#troy-today-selection">Return to today’s painting <span aria-hidden="true">→</span></a>
           </div>
           <dl class="troy-ritual-stats">
             <div><dt>Current streak</dt><dd>${esc(streak)} <span>${streak === 1 ? 'day' : 'days'}</span></dd></div>
@@ -820,10 +975,10 @@ ${troyDailyReflection(p)}
         </div>
       </section>`;
   }
-  /* TROY HOMEPAGE LEGENDS & RITUAL END */
 
   function todayView() {
     if (!state.paintings.length) return emptyGallery();
+    setCtx(state.paintings);
     return `<div class="container page-head lab-today-head"><p class="eyebrow">A moment for yourself</p><h1>Today</h1><p>One day. One painting. A moment of quiet.</p></div>${todaySection(troyCuratedToday(state.paintings), true)}${ritualSection()}`;
   }
 
@@ -835,6 +990,7 @@ ${troyDailyReflection(p)}
         <h2>Credit</h2>
         <p>Most images come from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>. Others come from the open-access collections of <a href="https://www.metmuseum.org/about-the-met/policies-and-documents/open-access" target="_blank" rel="noopener">The Metropolitan Museum of Art</a> and <a href="https://www.clevelandart.org/open-access" target="_blank" rel="noopener">The Cleveland Museum of Art</a>.</p>
         <p>Painting details come from museum records and <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>. Open a painting to see its image source, the collection where known and any recorded image rights.</p>
+        <p>The sculpture on Home is <a href="https://www.thingiverse.com/thing:196038" target="_blank" rel="noopener">Winged Victory of Samothrace</a>. Cosmo Wenman scanned the Skulpturhalle Basel plaster cast and shared the model under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. TROY adapted <a href="https://github.com/SJU-Software-Design/Parallax/blob/main/projects/all-stages/Documentation/Gallery/MuseumScan-Credits.md" target="_blank" rel="noopener">Parallax’s simplified model</a> for real-time lighting and rotation.</p>
         <h2>Privacy</h2>
         <p>No accounts, no ads and no page-view analytics. Your saves, theme choice and daily streak live only in this browser.</p>
       </div>`;
@@ -852,7 +1008,7 @@ ${troyDailyReflection(p)}
         <ul>
           <li><b>Feedback you send.</b> Your message, the type and star rating you chose, your email only if you type it, the page path (without query or fragment). We use it to read it, improve TROY and reply to you.</li>
           <li><b>Technical data.</b> To keep the site running and stop abuse, our server briefly counts requests per internet address (in memory, expired after one minute and cleared within about 90 seconds), and our hosting company, Render, processes server logs that include your internet address.</li>
-          <li><b>Items in your own browser.</b> Your saved paintings and collections, theme, background choice, daily-visit streak and colours read from paintings are kept in your browser (local storage). We cannot see them. Clear this site’s data in your browser settings to erase them.</li>
+          <li><b>Items in your own browser.</b> Your saved paintings and collections, theme, the date you last saw the introduction, daily-visit streak and colours read from paintings are kept in your browser (local storage). We cannot see them. Clear this site’s data in your browser settings to erase them.</li>
         </ul>
         <h2>Who we share it with</h2>
         <ul>
@@ -1060,7 +1216,7 @@ ${troyDailyReflection(p)}
       <section class="medusa-poster${edition.connector ? "" : " legend-edition-poster"}" aria-labelledby="legend-edition-title">
         ${edition.connector ? `<img class="medusa-connector" src="${esc(edition.connector)}" alt="" decoding="async">` : ""}
         <div class="medusa-poster-copy">
-          <a class="medusa-poster-back" href="/legends" data-link>← TROY Legends</a>
+          <a class="medusa-poster-back" href="/legends" data-link>← TROY legends</a>
           <img class="medusa-underdrawing" src="${edition.sketch || hero}" alt="" decoding="async">
           <div class="medusa-poster-title">
             <p class="medusa-poster-label">${esc(e.tradition)}</p>
@@ -1126,7 +1282,7 @@ ${troyDailyReflection(p)}
       <section class="medusa-poster" aria-labelledby="medusa-title">
         <img class="medusa-connector" src="/medusa-olive-study.webp" alt="" decoding="async">
         <div class="medusa-poster-copy">
-          <a class="medusa-poster-back" href="/legends" data-link>← TROY Legends</a>
+          <a class="medusa-poster-back" href="/legends" data-link>← TROY legends</a>
           <img class="medusa-underdrawing" src="/medusa-graphite-drapery.webp" alt="" decoding="async">
           <div class="medusa-poster-title">
             <p class="medusa-poster-label">Greek mythology</p>
@@ -1242,7 +1398,7 @@ ${troyDailyReflection(p)}
     const museums = [...new Set(state.paintings.map((p) => p.museum).filter(Boolean))].sort();
     return `
       <div class="container">
-        <div class="page-head" style="padding-bottom:24px"><h1>${savedPage ? 'My Saves' : 'Explore'}</h1>${savedPage ? '<p>Kept on this device only.</p>' : '<p>Follow your curiosity. Discover something worth spending time with.</p>'}</div>
+        <div class="page-head" style="padding-bottom:24px"><h1>${savedPage ? 'My saves' : 'Explore'}</h1>${savedPage ? '<p>Kept on this device only.</p>' : '<p>Follow your curiosity. Discover something worth spending time with.</p>'}</div>
         ${savedPage ? collectionBar() : `
         <div class="toolbar lab-explore-tools">
           <div class="q-wrap"><input class="field" id="q" type="search" autocomplete="off" placeholder="Search paintings, artists, subjects…" aria-label="Search" value="${esc(f.q)}"><div class="sugg" id="sugg" hidden></div></div>
@@ -1582,81 +1738,6 @@ ${troyDailyReflection(p)}
 </div>`;
   }
 
-  /* Quote slider: slow, pauses on hover/focus, no autoplay with reduced motion. */
-  let labQuotesPaused = reduceMotion;
-
-  function startSlider(root) {
-    const qs = [...root.querySelectorAll('.quote')];
-    const dots = [...root.querySelectorAll('.dot-btn')];
-    // The entrance is still: quotes remain selectable, but do not autoplay.
-    if (state.bgPath === '/') {
-      dots.forEach((dot, i) => dot.addEventListener('click', () => {
-        qs.forEach((q, k) => q.classList.toggle('is-active', i === k));
-        dots.forEach((d, k) => d.setAttribute('aria-current', i === k));
-      }));
-      return () => {};
-    }
-    let i = 0, timer = null;
-
-    const control = document.createElement('button');
-    control.type = 'button';
-    control.className = 'lab-quote-control';
-    root.querySelector('.dots').appendChild(control);
-
-    const show = (n) => {
-      i = (n + qs.length) % qs.length;
-      qs.forEach((q, k) =>
-        q.classList.toggle('is-active', k === i));
-      dots.forEach((d, k) =>
-        d.setAttribute('aria-current', k === i));
-    };
-
-    const stop = () => clearInterval(timer);
-
-    const play = () => {
-      stop();
-      if (!labQuotesPaused && !document.hidden &&
-          !root.matches(':hover') &&
-          !root.contains(document.activeElement)) {
-        timer = setInterval(() => show(i + 1), 8000);
-      }
-    };
-
-    const sync = () => {
-      control.textContent = labQuotesPaused
-        ? 'Play quotes' : 'Pause quotes';
-    };
-
-    control.addEventListener('click', () => {
-      labQuotesPaused = !labQuotesPaused;
-      sync();
-      play();
-    });
-
-    dots.forEach((d, k) =>
-      d.addEventListener('click', () => {
-        show(k);
-        play();
-      }));
-
-    root.addEventListener('mouseenter', stop);
-    root.addEventListener('mouseleave', play);
-    root.addEventListener('focusin', stop);
-    root.addEventListener('focusout', () => {
-      queueMicrotask(play);
-    });
-
-    document.addEventListener('visibilitychange', play);
-
-    sync();
-    play();
-
-    return () => {
-      stop();
-      document.removeEventListener('visibilitychange', play);
-    };
-  }
-
   /* ---------- router ---------- */
 
   /* TROY LAB DISCOVERY 13E */
@@ -1737,10 +1818,10 @@ ${troyDailyReflection(p)}
   }
 
   const PAGES = {
-    '/': { title: 'TROY', render: homeView, after() { watchImages(view); fillHomeLegends(); const cleanupEntrance = wireRealEntrance(); const cleanupVictory = wireVictoryBackground(); state.cleanup = () => { cleanupVictory(); cleanupEntrance(); }; } },
+    '/': { title: 'TROY', render: homeView, after: wireHome },
     '/explore': { title: 'Explore · TROY', render: () => exploreView(false), after: () => wireExplore(false) },
-    '/saves': { title: 'My Saves · TROY', render: () => exploreView(true), after: () => wireExplore(true) },
-    '/today': { title: 'Today · TROY', render: todayView, after: () => watchImages(view) },
+    '/saves': { title: 'My saves · TROY', render: () => exploreView(true), after: () => wireExplore(true) },
+    '/today': { title: 'Today · TROY', render: todayView, after() { watchImages(view); wireFeaturedImages(); } },
     '/artists': { title: 'Artists · TROY', render: artistsView, after: wireArtists },
     '/timeline': { title: 'Timeline · TROY', render: timelineView, after: wireTimeline },
     '/c': { title: 'Shared collection · TROY', render: sharedView, after: () => watchImages(view) },
@@ -1763,6 +1844,10 @@ ${troyDailyReflection(p)}
     const lm = /^\/legends\/([a-z0-9-]+)$/.exec(path);
     const page = lm ? { title: 'Legends · TROY', render: legendView, after: () => fillLegend(lm[1]) } : am ? { title: 'Artist · TROY', render: () => artistView(am[1]), after: wireArtist } : PAGES[path] || { title: 'Not found · TROY', render: () => '<div class="container empty">Page not found. <a href="/" data-link>Go home</a></div>', after() {} };
     state.bgPath = path; state.title = page.title;
+    document.body.classList.toggle('home-page', path === '/');
+    if (path === '/') delete document.body.dataset.wash;
+    else setGalleryWash(document.body);
+    $('#lab-settings').open = false;
     document.title = page.title;
     view.innerHTML = page.render();
     page.after();
@@ -1994,6 +2079,7 @@ ${troyDailyReflection(p)}
           <div class="modal-info" id="m-info"><h2 id="m-title">Loading…</h2></div>
         </article>
       </div>`;
+    setGalleryWash($('.modal-backdrop', modalRoot));
     $('.modal-close', modalRoot).focus({ preventScroll: true });
 
     const lite = state.byId.get(id);
@@ -2199,20 +2285,17 @@ ${troyDailyReflection(p)}
   route();
 })();
 
-
-
-
-
-
 /* TROY LAB SETTINGS MENU 13D */
 (function () {
     const menu = document.getElementById('lab-settings');
     if (!menu) return;
+    const links = menu.querySelector('.mobile-links');
+    document.querySelectorAll('.site-header .nav a').forEach(a => links.appendChild(a.cloneNode(true)));
 
     document.addEventListener('click', e => {
         if (!menu.open) return;
         if (!menu.contains(e.target) ||
-            e.target.closest('.lab-settings-links a')) {
+            e.target.closest('a[data-link]')) {
             menu.open = false;
         }
     });
@@ -2238,6 +2321,7 @@ ${troyDailyReflection(p)}
   let last = scrollY(), desktop = fine.matches, hover = false, touchVisible = false;
   const sync = () => {
     const shown = scrollY() <= top || (desktop ? hover : touchVisible);
+    header.toggleAttribute('data-scrolled', scrollY() > 0);
     header.setAttribute('data-troy-auto-nav', shown ? 'visible' : 'hidden');
   };
   const mode = (mouse) => {

@@ -137,3 +137,69 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 ## 2026-12-27 — Stage 2a Timeline
 
 - Show more scrolls only the selected century to the first newly added painting. The row moves instantly when reduced motion is enabled.
+
+## 2026-12-28 — Stage 3b, Keep the spirit
+
+- Restored the gallery wall and Winged Victory on Home, with the daily quote, framed paintings, three Legend medallions and the existing local streak. Added the preview’s SVG wordmark and shared black footer.
+- Replaced the old intro and generative backgrounds with a skippable daily dust intro. Added thumbnail and full-image recovery for the featured paintings.
+- Checked 19 routes and the theme CSP hash with Node. Tested both themes at 320, 390, 768 and 1440 px in Edge, including reduced motion, painting details, Show more and Saves. Browser tests used API snapshots and local images because external image servers were unreachable.
+
+## 2026-12-28 — Stage 3b Home navigation
+
+- Restored the desktop divider, left-aligned links and right-side Share, Saves and menu controls in `public/spirit.css`. Kept the crest, SVG lettering and compact mobile layout.
+- Tested the header in Edge at 11 widths from 320 to 1512 px, including both sides of the mobile breakpoint. Verified the Share dialog, My Saves and menu with local test data.
+
+## 2026-12-28 — Stage 3b shared navigation
+
+- Applied Home's header across the gallery. Restored transparent scroll and reveal behavior, kept the active underline and protected search and menu focus. The search field sits below the links on narrower screens without shifting the page.
+- Compared navigation with Render. Tested 13 widths from 320 to 1512 px in Edge using local API and image fixtures, including mouse, touch, keyboard, both themes and search sync. Verified the main routes and stylesheets on a separate local Node instance.
+
+## 2026-12-28 — Home gallery lighting
+
+- Restored Render’s wall sizing and bottom fade in `public/spirit.css`. Raised the spotlight brightness by 10% behind the existing Winged Victory layer.
+- Checked both themes at 320, 390, 768, 1440 and 1512 px in Edge with local fixtures. The statue, painting and header kept their geometry. The three dark wall spotlight centers measured about 10% brighter.
+
+## 2026-12-28 — Winged Victory on scroll
+
+- The Home wall now fades out as Winged Victory moves to the center. A shallow WebGL relief turns the original 1086 × 1448 image through 16 degrees. Scrolling up reverses the motion. Browsers without WebGL use CSS perspective, and reduced motion keeps the statue still.
+- Checked the transition in Edge at 320, 390, 768, 1440 and 1512 px with local fixtures. Verified the return to the opening pose, navigation away and back, reduced motion and the CSS fallback.
+
+## 2026-12-28 — 3D Winged Victory and dust intro
+
+- Home now uses Cosmo Wenman’s Winged Victory scan with a 34-degree turn, ambient occlusion and real-time lighting. About and `public/home-entrance/winged-victory.txt` credit the source and CC BY 3.0 licence.
+- A fresh localhost Home load replays the dust intro. Public visits keep the daily limit.
+
+## 2026-12-28 — Sculpture detail and quieter intro
+
+- Removed the visible skip caption and kept tap, click and keyboard dismissal. Mapped the existing full-resolution photograph onto the rotating sculpture for sharper feather edges, fabric folds and stone grain. All 50,000 triangles are unchanged.
+- Checked the intro, turning sculpture, spotlight fade, return from Explore, reduced motion and photo fallback in Edge with local fixtures. Verified the updated files through the Node server on a temporary port.
+
+## 2026-12-28 — Home Legends and shared footer
+
+- Restored the original Home Legends cards, story labels, Explore Legends button and scroll reveal. Phones use compact horizontal cards.
+- Aligned the footer credits and links with the gallery, reused the share icon and enlarged the existing SVG wordmark across the black footer.
+- Checked localhost at 320, 390, 768 and 1440 px. Opened all three stories, the Legends list, About and the share sheet. No horizontal overflow or console errors appeared.
+
+## 2026-12-29 — Home polish and sentence case
+
+- Balanced the quote and resized the heading. The sculpture clears the heading on tablets and desktops and switches to the still photograph on phones after sustained slow frames.
+- Used sentence case for interface labels, aligned the Home sections, softened the collection link and fitted the menu to short screens. The catalogue is unchanged.
+- Checked Home in Edge at 320, 360, 390 and 430 px in both orientations, plus tablet and desktop sizes. Tested the menu, link focus, 44 px targets, scroll reversal and simulated slow frames. The screenshot tests used cached copies of the two catalogue images.
+
+## 2026-12-29 — Gallery floor, sculpture zoom and rotating backgrounds
+
+- Anchored Winged Victory to a textured floor with a contact shadow. The camera now projects the existing scan directly into a screen-sized WebGL canvas, with sharper texture filtering through the turn.
+- Changed the heading to “Your Home, Your Museum.” Home advances through the five original quotes on reload. Other pages cycle through three watercolour washes and three painting glows. Both choices stay fixed during navigation, with no extra controls.
+- Tested seven loads in the same tab, including opening a painting and returning Home. Checked Edge layouts from 320 to 1920 px, both themes, reduced motion and the still-photo fallback using cached artwork for the visual checks.
+
+## 2026-12-29 — Home statue grounding and detail
+
+- Removed the floor, seam and shadow. The lowest point of the rotating plinth stays at the bottom of the continuous wall with a short fade.
+- Resized the WebGL buffer with the statue at up to 2× device density. Kept mipmaps and enabled up to 8× anisotropic filtering. Capped zoom at the existing 1086 × 1448 photo's resolution and made a 900 × 1200 copy for phones. No new external photo was used.
+- Checked bottom-row coverage during forward and reverse scrolls in Edge at 320, 390, 768 and 1440 px. Also checked reduced motion, the still photo, slow frames and landscape orientation.
+
+## 2026-12-29 — Larger Home statue and sharper marble
+
+- Framed the grounded statue at up to 88% of desktop height and 115% on scroll. Adjusted the camera through the turn, kept the stone visible behind the sections and set the Legends card backgrounds to 65% opacity. The Home header hides or has a solid background when scrolled.
+- Remapped the existing scan to Marie-Lan Nguyen’s public-domain photograph. Phones use a local 1320 × 2000 copy. Desktops can load the 2300 × 3485 original through a fixed, cached server request. The test network could not reach Commons, so visual checks used the local texture.
+- Checked forward and reverse scrolling at 1440 and 390 px in Edge at 1× and 2× density. The base stayed at the bottom and the desktop opening left 28 px of clearance. Checked narrow screens, reduced motion, the still fallback and server cache and error handling.

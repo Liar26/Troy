@@ -343,6 +343,38 @@ async function imgProxy(req, res, url) {
   finally { imgActive--; }
 }
 
+// One fixed public-domain image, independent of the catalogue and /img.
+// Share the in-flight request and retain at most one JPEG in memory.
+let victoryOriginal, retryVictoryAt = 0;
+async function victoryTexture(res) {
+  if (!victoryOriginal && Date.now() >= retryVictoryAt) {
+    victoryOriginal = (async () => {
+      const source = 'https://upload.wikimedia.org/wikipedia/commons/5/5f/Nike_of_Samothrake_Louvre_Ma2369_n4.jpg';
+      const r = await fetch(source, {
+        redirect: 'error', signal: AbortSignal.timeout(10000),
+        headers: { 'User-Agent': 'TROY-gallery/0.2 (https://github.com/Liar26/Troy)' }
+      });
+      if (!r.ok || r.headers.get('content-type')?.split(';')[0] !== 'image/jpeg') {
+        await r.body?.cancel();
+        throw new Error('Unavailable photograph');
+      }
+      return boundedResponse(r, 6 * 1024 * 1024);
+    })().catch(() => {
+      retryVictoryAt = Date.now() + 300000;
+      victoryOriginal = null;
+      return null;
+    });
+  }
+  const image = await victoryOriginal;
+  if (!image) {
+    // The model already has a local 2,000px version of this photograph.
+    res.writeHead(204, { 'Cache-Control': 'no-store' });
+    return res.end();
+  }
+  res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' });
+  res.end(image);
+}
+
 function serveStatic(req, res, url) {
   let decoded; try { decoded = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end('Bad path'); }
   if (decoded.split(/[\\/]/).some(part => part.startsWith('.')) || decoded.includes('\0')) { res.writeHead(403); return res.end('Forbidden'); }
@@ -364,6 +396,7 @@ const server = http.createServer({ requestTimeout: 30000, headersTimeout: 10000,
     if (url.pathname === '/api/feedback' && req.method === 'POST') return await feedback(req, res);
     if (url.pathname.startsWith('/api/')) { if (limited(req, 'api', 600)) return json(res, 429, { error: 'Too many requests' }); return await api(req, res, url); }
     if (url.pathname === '/img') return await imgProxy(req, res, url);
+    if (url.pathname === '/home-entrance/victory-original.jpg') return await victoryTexture(res);
     if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') return seo(req, res, url);
     if (PAGES.test(url.pathname)) return servePage(req, res, url);
     if (!path.extname(url.pathname) && /text\/html/.test(req.headers.accept || '')) return servePage(req, res, url, 404); // friendly "page not found"

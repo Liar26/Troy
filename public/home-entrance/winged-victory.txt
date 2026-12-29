@@ -1,0 +1,33 @@
+Winged Victory of Samothrace
+
+3D scan by Cosmo Wenman, 2013, of the Skulpturhalle Basel plaster cast.
+https://www.thingiverse.com/thing:196038
+https://cosmowenman.com/2013/12/28/winged-victory-published-update-12282013/
+
+Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+The 50,000-triangle mesh comes from SJU-Software-Design / Parallax.
+https://github.com/SJU-Software-Design/Parallax/blob/ae2480dce94c774e25f1d6a7dafdbc1e3400ce86/projects/all-stages/Assets/Parallax/Gallery/Resources/MuseumScans/NikeDisplay50k.asset
+https://github.com/SJU-Software-Design/Parallax/blob/ae2480dce94c774e25f1d6a7dafdbc1e3400ce86/projects/all-stages/Documentation/Gallery/MuseumScan-Credits.md
+
+TROY packed the positions, normals and indices for WebGL, calculated ambient
+occlusion at each vertex, and added a stone material and scroll-driven lighting.
+Texture coordinates align the Louvre photograph below with the feathers,
+drapery and plinth. The far wing reuses feather detail from the near wing.
+Coverage blends the photograph into the shaded stone on occluded surfaces.
+The mesh retains all 25,000 vertices and 50,000 triangles of that version.
+
+Texture photograph: Winged Nike of Samothrace, Louvre, Ma 2369, view n4.
+Marie-Lan Nguyen (2007), released into the public domain by the photographer.
+https://commons.wikimedia.org/wiki/File:Nike_of_Samothrake_Louvre_Ma2369_n4.jpg
+Original, 2300 x 3485, served via TROY on supported desktop devices.
+Local 1320 x 2000 copy for phones and fallback (victory-nguyen.jpg):
+https://github.com/yvanvds/cursus-esthetica/blob/09d7ad324557e0bb428e24368f6b1ddf7b3892f6/public/images/beweging-en-dynamiek/nike-1.jpg
+
+winged-victory.bin uses little-endian values. Each 16-byte vertex contains
+three normalized signed 16-bit coordinates, three normalized signed 8-bit
+normal components, one unsigned occlusion byte, two normalized unsigned
+16-bit texture coordinates (top-left origin), one unsigned coverage byte
+and one byte of padding.
+The vertex records are followed by 150,000 unsigned 16-bit indices.
