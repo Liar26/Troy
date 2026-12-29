@@ -2,12 +2,14 @@
 // ImageMagick is used only on the maintenance machine.
 // node scripts/prepare-pictures.js --collect   (writes only picture-results.json)
 // node scripts/prepare-pictures.js --apply     (apply reviewed results to the catalogue)
+// --collect-zoom and --apply-zoom use only imageinfo metadata and zoom-results.json.
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { USER_AGENT, sleep } = require('../lib/http');
 const file = path.join(__dirname, '../data/paintings.json');
 const resultsFile = path.join(__dirname, '../picture-results.json');
+const zoomFile = path.join(__dirname, '../zoom-results.json');
 const hosts = new Set(['upload.wikimedia.org', 'thumb.wikimedia.org', 'images.metmuseum.org',
   'images2.metmuseum.org', 'openaccess-cdn.clevelandart.org']);
 const commons = p => p.source === 'wikimedia';
@@ -204,8 +206,54 @@ function apply(list, results) {
   }
 }
 
+// Independent of colour sampling. This path never fetches image bytes.
+async function collectZoom(list, results) {
+  const pending = list.filter(p => commons(p) && results[p.id]?.title !== titleOf(p));
+  for (let i = 0; i < pending.length; i += 10) {
+    const batch = pending.slice(i, i + 10);
+    let files;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        files = await lookup(batch, 1920);
+        break;
+      } catch (e) {
+        if (attempt === 2 || e.message.startsWith('Provider')) throw e;
+        await sleep(10000 * (attempt + 1));
+      }
+    }
+    for (const p of batch) {
+      const title = titleOf(p);
+      const info = files.get(title);
+      const zoom = selectImage(info, 1920);
+      if (zoom) results[p.id] = { title, width: info.width, zoom };
+      else console.warn('No zoom URL for', p.id);
+    }
+    if (i % 100 === 0 || i + batch.length === pending.length) {
+      save(zoomFile, results);
+      console.log('Processed', i + batch.length);
+    }
+    if (i + batch.length < pending.length) await sleep(1200);
+  }
+}
+
+function applyZoom(list, results) {
+  for (const p of list.filter(commons)) {
+    const row = results[p.id];
+    if (row?.title !== titleOf(p)) throw Error('Missing or different Commons file for ' + p.id);
+    p.zoom = reviewedURL(row, 'zoom', 1920);
+  }
+}
+
 async function main() {
   const db = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (['--collect-zoom', '--apply-zoom'].includes(process.argv[2])) {
+    const rows = fs.existsSync(zoomFile) ? JSON.parse(fs.readFileSync(zoomFile, 'utf8')) : {};
+    if (process.argv[2] === '--collect-zoom') await collectZoom(db.paintings, rows);
+    applyZoom(db.paintings, rows);
+    if (process.argv[2] === '--apply-zoom') save(file, db);
+    console.log('Verified zoom URLs:', db.paintings.filter(commons).length);
+    return;
+  }
   const results = fs.existsSync(resultsFile) ? JSON.parse(fs.readFileSync(resultsFile, 'utf8')) : {};
   if (process.argv[2] === '--collect') await collect(db.paintings, results);
   else if (process.argv[2] === '--apply') {
@@ -218,4 +266,4 @@ async function main() {
   console.log('Verified URL pairs:', rows.filter(p => p.image).length, 'Colour samples:', rows.filter(p => p.colours).length);
 }
 if (require.main === module) main().catch(e => { console.error(e.message); process.exitCode = 1; });
-module.exports = { selectImage, apply, dominant, lookup };
+module.exports = { selectImage, apply, applyZoom, dominant, lookup };
