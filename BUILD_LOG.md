@@ -219,3 +219,8 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 
 - Matched the Home sculpture to the warm stone reference with muted beige highlights and brown shadows. Adjusted both the WebGL material and the still photo, keeping the existing framing and scroll motion.
 - Checked the opening, turn and lower view in Edge at 1440 and 390 px with the local texture. Verified the still fallback and found no rendering errors or sideways overflow.
+
+## 2026-12-29 — Stage 3c Winged Victory detail
+
+- Mapped the existing still photo’s feather grooves to both wings and its stone texture to the plinth. Brought out the folds in the Louvre photograph while preserving the warm palette, framing and motion. No extra image requests.
+- Checked Home in Edge at 390, 1440 and 1890 px with the local texture, including reverse scrolling, 2× density, reduced motion, a missing detail image and the slow phone fallback. No WebGL errors or horizontal overflow.
