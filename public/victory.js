@@ -8,13 +8,14 @@ const vertex = `#version 300 es
   layout(location=4) in float coverage;
   uniform mat3 view;
   uniform vec2 origin;
+  uniform float zoom;
   out vec3 stone, surface;
   out vec3 mapping;
   out float ambient;
 
   void main() {
     vec3 p = view * (position - vec3(-.146, .5, -.235));
-    vec2 local = origin + 1.86 * p.xy * vec2(4.0 / 3.0, 1.0);
+    vec2 local = origin + zoom * p.xy * vec2(4.0 / 3.0, 1.0);
     gl_Position = vec4(local, -p.z, 1.0);
     surface = view * normal;
     stone = position;
@@ -49,24 +50,25 @@ const fragment = `#version 300 es
 
     // UVs follow the scan. Keep the folds and feathers crisp while letting
     // the moving light shade the stone, including surfaces behind the wing.
-    vec4 sampleColor = texture(photograph, mapping.xy, -.35);
-    vec4 soft = texture(photograph, mapping.xy, 1.7);
-    float weight = mapping.z * smoothstep(.5, .98, sampleColor.a) * smoothstep(.3, .9, soft.a);
-    vec3 pigment = sampleColor.rgb / max(sampleColor.a, .01);
-    vec3 fine = pigment - soft.rgb / max(soft.a, .01);
-    // Limit sharpening at the silhouette and keep the scan's moving shadows.
-    vec3 engraved = pigment + clamp(.65 * fine, -.10, .10);
-    color = vec4(mix(litStone, engraved, .84 * weight), 1.0);
+    const vec3 luminance = vec3(.299, .587, .114);
+    float pigment = dot(texture(photograph, mapping.xy, -.25).rgb, luminance);
+    float soft = dot(texture(photograph, mapping.xy, 1.6).rgb, luminance);
+    float relief = pigment + clamp(.5 * (pigment - soft), -.08, .08);
+    // Keep the gallery's neutral stone colour under the moving light.
+    vec3 engraved = vec3(1., .92, .82) * (.085 + .96 * relief);
+    color = vec4(mix(litStone, engraved, .82 * mapping.z), 1.0);
   }`;
 
-export async function createVictory(photo, signal) {
+export async function createVictory(photo, signal, phone, schedule) {
+  const detail = new Image();
+  detail.src = '/home-entrance/victory-nguyen.jpg';
   const response = await fetch('/home-entrance/winged-victory.bin', { signal });
   if (!response.ok) return null;
   const [data, decoded] = await Promise.all([
-    response.arrayBuffer(), photo.decode().then(() => true, () => false)
+    response.arrayBuffer(), detail.decode().then(() => true, () => false)
   ]);
   const stride = 16, vertices = 25000, indices = 150000;
-  if (signal.aborted || data.byteLength !== vertices * stride + indices * 2) return null;
+  if (!decoded || signal.aborted || data.byteLength !== vertices * stride + indices * 2) return null;
 
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', { depth: true, antialias: true, powerPreference: 'low-power' });
@@ -96,16 +98,14 @@ export async function createVictory(photo, signal) {
     const limit = gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
     gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, limit));
   }
-  if (decoded) {
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo);
-  } else {
-    // The scan can still render with its stone material if the photo failed.
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  function upload(image) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.generateMipmap(gl.TEXTURE_2D);
   }
-  gl.generateMipmap(gl.TEXTURE_2D);
+  upload(detail);
   const view = gl.getUniformLocation(program, 'view');
   const origin = gl.getUniformLocation(program, 'origin');
+  const zoom = gl.getUniformLocation(program, 'zoom');
   gl.bindBuffer(gl.ARRAY_BUFFER, points);
   gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(data, 0, vertices * stride), gl.STATIC_DRAW);
   gl.vertexAttribPointer(0, 3, gl.SHORT, true, stride, 0);
@@ -123,18 +123,41 @@ export async function createVictory(photo, signal) {
   }
 
   canvas.addEventListener('webglcontextlost', () => canvas.remove());
-  // Only the bottom tenth of the scan can touch the edge at this camera tilt.
-  // Use the same pivot and rotation as the shader to follow the lowest corner.
+  // Only the plinth and upper wings determine the framing during this turn.
   const packed = new Int16Array(data, 0, vertices * stride / 2);
-  const plinth = [];
+  const plinth = [], wings = [];
   for (let i = 0; i < packed.length; i += stride / 2) {
     const y = packed[i + 1] / 32767;
-    if (y < .1) plinth.push(packed[i] / 32767 + .146, y - .5, packed[i + 2] / 32767 + .235);
+    if (y >= .01 && y < .8) continue;
+    const part = y < .01 ? plinth : wings;
+    part.push(packed[i] / 32767 + .146, y - .5, packed[i + 2] / 32767 + .235);
   }
-  const tilt = -8.5 * Math.PI / 180;
-  const ct = Math.cos(tilt), st = Math.sin(tilt);
   const rotation = new Float32Array(9);
+  function projectedTop(part) {
+    let top = -Infinity;
+    for (let i = 0; i < part.length; i += 3) {
+      const y = part[i] * rotation[1] + part[i + 1] * rotation[4] + part[i + 2] * rotation[7];
+      top = Math.max(top, y);
+    }
+    return top;
+  }
   let lastTurn;
+  // Use identical UVs for the local copy and the original. Never hold up
+  // the first frame or request a second texture on phones.
+  if (!phone && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 3485) {
+    upgradeTexture().catch(() => { /* The local texture remains active. */ });
+  }
+  async function upgradeTexture() {
+    const response = await fetch('/home-entrance/victory-original.jpg', { signal });
+    if (response.status !== 200) return;
+    const original = await createImageBitmap(await response.blob());
+    try {
+      if (signal.aborted || gl.isContextLost() || original.width !== 2300 || original.height !== 3485) return;
+      upload(original);
+      lastTurn = undefined;
+      schedule();
+    } finally { original.close(); }
+  }
   function draw(amount, width, density) {
     if (gl.isContextLost() || signal.aborted) return;
     const pw = Math.round(width * density), ph = Math.round(width * 4 / 3 * density);
@@ -146,16 +169,17 @@ export async function createVictory(photo, signal) {
     lastTurn = amount;
     const a = (184 - 34 * amount) * Math.PI / 180;
     const c = Math.cos(a), s = Math.sin(a);
+    // Lower the viewpoint into the turn to bring both wings into view.
+    // Compensate for foreshortening uniformly, without stretching the scan.
+    const tilt = (-8.5 - 14.5 * amount * amount) * Math.PI / 180;
+    const ct = Math.cos(tilt), st = Math.sin(tilt);
     rotation.set([-c, s * st, -s * ct, 0, ct, st, -s, -c * st, c * ct]);
-    let lowest = Infinity;
-    for (let i = 0; i < plinth.length; i += 3) {
-      const y = plinth[i] * rotation[1] + plinth[i + 1] * rotation[4] + plinth[i + 2] * rotation[7];
-      lowest = Math.min(lowest, y);
-    }
+    const rim = projectedTop(plinth);
+    const scale = (2 * .885 - .033) / (projectedTop(wings) - rim);
     gl.uniformMatrix3fv(view, false, rotation);
-    // Keep the sloping underside of the plinth below the screen. The lowest
-    // corner extends 2.8% past the edge in every pose, independent of DPR.
-    gl.uniform2f(origin, -.28 + .28 * amount * amount, -1.056 - 1.86 * lowest);
+    // Keep the front lip in the short bottom fade, hiding the underside.
+    gl.uniform1f(zoom, scale);
+    gl.uniform2f(origin, -.28 + .28 * amount * amount, -.967 - scale * rim);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.drawElements(gl.TRIANGLES, indices, gl.UNSIGNED_SHORT, 0);
     if (!canvas.isConnected && !signal.aborted) photo.before(canvas);

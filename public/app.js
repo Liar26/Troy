@@ -777,34 +777,34 @@
     function measure() {
       const { width, height } = wall.getBoundingClientRect();
       if (!width || !height) return;
-      // Keep both the full silhouette and the texture's native pixel detail.
       density = Math.min(window.devicePixelRatio || 1, 2);
-      const textureWidth = homePhone.matches ? 900 : 1086;
-      targetWidth = Math.min(textureWidth / density, height * .805, width * 1.14);
-      statue.style.setProperty('--limit', targetWidth + 'px');
+      // The scan fills 88.5% of its 3:4 canvas at every angle (victory.js).
+      const canvasWidth = height * .75 / .885;
+      targetWidth = canvasWidth * 1.15;
       distance = Math.max(1, hero.offsetHeight);
       const heading = title.getBoundingClientRect();
       const picture = $('.home-frame', hero)?.getBoundingClientRect() || heading;
       const top = hero.getBoundingClientRect().top;
-      const spaceBelow = (height - (picture.bottom - top) - 8) * .75;
+      const spaceBelow = Math.max(0, height - (picture.bottom - top) - 26) * .75;
       hold = 0;
+      let opening, left;
       if (homePhone.matches) {
-        // Start below the frame so the wing is visible even on narrow phones.
-        const w = Math.min(width * .52, height * .48, Math.max(width * .34, spaceBelow));
-        statue.style.setProperty('--opening-width', w + 'px');
+        opening = Math.min(width * .56, height * .60);
+        left = width - opening * .91;
       } else {
-        // On portrait tablets there is often more room below the painting
-        // than beside it. Leave clearance for the title in either placement.
-        const bottom = heading.bottom - top;
-        const edge = width - parseFloat(getComputedStyle(statue).right);
-        const alongside = (edge - Math.max(heading.right, picture.right) - 28) / .89;
-        const below = Math.min(width * .31, spaceBelow);
-        const w = Math.min(height * .66, Math.max(width * .16, alongside, below));
-        statue.style.setProperty('--opening-width', w + 'px');
-        hold = bottom / distance;
+        // At the starting angle the left edge of the plinth is 12.9% into
+        // the canvas. Keep the whole base in view, allowing the wing to bleed.
+        const clear = Math.max(heading.right, picture.right) + 26;
+        const edge = width - width * .01;
+        const beside = Math.max(0, (edge - clear) / .5);
+        const below = Math.min(width * .42, spaceBelow);
+        opening = Math.min(canvasWidth * .88, Math.max(beside, below));
+        left = Math.max(edge - opening, opening > beside ? 0 : clear - opening * .125);
+        hold = (heading.bottom - top) / distance;
       }
+      statue.style.setProperty('--opening-width', opening + 'px');
+      statue.style.left = left + 'px';
       box = statue.getBoundingClientRect();
-      if (!box.width) return;
       dx = (width - targetWidth) / 2 - box.left;
       schedule();
     }
@@ -852,7 +852,7 @@
       try {
         const { createVictory } = await import('./victory.js');
         if (signal.aborted) return;
-        const model = await createVictory(photo, signal);
+        const model = await createVictory(photo, signal, homePhone.matches, schedule);
         if (signal.aborted) return model?.destroy();
         renderer = model;
         schedule();
@@ -2321,6 +2321,7 @@ ${troyDailyReflection(p)}
   let last = scrollY(), desktop = fine.matches, hover = false, touchVisible = false;
   const sync = () => {
     const shown = scrollY() <= top || (desktop ? hover : touchVisible);
+    header.toggleAttribute('data-scrolled', scrollY() > 0);
     header.setAttribute('data-troy-auto-nav', shown ? 'visible' : 'hidden');
   };
   const mode = (mouse) => {

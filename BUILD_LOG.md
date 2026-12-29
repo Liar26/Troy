@@ -197,3 +197,9 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 - Removed the floor, seam and shadow. The lowest point of the rotating plinth stays at the bottom of the continuous wall with a short fade.
 - Resized the WebGL buffer with the statue at up to 2× device density. Kept mipmaps and enabled up to 8× anisotropic filtering. Capped zoom at the existing 1086 × 1448 photo's resolution and made a 900 × 1200 copy for phones. No new external photo was used.
 - Checked bottom-row coverage during forward and reverse scrolls in Edge at 320, 390, 768 and 1440 px. Also checked reduced motion, the still photo, slow frames and landscape orientation.
+
+## 2026-12-29 — Larger Home statue and sharper marble
+
+- Framed the grounded statue at up to 88% of desktop height and 115% on scroll. Adjusted the camera through the turn, kept the stone visible behind the sections and set the Legends card backgrounds to 65% opacity. The Home header hides or has a solid background when scrolled.
+- Remapped the existing scan to Marie-Lan Nguyen’s public-domain photograph. Phones use a local 1320 × 2000 copy. Desktops can load the 2300 × 3485 original through a fixed, cached server request. The test network could not reach Commons, so visual checks used the local texture.
+- Checked forward and reverse scrolling at 1440 and 390 px in Edge at 1× and 2× density. The base stayed at the bottom and the desktop opening left 28 px of clearance. Checked narrow screens, reduced motion, the still fallback and server cache and error handling.
