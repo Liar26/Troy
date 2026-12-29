@@ -228,7 +228,7 @@ body.home-page {
 }
 /* The transparent margin below the photographed base is just under 2%. */
 .home-victory img {
-  filter: grayscale(1) brightness(1.18);
+  filter: brightness(.63) contrast(.85) sepia(.09);
   transform: translateY(2%) rotateY(var(--yaw));
 }
 .home-victory canvas + img { visibility: hidden; }

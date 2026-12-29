@@ -214,3 +214,8 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 
 - Queried Commons imageinfo in batches of ten with a 1.2 second pause, fetching only metadata. Saved 1,817 addresses for 1920 px images and 1,199 for smaller originals. All card and painting page addresses stayed unchanged.
 - Zoom keeps the current image until the replacement loads. Download retries the page image on failure. Checked both paths in Edge at 1440 and 390 px using local fixtures, including early clicks, failures and smaller originals. No live image downloads were performed for this change.
+
+## 2026-12-29 — Stage 3c Winged Victory colour
+
+- Matched the Home sculpture to the warm stone reference with muted beige highlights and brown shadows. Adjusted both the WebGL material and the still photo, keeping the existing framing and scroll motion.
+- Checked the opening, turn and lower view in Edge at 1440 and 390 px with the local texture. Verified the still fallback and found no rendering errors or sideways overflow.

@@ -51,11 +51,11 @@ const fragment = `#version 300 es
     float pigment = dot(texture(photograph, mapping.xy, -.25).rgb, luminance);
     float soft = dot(texture(photograph, mapping.xy, 1.6).rgb, luminance);
     float relief = pigment + clamp(.5 * (pigment - soft), -.08, .08);
-    // Use the photograph for relief only. Cool reflected light in the folds
-    // gives way to soft ivory highlights on the raised marble.
+    // Keep the scan's relief, with warm umber folds and muted stone highlights.
     float value = mix(light, .22 + .83 * relief, .66 * mapping.z);
     value *= .78 + .22 * ambient;
-    vec3 marble = mix(vec3(.10,.125,.165), vec3(1.,.997,.956), smoothstep(.02, 1.02, value));
+    float tone = pow(clamp(value, 0., 1.), 1.75);
+    vec3 marble = mix(vec3(.122,.086,.043), vec3(.635,.598,.546), tone);
     float line = dot(stone, vec3(24.,16.,-9.)) + .8 * sin(43. * stone.y + 12. * stone.z)
                + .13 * sin(106. * (stone.x + stone.y));
     float vein = (1. - smoothstep(.0,.07,abs(sin(line)))) * .022;
