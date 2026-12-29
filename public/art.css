@@ -1,8 +1,8 @@
 /* Inter, self-hosted (SIL Open Font License, see /fonts/Inter-LICENSE.txt): no request ever goes to Google */
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 200; font-display: swap; src: url("/fonts/inter-latin-200-normal.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 300; font-display: swap; src: url("/fonts/inter-latin-300-normal.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/inter-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/inter-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 200; font-display: swap; src: url("/fonts/inter-latin-200-normal.woff2?v=4") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 300; font-display: swap; src: url("/fonts/inter-latin-300-normal.woff2?v=4") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/inter-latin-400-normal.woff2?v=4") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/inter-latin-500-normal.woff2?v=4") format("woff2"); }
 
 :root {
   --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -26,17 +26,16 @@ html { scroll-behavior: smooth; }
 body { overflow-x: clip; transition: background-color .6s var(--ease), color .6s var(--ease); }
 
 /* ---------- type ---------- */
-h1, h2, h3, .page-head h1, .section-head h2, .today-info h3, .streak .num, .modal-info h2, .prose h2 {
+h1, h2, h3, .page-head h1, .section-head h2, .today-info h3, .modal-info h2, .prose h2 {
   font-family: var(--font); font-weight: 300; letter-spacing: -.025em;
 }
 .page-head h1 { letter-spacing: -.035em; line-height: 1; }
 
-.streak .num { font-weight: 200; letter-spacing: -.05em; color: var(--text); }
 .prose h2 { font-weight: 400; font-size: 1.2rem; letter-spacing: -.01em; }
 .eyebrow { color: var(--muted); letter-spacing: .14em; }
 
 /* ---------- header ---------- */
-.nav a:hover, .saves-link:hover { color: var(--accent); }
+.nav a:hover { color: var(--accent); }
 
 @media (max-width: 760px) { .controls { gap: 12px; } }
 
@@ -100,18 +99,6 @@ h1, h2, h3, .page-head h1, .section-head h2, .today-info h3, .streak .num, .moda
 .chip:hover { transform: scale(1.15); }
 .chip[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--text); }
 
-/* ---------- collections ---------- */
-.col-bar { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; }
-.tab { font: inherit; font-size: .85rem; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; transition: all .3s var(--ease); }
-.tab span { opacity: .6; margin-left: 4px; }
-.tab:hover, .tab[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
-.tab-new { border-style: dashed; }
-.col-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-bottom: 6px; }
-label.btn { cursor: pointer; }
-.backup { margin: 40px 0 90px; padding-top: 28px; border-top: 1px solid var(--line); max-width: 60ch; }
-.backup h2 { font-size: 1.1rem; font-weight: 400; margin-bottom: 8px; }
-.backup p { margin-bottom: 16px; }
-
 /* ---------- painting window extras ---------- */
 .modal-panel { position: relative; }
 .zoom-hit { display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: zoom-in; max-width: 100%; }
@@ -119,13 +106,6 @@ label.btn { cursor: pointer; }
 .m-nav:hover { color: var(--accent); border-color: var(--accent); }
 .m-nav.prev { left: 12px; } .m-nav.next { right: 12px; }
 @media (max-width: 760px) { .m-nav { top: auto; bottom: 14px; transform: none; width: 40px; height: 40px; } .m-nav.prev { left: 14px; } .m-nav.next { right: 14px; } }
-.pop-wrap { position: relative; display: inline-block; }
-.col-pop { position: absolute; z-index: 5; bottom: calc(100% + 8px); left: 0; min-width: 220px; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 20px 40px -20px var(--shadow); display: grid; max-height: 260px; overflow: auto; }
-.col-pop[hidden] { display: none; }
-.pop-item { display: flex; gap: 10px; align-items: center; text-align: left; font: inherit; font-size: .9rem; color: var(--text); background: none; border: 0; padding: 10px 14px; cursor: pointer; }
-.pop-item:hover { background: var(--surface); color: var(--accent); }
-.pop-item .tick { width: 14px; color: var(--accent); }
-.pop-new { border-top: 1px solid var(--line); color: var(--muted); }
 .related h3 { font-size: .8rem; font-weight: 400; letter-spacing: .12em; color: var(--muted); margin-bottom: 10px; }
 .rel-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
 .rel-row a { flex: none; }
@@ -254,20 +234,17 @@ body {
     font-weight: 400;
 }
 
-.nav a,
-.saves-link {
+.nav a {
     color: var(--lab-readable);
     font-weight: 400;
 }
 
-.nav a[aria-current="page"],
-.saves-link[aria-current="page"] {
+.nav a[aria-current="page"] {
     color: var(--text);
     font-weight: 500;
 }
 
-.nav a:hover,
-.saves-link:hover {
+.nav a:hover {
     color: var(--accent);
 }
 
@@ -367,15 +344,12 @@ body {
     border-color: var(--lab-control);
 }
 
-.btn:not(.btn-primary),
-.tab {
+.btn:not(.btn-primary) {
     border-color: var(--lab-control);
 }
 
 .field:hover,
-.btn:not(.btn-primary):hover,
-.tab:hover,
-.tab[aria-pressed="true"] {
+.btn:not(.btn-primary):hover {
     border-color: var(--accent);
 }
 
@@ -557,15 +531,13 @@ body {
 
 .btn,
 .btn-primary,
-.tab,
 .lab-refine-grid .btn,
 .field:not(textarea),
 .lab-explore-tools .field:not(textarea) {
     border-radius: 999px;
 }
 
-.btn,
-.tab {
+.btn {
     padding-inline: 20px;
 }
 
@@ -658,18 +630,6 @@ textarea.field {
         border-radius: 999px;
         min-height: 42px;
         font-size: .85rem;
-    }
-
-    .modal-info .actions [data-save] {
-        background: var(--text);
-        color: var(--bg);
-        border-color: var(--text);
-    }
-
-    .modal-info .actions [data-save][aria-pressed="true"] {
-        background: var(--accent);
-        color: var(--accent-ink);
-        border-color: var(--accent);
     }
 
     .modal-close {
@@ -872,45 +832,6 @@ textarea.field {
     align-items: center;
 }
 
-.ritual-body {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 28px;
-    padding-block: 36px;
-}
-
-.lab-ritual-stat {
-    display: grid;
-    gap: 10px;
-    min-width: 0;
-}
-
-.lab-ritual-stat + .lab-ritual-stat {
-    border-left: 1px solid var(--line);
-    padding-left: clamp(12px, 3vw, 36px);
-}
-
-.lab-stat-num {
-    font-size: clamp(2rem, 4vw, 3.5rem);
-    font-weight: 300;
-    line-height: 1;
-    letter-spacing: -.04em;
-    font-variant-numeric: tabular-nums;
-}
-
-.lab-stat-label {
-    color: var(--muted);
-    font-size: .85rem;
-}
-
-.lab-ritual-note {
-    grid-column: 1 / -1;
-    color: var(--muted);
-    font-size: .9rem;
-    line-height: 1.7;
-    padding-top: 18px;
-}
-
 @media (min-width: 900px) {
     .today-grid {
         grid-template-columns:
@@ -921,18 +842,6 @@ textarea.field {
 @media (max-width: 600px) {
     .today-grid .frame img {
         max-height: 58vh;
-    }
-
-    .ritual-body {
-        gap: 12px;
-    }
-
-    .lab-ritual-stat + .lab-ritual-stat {
-        padding-left: 12px;
-    }
-
-    .lab-stat-label {
-        font-size: .75rem;
     }
 }
 
@@ -1143,8 +1052,9 @@ textarea.field {
     padding-block: 6px 18px;
 }
 
+.tl-row { --painting-height: clamp(140px, 18vw, 220px); }
 .tl-item img {
-    height: clamp(140px, 18vw, 220px);
+    height: var(--painting-height);
     width: auto;
     object-fit: contain;
 }
@@ -1162,10 +1072,6 @@ textarea.field {
 }
 
 @media (max-width: 760px) {
-    .tl-item img {
-        height: 160px;
-    }
-
     .tl-strip {
         gap: 16px;
     }
@@ -1270,181 +1176,10 @@ textarea.field {
     }
 }
 
+.artist-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-block: 20px 12px; }
+.artist-actions .btn { min-height: 44px; border-radius: 999px; font-size: .85rem; }
+
 /* END TROY LAB ARTISTS 10C */
-
-/* TROY LAB COLLECTIONS 11 */
-
-/* Private and shared collection headings */
-
-.container:has(> .col-bar) .page-head,
-.container:has(> .col-actions #shared-keep) .page-head {
-    padding-top: clamp(32px, 5vw, 64px);
-}
-
-.container:has(> .col-bar) .page-head h1,
-.container:has(> .col-actions #shared-keep) .page-head h1 {
-    font-size: clamp(2.5rem, 4.5vw, 3.5rem);
-    font-weight: 300;
-    letter-spacing: -.04em;
-    overflow-wrap: anywhere;
-}
-
-.container:has(> .col-bar) .page-head p {
-    font-weight: 400;
-    line-height: 1.7;
-}
-
-/* Collection selection */
-
-.col-bar {
-    gap: 10px;
-    padding-block: 12px 24px;
-    border-bottom: 1px solid var(--line);
-}
-
-.col-bar .tab {
-    min-height: 44px;
-    max-width: 100%;
-    padding: 10px 20px;
-    border-radius: 999px;
-    font-weight: 400;
-    overflow-wrap: anywhere;
-}
-
-.col-bar .tab[aria-pressed="true"] {
-    color: var(--bg);
-    background: var(--text);
-    border-color: var(--text);
-    font-weight: 500;
-}
-
-.col-bar .tab span {
-    opacity: .8;
-    font-variant-numeric: tabular-nums;
-}
-
-.col-bar .tab-new {
-    border-style: dashed;
-}
-
-/* Collection controls */
-
-.container > .col-actions {
-    gap: 10px;
-    padding-block: 20px 12px;
-}
-
-.col-actions .btn {
-    min-height: 44px;
-    border-radius: 999px;
-    font-size: .85rem;
-}
-
-.col-actions #col-del {
-    color: var(--muted);
-}
-
-.col-actions #col-del:hover {
-    color: var(--text);
-    border-color: var(--text);
-}
-
-/* Private gallery presentation */
-
-.container:has(> .col-bar) .masonry,
-.container:has(> .col-actions #shared-keep) .masonry {
-    column-gap: 30px;
-}
-
-.container:has(> .col-bar) .card,
-.container:has(> .col-actions #shared-keep) .card {
-    margin-bottom: 32px;
-}
-
-.container:has(> .col-bar) .card figcaption,
-.container:has(> .col-actions #shared-keep) .card figcaption {
-    padding-top: 12px;
-}
-
-.container:has(> .col-bar) .card .t {
-    font-weight: 500;
-    line-height: 1.5;
-}
-
-.container:has(> .col-bar) .card .m {
-    color: var(--muted);
-    margin-top: 5px;
-}
-
-.container:has(> .col-bar) .ph:hover img,
-.container:has(> .col-actions #shared-keep) .ph:hover img {
-    transform: none;
-}
-
-.container:has(> .col-bar) .count {
-    padding-block: 12px 24px;
-}
-
-/* Collection backup */
-
-.backup {
-    max-width: none;
-    margin-block: 48px 64px;
-    padding-block: 28px;
-    border-top: 1px solid var(--line);
-}
-
-.backup h2 {
-    font-size: clamp(1.3rem, 2vw, 1.65rem);
-    font-weight: 300;
-    margin-bottom: 14px;
-}
-
-.backup p {
-    max-width: 62ch;
-    font-size: .9rem;
-    line-height: 1.8;
-}
-
-.backup .col-actions {
-    padding-top: 8px;
-    gap: 12px;
-}
-
-.col-bar .tab:focus-visible,
-.col-actions .btn:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-}
-
-@media (min-width: 880px) {
-    .container:has(> .col-bar) .masonry,
-    .container:has(> .col-actions #shared-keep) .masonry {
-        columns: 3;
-    }
-}
-
-@media (max-width: 600px) {
-    .col-bar {
-        gap: 8px;
-    }
-
-    .col-bar .tab {
-        padding-inline: 14px;
-        font-size: .8rem;
-    }
-
-    .container:has(> .col-bar) .masonry,
-    .container:has(> .col-actions #shared-keep) .masonry {
-        column-gap: 16px;
-    }
-
-    .backup {
-        margin-block: 32px 48px;
-    }
-}
-
-/* END TROY LAB COLLECTIONS 11 */
 
 /* TROY LAB MOBILE 12 */
 
@@ -1495,13 +1230,6 @@ textarea.field {
         height: 44px;
     }
 
-    .controls .saves-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        min-height: 44px;
-    }
-
     .site-header .nav,
     body.hdr-searching .site-header .nav {
         display: flex;
@@ -1542,7 +1270,6 @@ textarea.field {
     /* Discovery controls */
 
     .btn,
-    .tab,
     .field {
         min-height: 44px;
         max-width: 100%;
@@ -1710,11 +1437,6 @@ textarea.field {
         height: 44px;
     }
 
-    .controls .saves-link {
-        font-size: .75rem;
-        min-height: 44px;
-    }
-
     /* Fit every navigation link */
 
     .site-header .nav,
@@ -1832,14 +1554,12 @@ textarea.field {
 
     /* Smaller gallery cards */
 
-    .container:has(> .lab-explore-tools) .masonry,
-    .container:has(> .col-bar) .masonry {
+    .container:has(> .lab-explore-tools) .masonry {
         columns: 2;
         column-gap: 12px;
     }
 
-    .container:has(> .lab-explore-tools) .card,
-    .container:has(> .col-bar) .card {
+    .container:has(> .lab-explore-tools) .card {
         margin-bottom: 22px;
     }
 
@@ -1862,13 +1582,6 @@ textarea.field {
         font-size: .72rem;
         line-height: 1.4;
         overflow-wrap: anywhere;
-    }
-
-    .card figcaption .icon-btn {
-        width: 44px;
-        min-width: 44px;
-        height: 44px;
-        flex-shrink: 0;
     }
 
     /* Compact artist directory */
@@ -1907,9 +1620,7 @@ textarea.field {
 
     /* Smaller Timeline and Today */
 
-    .tl-item img {
-        height: 145px;
-    }
+    .tl-row { --painting-height: 145px; }
 
     .tl-strip {
         gap: 14px;
@@ -1923,10 +1634,6 @@ textarea.field {
         font-size: 1.7rem;
     }
 
-    .lab-stat-num {
-        font-size: 1.8rem;
-    }
-
 }
 
 /* Extra-small phones */
@@ -1938,8 +1645,7 @@ textarea.field {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    .container:has(> .lab-explore-tools) .masonry,
-    .container:has(> .col-bar) .masonry {
+    .container:has(> .lab-explore-tools) .masonry {
         columns: 1;
     }
 
@@ -1978,7 +1684,6 @@ textarea.field {
 
 /* Consistent focus */
 
-.tab:focus-visible,
 .chip:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
@@ -2025,8 +1730,7 @@ textarea.field {
 
 .container:has(> .lab-explore-tools) .page-head,
 .container:has(> .artist-list) .page-head,
-.container:has(> .tl-sec) .page-head,
-.container:has(> .col-bar) .page-head {
+.container:has(> .tl-sec) .page-head {
     padding-top: clamp(26px, 3vw, 46px);
     padding-bottom: 18px;
 }
@@ -2034,8 +1738,7 @@ textarea.field {
 #view .page-head h1,
 .container:has(> .lab-explore-tools) .page-head h1,
 .container:has(> .artist-list) .page-head h1,
-.container:has(> .tl-sec) .page-head h1,
-.container:has(> .col-bar) .page-head h1 {
+.container:has(> .tl-sec) .page-head h1 {
     font-size: clamp(2.4rem, 4.4vw, 4rem);
     line-height: 1.06;
 }
@@ -2043,8 +1746,7 @@ textarea.field {
 #view .page-head p,
 .container:has(> .lab-explore-tools) .page-head p,
 .container:has(> .artist-list) .page-head p,
-.container:has(> .tl-sec) .page-head p,
-.container:has(> .col-bar) .page-head p {
+.container:has(> .tl-sec) .page-head p {
     font-size: .98rem;
     line-height: 1.65;
     max-width: 36ch;
@@ -2081,8 +1783,7 @@ textarea.field {
         margin-left: auto;
     }
 
-    .controls .icon-btn,
-.controls .saves-link {
+    .controls .icon-btn {
         min-height: 40px;
         height: 40px;
     }
@@ -2090,10 +1791,6 @@ textarea.field {
     .controls .icon-btn {
         width: 40px;
         padding: 0;
-    }
-
-    .controls .saves-link {
-        font-size: .74rem;
     }
 
     .site-header .nav,
@@ -2205,15 +1902,9 @@ textarea.field {
     height: 40px;
 }
 
-.site-header .saves-link {
-    min-height: 40px;
-    font-size: .82rem;
-}
-
 .container:has(> .lab-explore-tools) .page-head,
 .container:has(> .artist-list) .page-head,
 .container:has(> .tl-sec) .page-head,
-.container:has(> .col-bar) .page-head,
 #view .page-head {
     padding-top: 22px;
     padding-bottom: 14px;
@@ -2222,8 +1913,7 @@ textarea.field {
 #view .page-head h1,
 .container:has(> .lab-explore-tools) .page-head h1,
 .container:has(> .artist-list) .page-head h1,
-.container:has(> .tl-sec) .page-head h1,
-.container:has(> .col-bar) .page-head h1 {
+.container:has(> .tl-sec) .page-head h1 {
     font-size: clamp(2.2rem, 4vw, 3.7rem);
     line-height: 1.05;
 }
@@ -2231,8 +1921,7 @@ textarea.field {
 #view .page-head p,
 .container:has(> .lab-explore-tools) .page-head p,
 .container:has(> .artist-list) .page-head p,
-.container:has(> .tl-sec) .page-head p,
-.container:has(> .col-bar) .page-head p {
+.container:has(> .tl-sec) .page-head p {
     font-size: .95rem;
     line-height: 1.6;
 }
@@ -2259,8 +1948,7 @@ textarea.field {
         margin-left: auto;
     }
 
-    .controls .icon-btn,
-.controls .saves-link {
+    .controls .icon-btn {
         min-height: 38px;
         height: 38px;
     }
@@ -2269,11 +1957,6 @@ textarea.field {
         width: auto;
         min-width: 38px;
         padding-inline: 10px;
-    }
-
-    .controls .saves-link {
-        font-size: .72rem;
-        min-width: 0;
     }
 
     .site-header .nav,
@@ -2365,7 +2048,6 @@ textarea.field {
 }
 
 .site-header .lab-controls .icon-btn,
-.site-header .lab-controls .lab-saves,
 .lab-settings > summary {
     position: relative;
     display: grid;
@@ -2384,35 +2066,10 @@ textarea.field {
 }
 
 .site-header .lab-controls .icon-btn:hover,
-.site-header .lab-controls .lab-saves:hover,
 .lab-settings > summary:hover,
 .lab-settings[open] > summary {
     color: var(--text);
     background: var(--surface);
-}
-
-.lab-saves[aria-current="page"] {
-    color: var(--text) !important;
-}
-
-.lab-saves #saves-count {
-    position: absolute;
-    top: 3px;
-    right: 1px;
-    font-size: .65rem;
-    color: var(--accent);
-    background: var(--bg);
-    padding: 1px 3px;
-    border-radius: 999px;
-}
-
-.lab-sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
 }
 
 /* Settings dropdown */
@@ -2677,12 +2334,21 @@ textarea.field {
 #legend-count:empty { display: none; }
 .container > #count:empty + #grid { margin-top: 16px; }
 .btn.show-more { display: flex; margin: 16px auto 40px; overflow-anchor: none; }
+.tl-row { display: flex; align-items: flex-start; }
+.tl-row .tl-strip { flex: 1; min-width: 0; }
+.tl-row .show-more {
+    flex: none;
+    margin: calc(6px + var(--painting-height) / 2) 0 0 clamp(12px, 2vw, 24px);
+    transform: translateY(-50%);
+    min-height: 44px;
+}
+@media (max-width: 760px) {
+    .tl-row .show-more { padding-inline: 12px; font-size: .82rem; }
+}
 .artist-list:has(+ .show-more) { margin-bottom: 24px; }
 .artist-list .artist-row { grid-template-columns: 54px minmax(0, 1fr); grid-template-areas: "portrait name" "portrait nationality"; }
 .artist-row .lab-portrait-placeholder[hidden] { display: none !important; }
 @media (max-width: 600px) { .artist-list .artist-row { grid-template-columns: 42px minmax(0, 1fr); } }
-
-.ritual-body:has(> .lab-ritual-note:only-child) { grid-template-columns: 1fr; padding-block: 12px; }
 
 /* TROY DAILY READING V1 */
 .today-info .troy-daily-reading { max-width: 48ch; color: var(--text); overflow-wrap: anywhere; }
@@ -2691,42 +2357,4 @@ textarea.field {
 .today-info .troy-daily-reading p { margin: 0; font: inherit; color: inherit; }
 /* TROY DAILY READING V1 END */
 
-.troy-daily-ritual .section-head { margin-bottom: clamp(16px,2.5vw,26px); }
-.troy-daily-ritual .troy-ritual-body {
-  align-items: center;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: clamp(20px,4vw,60px);
-  padding-block: clamp(24px,3.5vw,44px) clamp(18px,2.5vw,32px);
-}
-.troy-ritual-copy { min-width: 0; display: grid; gap: 10px; justify-items: start; }
-.troy-ritual-copy > p { color: var(--lab-readable, var(--muted)); line-height: 1.6; }
-.troy-ritual-copy .troy-ritual-visited { font-size: 1.025rem; font-weight: 500; color: var(--text); display: inline-flex; gap: .5em; align-items: center; }
-.troy-ritual-visited span { color: var(--accent); }
-.troy-ritual-copy .btn { margin-top: 6px; max-width: 100%; white-space: normal; }
-.troy-ritual-stats {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  margin: 0;
-  padding: clamp(17px, 2.4vw, 30px) 0;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--bg) 94%, var(--text));
-}
-.troy-ritual-stats > div { min-width: 0; padding-inline: clamp(12px,2.4vw,28px); }
-.troy-ritual-stats > div + div { border-left: 1px solid var(--line); }
-.troy-ritual-stats dt { color: var(--lab-readable,var(--muted)); font-size: .86rem; line-height: 1.4; }
-.troy-ritual-stats dd {
-  margin: 12px 0 0;
-  color: var(--text);
-  font-size: clamp(1.9rem, 3.6vw, 3rem);
-  font-weight: 300;
-  line-height: 1;
-  letter-spacing: -.045em;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.troy-ritual-stats dd span { font-size: .85rem; letter-spacing: 0; color: var(--muted); }
 #troy-today-selection { scroll-margin-top: 80px; }
-@media (max-width: 680px) {
-  .troy-daily-ritual .troy-ritual-body { grid-template-columns: 1fr; gap: 22px; }
-}

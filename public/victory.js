@@ -88,10 +88,10 @@ const fragment = `#version 300 es
     color = vec4(marble, 1.);
   }`;
 
-export async function createVictory(photo, signal, phone, schedule) {
+export async function createVictory(photo, signal, phone, schedule, canUpgrade) {
   const detail = new Image();
-  detail.src = '/home-entrance/victory-nguyen.jpg';
-  const response = await fetch('/home-entrance/winged-victory.bin', { signal });
+  detail.src = '/home-entrance/victory-nguyen.jpg?v=4';
+  const response = await fetch('/home-entrance/winged-victory.bin?v=4', { signal });
   if (!response.ok) return null;
   const [data, decoded, hasStill] = await Promise.all([
     response.arrayBuffer(), detail.decode().then(() => true, () => false),
@@ -189,7 +189,9 @@ export async function createVictory(photo, signal, phone, schedule) {
     upgradeTexture().catch(() => { /* The local texture remains active. */ });
   }
   async function upgradeTexture() {
-    const response = await fetch('/home-entrance/victory-original.jpg', { signal });
+    await canUpgrade;
+    if (signal.aborted || gl.isContextLost()) return;
+    const response = await fetch('/home-entrance/victory-original.jpg?v=4', { signal, priority: 'low' });
     if (response.status !== 200) return;
     const original = await createImageBitmap(await response.blob());
     try {

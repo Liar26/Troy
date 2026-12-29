@@ -21,12 +21,14 @@ html.intro-playing { overflow: hidden; }
 #pre {
   position: fixed; inset: 0; z-index: 1000;
   background: #000; display: grid; place-items: center;
-  cursor: pointer; transition: opacity .45s;
+  transition: opacity .45s;
 }
 #pre.gone { opacity: 0; visibility: hidden; transition: opacity .45s, visibility 0s .45s; }
 #pre canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #pre .mark { --h: 34px; --gap: 52px; color: #fff; opacity: 0; transition: opacity .7s; }
 #pre.solid .mark { opacity: 1; }
+#pre.still .mark, #pre.still canvas { transition: none; }
+#pre.still canvas { display: none; }
 #pre.solid canvas { opacity: 0; transition: opacity .7s; }
 @media (max-width: 480px) {
   #pre .mark { --h: 25px; --gap: min(36px, 7.4vw); }
@@ -47,16 +49,16 @@ html.intro-playing { overflow: hidden; }
 body:not(:has(.medusa-story)) .site-header[data-troy-auto-nav="hidden"]:not(:has(:focus-visible, .hdr-search:focus-within, .lab-settings[open])) {
   opacity: 0; pointer-events: none;
 }
-.mobile-links, .menu-saves { display: none; }
+.mobile-links { display: none; }
 .site-header .nav a {
   display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
   color: var(--sub); font: 400 14px/1.6 var(--font); letter-spacing: normal; padding: 0;
 }
 .site-header .nav a:is(:hover, [aria-current="page"]) { color: var(--ink); }
-.site-header .lab-controls > :is(.icon-btn, .lab-saves),
+.site-header .lab-controls > .icon-btn,
 .site-header .lab-settings > summary { color: var(--ink); }
 /* Keep the lettering and icons readable over artwork without shading the bar. */
-.site-header :is(.wordmark, .nav, .lab-controls > .icon-btn, .lab-saves, .lab-settings > summary) {
+.site-header :is(.wordmark, .nav, .lab-controls > .icon-btn, .lab-settings > summary) {
   filter: drop-shadow(0 0 1px var(--bg)) drop-shadow(0 1px 2px var(--bg));
 }
 @media (min-width: 761px) {
@@ -76,10 +78,9 @@ body:not(:has(.medusa-story)) .site-header[data-troy-auto-nav="hidden"]:not(:has
   body .site-header .header-inner { flex-wrap: nowrap; padding: 14px var(--home-pad); }
   .site-header .nav, body.hdr-searching .site-header .nav { display: none; }
   .site-header .lab-controls { margin-right: -11px; }
-  .site-header .lab-controls > :is(.icon-btn, .lab-saves) { display: none; }
+  .site-header .lab-controls > .icon-btn { display: none; }
   .mobile-links { display: grid; }
-  .menu-saves { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-  .mobile-links a, .menu-saves { display: flex; align-items: center; min-height: 44px; }
+  .mobile-links a { display: flex; align-items: center; min-height: 44px; }
   .site-header .lab-settings-panel { position: absolute; top: 100%; right: 0; }
 }
 @media (max-width: 760px) and (max-height: 600px) {
@@ -92,7 +93,7 @@ body:not(:has(.medusa-story)) .site-header[data-troy-auto-nav="hidden"]:not(:has
     grid-template-columns: 1fr 1fr; gap: 2px 20px;
   }
   .mobile-links { grid-row: 1 / 6; }
-  .menu-saves, .lab-settings-links { padding-block: 0; }
+  .lab-settings-links { padding-block: 0; }
 }
 
 /* Non-Home routes share one quiet backdrop until the next reload. A separate
@@ -106,7 +107,7 @@ body:not(:has(.medusa-story)) .site-header[data-troy-auto-nav="hidden"]:not(:has
   [data-wash]::before {
     background: var(--pigment);
     opacity: .28;
-    mask: url("/wash.svg") center / 100% 100% no-repeat;
+    mask: url("/wash.svg?v=4") center / 100% 100% no-repeat;
     transform: var(--orientation, none);
   }
   [data-wash="tide"] {
@@ -201,7 +202,7 @@ body.home-page {
   mask-image: linear-gradient(to top, transparent, #000 clamp(12px, 2.4vh, 28px));
 }
 .home-light {
-  --wall-image: url("/home-entrance/quiet-wall-dark.webp");
+  --wall-image: url("/home-entrance/quiet-wall-dark.webp?v=4");
   --wall-fallback: #302b27;
   position: absolute; inset: 0;
   background: var(--wall-fallback) var(--wall-image) center top / 100% 100% no-repeat;
@@ -241,7 +242,7 @@ body.home-page {
 }
 
 :root[data-theme="light"] .home-light {
-  --wall-image: url("/home-entrance/quiet-wall-light.webp");
+  --wall-image: url("/home-entrance/quiet-wall-light.webp?v=4");
   --wall-fallback: #d9d2c6;
 }
 :root[data-theme="dark"] .home-page :is(.home-head, .home-today > div, .home-visit, .home-outro .section-head, .home-hero figcaption) {
@@ -266,8 +267,7 @@ body.home-page {
   background: var(--surface); color: var(--muted); font-size: .825rem;
   height: 100%; width: 100%; padding: 8px;
 }
-.tl-item .missing-art { display: grid; margin: 0; height: clamp(140px, 18vw, 220px); width: auto; }
-@media (max-width: 760px) { .tl-item .missing-art { height: 145px; } }
+.tl-item .missing-art { display: grid; margin: 0; height: var(--painting-height); width: auto; }
 .rel-row .missing-art { height: 84px; width: 100px; }
 
 .home-block { padding: clamp(64px, 6vw, 86px) var(--home-pad); }
@@ -341,7 +341,6 @@ body.home-page {
   border-top: 1px solid var(--home-line); padding: 32px 0;
 }
 .home-visit p { color: var(--sub); }
-.home-visit strong { color: var(--ink); font-weight: 500; }
 @media (max-width: 900px) {
   .home-visit { flex-direction: column; text-align: center; }
   .home-visit p { text-wrap: balance; }

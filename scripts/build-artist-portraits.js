@@ -13,11 +13,19 @@ const norm = n => String(n || '').normalize('NFD').replace(/\p{M}/gu, '').toLowe
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const read = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { if (e.code === 'ENOENT' && fallback !== undefined) return fallback; throw e; } };
 function write(f, data) { fs.writeFileSync(f + '.tmp', JSON.stringify(data, null, 2) + '\n'); fs.renameSync(f + '.tmp', f); }
+// Match the gallery's canonical artist links so a refresh doesn't recreate copies.
+const portraitAliases = new Map([
+  ['joseph-mallord-william-turner', 'j-m-w-turner'],
+  ['joseph-mallord-w-turner', 'j-m-w-turner'],
+  ['caravaggio-michelangelo-merisi', 'caravaggio'],
+  ['michelangelo-merisi-da-caravaggio', 'caravaggio']
+]);
 function groups(list) {
   const map = new Map();
   for (const p of list) {
     if (typeof p.artist !== 'string' || !slug(p.artist)) continue;
-    const k = slug(p.artist);
+    const key = slug(p.artist);
+    const k = portraitAliases.get(key) || key;
     if (!map.has(k)) map.set(k, { key: k, name: p.artist, names: new Set(), list: [] });
     const a = map.get(k); a.names.add(p.artist); a.list.push(p);
   }
@@ -136,11 +144,6 @@ const recovery = {
     "kind": "self-portrait"
   },
   "j-m-w-turner": {
-    "file": "Turner selfportrait.jpg",
-    "creator": "J. M. W. Turner",
-    "kind": "self-portrait"
-  },
-  "joseph-mallord-william-turner": {
     "file": "Turner selfportrait.jpg",
     "creator": "J. M. W. Turner",
     "kind": "self-portrait"
@@ -392,8 +395,7 @@ Object.assign(recovery,recoveryV5);
 const recoveryAliases = {
   "botticelli": "sandro-botticelli",
   "botticelli-alessandro-di-mariano-filipepi": "sandro-botticelli",
-  "gerard-ter-borch-the-younger": "gerard-ter-borch",
-  "caravaggio-michelangelo-merisi": "caravaggio"
+  "gerard-ter-borch-the-younger": "gerard-ter-borch"
 };
 const blocked = new Map();
 const hosts = new Set(['en.wikipedia.org','www.wikidata.org','commons.wikimedia.org','upload.wikimedia.org','thumb.wikimedia.org','collectionapi.metmuseum.org','images.metmuseum.org','openaccess-api.clevelandart.org','openaccess-cdn.clevelandart.org','api.artic.edu','www.artic.edu']);

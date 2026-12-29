@@ -2045,17 +2045,6 @@
     "entity": null,
     "visualReview": "pending"
   },
-  "caravaggio-michelangelo-merisi": {
-    "name": "Caravaggio (Michelangelo Merisi)",
-    "file": "/artist-portraits/caravaggio-michelangelo-merisi-9ddd4d22dfea.jpg",
-    "title": "Young Sick Bacchus-Caravaggio (1593).jpg",
-    "source": "https://commons.wikimedia.org/wiki/File:Young_Sick_Bacchus-Caravaggio_(1593).jpg",
-    "license": "Public domain",
-    "creator": "Caravaggio",
-    "method": "explicit alias of caravaggio",
-    "entity": null,
-    "visualReview": "pending"
-  },
   "elisabeth-louise-vigee-lebrun": {
     "name": "Elisabeth Louise Vigée-LeBrun",
     "file": "/artist-portraits/elisabeth-louise-vigee-lebrun-6bd6534dc344.jpg",
@@ -2074,17 +2063,6 @@
     "source": "https://commons.wikimedia.org/wiki/File:Henri_Rousseau_-_Self-portrait_of_the_Artist_with_a_Lamp.jpg",
     "license": "Public domain",
     "creator": "Henri Rousseau",
-    "method": "curated recovery self-portrait",
-    "entity": null,
-    "visualReview": "pending"
-  },
-  "joseph-mallord-william-turner": {
-    "name": "Joseph Mallord William Turner",
-    "file": "/artist-portraits/joseph-mallord-william-turner-160bf6ee53ed.jpg",
-    "title": "Turner selfportrait.jpg",
-    "source": "https://commons.wikimedia.org/wiki/File:Turner_selfportrait.jpg",
-    "license": "Public domain",
-    "creator": "J. M. W. Turner",
     "method": "curated recovery self-portrait",
     "entity": null,
     "visualReview": "pending"
