@@ -43,7 +43,7 @@
     paintings: [], byId: new Map(), error: false,
     saves: new Set(store.get('troy.saves', [])),
     filters: { q: '', century: '', nat: '', region: '', museum: '', masters: false, savedOnly: false, sort: '', colour: '' },
-    cols: store.get('troy.cols', []), col: 'saves', colours: store.get('troy.colors', {}),
+    cols: store.get('troy.cols', []), col: 'saves',
     ctx: [], cur: null, zoom: null, show: null, refresh: null,
     limits: {}, indexQuery: '',
     bgPath: null, title: 'TROY', cleanup: null, modalId: null, lastFocus: null,
@@ -196,67 +196,8 @@
     saveCols();
   }
 
-  /* ---------- colours: read from each painting's image, kept in this browser ---------- */
+  /* ---------- precomputed catalogue colours ---------- */
   const COLOURS = [['red', '#b5483f'], ['orange', '#cc8138'], ['yellow', '#d1b94a'], ['green', '#5f8c57'], ['blue', '#4a78a8'], ['purple', '#83619b'], ['brown', '#7a5538'], ['dark', '#1c1c1c'], ['light', '#e9e5db'], ['grey', '#8a8a86']];
-  function dominant(d) {
-    const c = {};
-    for (let i = 0; i < d.length; i += 4) {
-      const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn;
-      const sat = dl === 0 ? 0 : dl / (1 - Math.abs(2 * l - 1));
-      let h = 0; if (dl) { h = mx === r ? ((g - b) / dl) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4; h = (h * 60 + 360) % 360; }
-      let k, w = 1;
-      if (l < 0.18) { k = 'dark'; w = 0.5; } else if (l > 0.85 && sat < 0.5) { k = 'light'; w = 0.6; } else if (sat < 0.16) { k = 'grey'; w = 0.5; }
-      else if (h < 15 || h >= 345) k = 'red'; else if (h < 45) k = l < 0.42 && sat < 0.7 ? 'brown' : 'orange';
-      else if (h < 70) k = l < 0.4 ? 'brown' : 'yellow'; else if (h < 170) k = 'green'; else if (h < 260) k = 'blue'; else k = 'purple';
-      c[k] = (c[k] || 0) + w;
-    }
-    return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 2).map((e) => e[0]);
-  }
-  let analysing = false;
-  function analyseColours() {
-    if (analysing) return;
-    const todo = state.paintings.filter((p) => !state.colours[p.id]);
-    const status = (t) => { const el = $('#colour-status'); if (el) el.textContent = t; };
-    if (!todo.length) return;
-    analysing = true;
-    let i = 0, done = 0, running = 0, lastPaint = 0, nextRead = 0;
-    const cv = document.createElement('canvas'); cv.width = cv.height = 24;
-    const g = cv.getContext('2d', { willReadFrequently: true });
-    const progress = (final) => {
-      if (final || done - lastPaint >= 20) {
-        lastPaint = done;
-        store.set('troy.colors', state.colours);
-        if (state.bgPath === '/explore' && state.filters.colour) state.refresh?.();
-      }
-      status(final ? (done === todo.length ? '' : 'Some images could not be read.') : 'Reading colours…');
-    };
-    const next = () => {
-      // An unavailable image provider must not exclude all later collections.
-      if (i >= todo.length || navigator.onLine === false) {
-        if (!running && analysing) { analysing = false; progress(true); }
-        return;
-      }
-      const p = todo[i++]; running++;
-      const img = new Image();
-      const fin = () => { running--; progress(false); next(); };
-      img.onload = () => {
-        try {
-          g.drawImage(img, 0, 0, 24, 24);
-          state.colours[p.id] = dominant(g.getImageData(0, 0, 24, 24).data);
-          done++;
-        } catch { /* An unreadable image can be retried on the next colour search. */ }
-        fin();
-      };
-      img.onerror = fin;
-      // Stay below the existing 900/minute proxy limit even on a warm cache.
-      const now = Date.now(), start = Math.max(now, nextRead);
-      nextRead = start + 75;
-      setTimeout(() => { img.src = sameOriginImage(p); }, start - now);
-    };
-    status('Reading colours…');
-    for (let k = 0; k < 3; k++) next();
-  }
-
   /* ---------- theme ---------- */
   const labThemeSelect = $('#theme-toggle');
   labThemeSelect.value = document.documentElement.dataset.theme;
@@ -362,7 +303,13 @@
       galleryWash = nextInTab('troy.wash', ['tide', 'glow-ochre', 'iris', 'glow-blue', 'sienna', 'glow-rose']);
       if (galleryWash.startsWith('glow-') && state.paintings.length) {
         const today = troyCuratedToday(state.paintings);
-        if (today?.thumb) document.body.style.setProperty('--glow-image', `url(${JSON.stringify(sameOriginImage(today))})`);
+        if (today?.thumb) {
+          // A failed CSS URL would otherwise be requested again after every
+          // style change, including a filter change. Only use a loaded image.
+          const glow = new Image();
+          glow.onload = () => document.body.style.setProperty('--glow-image', 'url(' + JSON.stringify(glow.src) + ')');
+          glow.src = sameOriginImage(today);
+        }
       }
     }
     layer.dataset.wash = galleryWash;
@@ -371,42 +318,64 @@
   function featuredFrame(p, hero = false) {
     const home = state.bgPath === '/';
     return `<a class="${home ? 'home-frame' : 'frame'}" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}">
-      <img data-featured="${esc(p.id)}" src="${esc(sameOriginImage(p))}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" loading="eager" ${hero ? 'fetchpriority="high"' : ''} decoding="async">
+      <img referrerpolicy="origin" data-featured="${esc(p.id)}" src="${esc(p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" loading="eager" ${hero ? 'fetchpriority="high"' : ''} decoding="async">
       <span hidden>Image unavailable. View details</span>
     </a>`;
   }
 
-  // A failed thumbnail should not leave an empty frame. Try the original
-  // provider and the same record's full image without changing the selection.
-  function wireFeaturedImages() {
-    for (const img of view.querySelectorAll('img[data-featured]')) {
-      const p = state.byId.get(Number(img.dataset.featured));
-      const retry = async () => {
+  // A failed selection is retired for this visit. Swap the whole feature so
+  // the image, credits, reading, save button and painting link always agree.
+  const failedFeatures = new Set();
+  function wireFeaturedImages(root = view, attempts = 0) {
+    for (const img of root.querySelectorAll('img[data-featured]')) {
+      const fail = () => {
         if (!img.isConnected) return;
-        const src = img.getAttribute('src');
-        if (p?.thumb && src !== p.thumb) {
-          img.addEventListener('error', fullImage, { once: true });
-          img.src = p.thumb;
-        } else await fullImage();
+        const p = state.byId.get(Number(img.dataset.featured));
+        failedFeatures.add(p.id);
+        const hero = img.closest('.home-hero');
+        const other = [...view.querySelectorAll('img[data-featured]')].find(i => i !== img);
+        const exclude = other && state.byId.get(Number(other.dataset.featured));
+        const candidates = state.paintings.filter(q => isMuseumPicture(q) &&
+          !failedFeatures.has(q.id) && !troySameArtwork(q, exclude));
+        // Prefer the other museum in case a whole provider is unavailable.
+        const alternate = candidates.filter(q => new URL(q.thumb).origin !== new URL(p.thumb).origin);
+        const pool = alternate.length ? alternate : candidates;
+        const next = attempts < 3 && (hero ? troyChooseEntrance(pool, exclude) : troyCuratedToday(pool));
+        if (!next) {
+          img.hidden = true;
+          img.nextElementSibling.hidden = false;
+          return;
+        }
+        if (!hero) dailyReplacement = { day: dateKey(), id: next.id };
+        const box = img.closest('.home-hero figure, .home-today, #troy-today-selection');
+        if (hero) box.innerHTML = entranceArt(next);
+        else if (box.classList.contains('home-today')) box.innerHTML = homeTodayArt(next);
+        else {
+          box.outerHTML = todaySection(next, true);
+          wireFeaturedImages($('#troy-today-selection'), attempts + 1);
+          return;
+        }
+        wireFeaturedImages(box, attempts + 1);
       };
-      const unavailable = () => {
-        img.hidden = true;
-        img.nextElementSibling.hidden = false;
-      };
-      const fullImage = async () => {
-        try {
-          const res = await fetch('/api/paintings/' + p.id);
-          const full = res.ok && (await res.json()).image;
-          if (!img.isConnected) return;
-          if (!full || full === p.thumb) return unavailable();
-          img.addEventListener('error', unavailable, { once: true });
-          img.src = full;
-        } catch { unavailable(); }
-      };
-      if (img.complete && !img.naturalWidth) retry();
-      else img.addEventListener('error', retry, { once: true });
+      if (img.complete && !img.naturalWidth) fail();
+      else img.addEventListener('error', fail, { once: true });
     }
   }
+
+  const failedCards = new Set();
+  const placeholder = (alt, style) => `<span class="missing-art" role="img" aria-label="${esc(alt)}" ${style}>Image unavailable</span>`;
+  function cardPicture(p, style = '') {
+    const alt = [p.title, p.artist].filter(Boolean).join(' by ');
+    if (failedCards.has(p.thumb)) return placeholder(alt, style);
+    return `<img data-card referrerpolicy="origin" src="${esc(p.thumb)}" alt="${esc(alt)}" loading="lazy" decoding="async" ${style}>`;
+  }
+  document.addEventListener('error', e => {
+    const img = e.target;
+    if (!img.matches?.('img[data-card]')) return;
+    failedCards.add(img.getAttribute('src'));
+    const ratio = img.style.aspectRatio;
+    img.outerHTML = placeholder(img.alt, ratio ? `style="aspect-ratio:${esc(ratio)}"` : '');
+  }, true);
 
   // Fade images in once loaded (runs for any img inside a container).
   function watchImages(root) {
@@ -642,18 +611,25 @@
   function troySameArtwork(a, b) {
     return !!(a && b && (String(a.id) === String(b.id) || (a.thumb && a.thumb === b.thumb) || (troyDailyNormal(a.title) && troyDailyNormal(a.title) === troyDailyNormal(b.title))));
   }
+  const isMuseumPicture = p => /^https:\/\/(images\.metmuseum\.org|openaccess-cdn\.clevelandart\.org)\//.test(p?.thumb);
+  let dailyReplacement;
   function troyCuratedToday(list, date = new Date()) {
-    const available = list.filter(p => p && p.thumb);
+    const available = list.filter(p => isMuseumPicture(p) && !failedFeatures.has(p.id));
+    if (!available.length) return null;
+    if (dailyReplacement?.day === dateKey(date)) {
+      const chosen = available.find(p => p.id === dailyReplacement.id);
+      if (chosen) return chosen;
+    }
     const byId = new Map(available.map(p => [String(p.id), p]));
     const curated = troyDailyNotes.map(n => byId.get(String(n.id))).filter(p => p && troyDailyNote(p));
-    const pool = curated.length ? curated : (available.length ? available : list);
+    const pool = curated.length ? curated : available;
     // Local calendar days, independent of daylight saving; no repeat within the curated cycle.
     const offset = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(2026, 11, 16)) / 86400000);
     return pool[((offset % pool.length) + pool.length) % pool.length];
   }
   let troyLastEntrance = null;
   function troyChooseEntrance(list, today, random = Math.random) {
-    const distinct = list.filter(p => p && p.thumb && !troySameArtwork(p, today));
+    const distinct = list.filter(p => isMuseumPicture(p) && !failedFeatures.has(p.id) && !troySameArtwork(p, today));
     let previous = troyLastEntrance;
     if (!previous) { try { const id = sessionStorage.getItem('troy.lastEntrance'); previous = list.find(p => String(p.id) === id); } catch { /* storage unavailable */ } }
     const fresh = distinct.filter(p => !troySameArtwork(p, previous));
@@ -678,6 +654,22 @@
   const homePhone = matchMedia('(max-width: 599px), (orientation: landscape) and (max-height: 480px)');
   const victoryPhoto = () => homePhone.matches ? '/home-entrance/victory-phone.webp' : '/home-entrance/victory-detail.webp';
 
+  function entranceArt(p) {
+    return `${featuredFrame(p, true)}
+      <figcaption><b>${esc(p.title)}</b>${artworkByline(p)}</figcaption>`;
+  }
+  function homeTodayArt(p) {
+    if (!p) return '<p>Today’s painting is unavailable.</p>';
+    const note = troyDailyNote(p);
+    return `${featuredFrame(p)}
+      <div>
+        <h3>${esc(p.title)}</h3>
+        <p>${artworkByline(p)}</p>
+        ${note ? `<p class="home-reading">${esc(note.text)}</p>` : ''}
+        <a class="home-button" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}">View details</a>
+      </div>`;
+  }
+
   function homeView() {
     const list = state.paintings;
     if (!list.length) return emptyGallery();
@@ -688,7 +680,6 @@
     homeQuote ??= nextInTab('troy.quote', QUOTES);
     const [quote, author] = homeQuote;
     const label = date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    const note = troyDailyNote(today);
     const days = Math.max(1, Math.floor(Number(visit().streak) || 1));
     const streak = days === 1 ? 'Your first day.' : `Your ${ordinal(days)} day in a row.`;
     return `
@@ -703,10 +694,7 @@
           <h1 id="home-title">Your Home, Your Museum.</h1>
           <blockquote>“${esc(quote)}”<cite>${esc(author)}</cite></blockquote>
         </div>
-        ${hero ? `<figure>
-          ${featuredFrame(hero, true)}
-          <figcaption><b>${esc(hero.title)}</b>${artworkByline(hero)}</figcaption>
-        </figure>` : ''}
+        ${hero ? `<figure>${entranceArt(hero)}</figure>` : ''}
         <a class="home-more" href="/explore" data-link>Explore the collection</a>
       </section>
       <section class="home-block" id="today" aria-labelledby="today-title">
@@ -714,15 +702,7 @@
           <h2 id="today-title">Today’s painting</h2>
           <time datetime="${dateKey(date)}">${esc(label)}</time>
         </div>
-        <div class="home-today">
-          ${featuredFrame(today)}
-          <div>
-            <h3>${esc(today.title)}</h3>
-            <p>${artworkByline(today)}</p>
-            ${note ? `<p class="home-reading">${esc(note.text)}</p>` : ''}
-            <a class="home-button" href="/painting/${esc(today.id)}" data-open="${esc(today.id)}">View details</a>
-          </div>
-        </div>
+        <div class="home-today">${homeTodayArt(today)}</div>
       </section>
       <div class="container home-outro">
         <section class="section" id="legends" aria-labelledby="home-legends">
@@ -749,7 +729,7 @@
     const photo = $('img', statue), hero = $('.home-hero', view);
     const title = $('#home-title', hero);
     let frame = 0, last = 0, renderer, modelRequest, disposed = false;
-    let distance, dx, targetWidth, hold, box, density, slowFrames = 0, useStill = false;
+    let distance, dx, drop, targetWidth, hold, box, density, slowFrames = 0, useStill = false;
     const ease = value => {
       const x = Math.max(0, Math.min(1, value));
       return x * x * (3 - 2 * x);
@@ -780,7 +760,11 @@
       density = Math.min(window.devicePixelRatio || 1, 2);
       // The scan fills 88.5% of its 3:4 canvas at every angle (victory.js).
       const canvasWidth = height * .75 / .885;
-      targetWidth = canvasWidth * 1.15;
+      const zoomHeight = homePhone.matches ? 1.4 : 1.35;
+      targetWidth = canvasWidth * zoomHeight;
+      // Let the plinth pass below the viewport as we move towards the wings.
+      // The topmost point of the projected wings finishes 4% below the top.
+      drop = height * (zoomHeight - 1 + .04);
       distance = Math.max(1, hero.offsetHeight);
       const heading = title.getBoundingClientRect();
       const picture = $('.home-frame', hero)?.getBoundingClientRect() || heading;
@@ -831,9 +815,11 @@
       const travel = motionPreference.matches ? 0 : Math.min(arrival, clearance);
       const angle = still ? 0 : Math.min(turn, clearance);
       light.style.opacity = 1 - arrival;
-      const width = box.width + (targetWidth - box.width) * travel;
-      statue.style.setProperty('--arrival', arrival);
-      statue.style.setProperty('--shift', dx * travel + 'px');
+      // The still photo occupies 95.5% of its frame after the base offset.
+      const endWidth = renderer ? targetWidth : targetWidth * .885 / .955;
+      const width = box.width + (endWidth - box.width) * travel;
+      statue.style.setProperty('--base', -drop * travel + 'px');
+      statue.style.setProperty('--shift', (dx + (targetWidth - endWidth) / 2) * travel + 'px');
       statue.style.setProperty('--size', width + 'px');
       statue.style.setProperty('--yaw', angle * 16 + 'deg');
       renderer?.draw(angle, width, density);
@@ -866,7 +852,7 @@
     const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
     resize?.observe(hero);
     resize?.observe(title);
-    resize?.observe($('.home-frame', hero) || hero);
+    resize?.observe($('figure', hero) || hero);
     resize?.observe(wall);
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', measure);
@@ -899,6 +885,7 @@
   }
 
   function todaySection(p, tight = false) {
+    if (!p) return '';
     const label = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     return `
       <section class="container section" id="troy-today-selection"${tight ? ' style="padding-top:0"' : ''}>
@@ -1008,11 +995,11 @@ ${troyDailyReflection(p)}
         <ul>
           <li><b>Feedback you send.</b> Your message, the type and star rating you chose, your email only if you type it, the page path (without query or fragment). We use it to read it, improve TROY and reply to you.</li>
           <li><b>Technical data.</b> To keep the site running and stop abuse, our server briefly counts requests per internet address (in memory, expired after one minute and cleared within about 90 seconds), and our hosting company, Render, processes server logs that include your internet address.</li>
-          <li><b>Items in your own browser.</b> Your saved paintings and collections, theme, the date you last saw the introduction, daily-visit streak and colours read from paintings are kept in your browser (local storage). We cannot see them. Clear this site’s data in your browser settings to erase them.</li>
+          <li><b>Items in your own browser.</b> Your saved paintings and collections, theme, the date you last saw the introduction and daily-visit streak are kept in your browser (local storage). We cannot see them. Clear this site’s data in your browser settings to erase them.</li>
         </ul>
         <h2>Who we share it with</h2>
         <ul>
-          <li><b>Museums and image sources.</b> Your browser may load images directly from The Metropolitan Museum of Art, The Cleveland Museum of Art and Wikimedia Commons. They can see your internet address when your browser fetches an image. TROY asks your browser not to tell them which page you were on.</li>
+          <li><b>Museums and image sources.</b> Your browser may load images directly from The Metropolitan Museum of Art, The Cleveland Museum of Art and Wikimedia Commons. These providers can see your internet address. For painting requests, your browser may also send TROY’s origin (the site address without the page path, search terms or shared collection).</li>
           <li><b>Render</b> (hosting), as described above.</li>
           <li><b>Feedback delivery.</b> Your feedback is sent through Web3Forms to our email inbox. Web3Forms and our email provider process the submission, including your optional email address. See the <a href="https://web3forms.com/privacy" target="_blank" rel="noopener noreferrer">Web3Forms privacy policy</a>.</li>
           <li>We do not sell your information and we do not use it for advertising. The text font is hosted by TROY itself, so Google is not contacted.</li>
@@ -1097,7 +1084,7 @@ ${troyDailyReflection(p)}
         const art = legendCovers.has(e.slug)
           ? `<div class="lp-main"><img src="/legend-covers/${e.slug}.webp" alt="" loading="lazy" decoding="async"></div>`
           : main
-          ? `<div class="lp-main"><img src="${esc(main.thumb)}" alt="${esc(main.title)}${main.artist ? ' by ' + esc(main.artist) : ''}" loading="lazy" decoding="async"></div>${ps.length > 1 ? `<div class="lp-more">${ps.slice(1, 4).map((p) => `<img src="${esc(p.thumb)}" alt="${esc(p.title)}" loading="lazy" decoding="async">`).join('')}</div>` : ''}`
+          ? `<div class="lp-main">${cardPicture(main)}</div>${ps.length > 1 ? `<div class="lp-more">${ps.slice(1, 4).map(p => cardPicture(p)).join('')}</div>` : ''}`
           : '<div class="lp-main lp-empty"><span>Artwork not chosen yet</span></div>';
         return `<a class="legend-plate" href="/legends/${esc(e.slug)}" data-link>
           <div class="lp-art">${art}</div>
@@ -1261,7 +1248,7 @@ ${troyDailyReflection(p)}
     setCtx(rel);
     const museumArt = (e.artworks || []).map((work) => `<figure class="legend-museum-work">
       <a href="${esc(work.url)}" target="_blank" rel="noopener noreferrer">
-        <img src="${esc(work.image)}" alt="${esc(work.title)}" loading="lazy" decoding="async">
+        ${cardPicture({ thumb: work.image, title: work.title })}
       </a>
       <figcaption>
         <a href="${esc(work.url)}" target="_blank" rel="noopener noreferrer">${esc(work.title)} ↗</a>
@@ -1333,7 +1320,7 @@ ${troyDailyReflection(p)}
         <aside class="medusa-artworks" aria-labelledby="medusa-artworks-title">
           <h2 id="medusa-artworks-title">Related artwork</h2>
           ${rel.map(p => `<figure class="medusa-artwork">
-            <a href="/painting/${esc(p.id)}" data-open="${esc(p.id)}"><img src="${esc(p.thumb)}" alt="${esc(p.title + ' by ' + p.artist)}" loading="lazy" decoding="async"></a>
+            <a href="/painting/${esc(p.id)}" data-open="${esc(p.id)}">${cardPicture(p)}</a>
             <figcaption><a href="/painting/${esc(p.id)}" data-open="${esc(p.id)}">${esc(p.title)} ↗</a><p>${esc(p.artist)}</p></figcaption>
           </figure>`).join('')}
           ${museumArt ? `<div class="legend-museum-grid">${museumArt}</div>` : ""}
@@ -1427,7 +1414,7 @@ ${troyDailyReflection(p)}
   const card = (p) => `
     <figure class="card">
       <a class="ph" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}" style="aspect-ratio:${p.ratio ? (1 / p.ratio).toFixed(4) : '0.8'}" aria-label="Open ${esc(p.title)}">
-        <img src="${esc(p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" loading="lazy" decoding="async">
+        ${cardPicture(p)}
       </a>
       <figcaption>
         <div><a class="t" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}">${esc(p.title)}</a><span class="m">${esc([p.artist, p.date].filter(Boolean).join(' · '))}</span></div>
@@ -1492,8 +1479,11 @@ ${troyDailyReflection(p)}
         (!f.museum || p.museum === f.museum) &&
         (!f.masters || p.famous) &&
         (!f.savedOnly || isSaved(p.id)) &&
-        (!f.colour || (state.colours[p.id] || []).includes(f.colour)));
-      if (!savedPage) out = sortList(out, f.sort);
+        (!f.colour || p.colours?.includes(f.colour)));
+      if (!savedPage) {
+        out = sortList(out, f.sort);
+        $('#colour-status').textContent = f.colour && state.paintings.some(p => !p.colours) ? 'Some paintings still need colour data.' : '';
+      }
       if (!rendered || reset || out.length !== state.ctx.length || out.some((p, i) => p.id !== state.ctx[i])) {
         setCtx(out);
         paintingBatches(grid, out);
@@ -1502,7 +1492,7 @@ ${troyDailyReflection(p)}
       $('#count').textContent = out.length
         ? ''
         : savedPage ? 'Nothing here yet. Tap the bookmark on any painting, or use “Add to collection” in its window.'
-          : f.colour && analysing ? 'Still reading colours…' : 'No paintings match your search.';
+          : 'No paintings match your search.';
     };
     state.refresh = () => { if (state.modalId === null) update(false); };
     if (!savedPage) {
@@ -1608,10 +1598,8 @@ ${troyDailyReflection(p)}
       document.querySelectorAll('[data-colour]').forEach((b) => b.addEventListener('click', () => {
         f.colour = f.colour === b.dataset.colour ? '' : b.dataset.colour;
         document.querySelectorAll('[data-colour]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.colour === f.colour));
-        if (f.colour) analyseColours();
         update();
       }));
-      if (f.colour) analyseColours();
     }
     update(false);
   }
@@ -1778,7 +1766,7 @@ ${troyDailyReflection(p)}
   }
 
   const timelineItem = p => `<a class="tl-item" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}" title="${esc(p.title)}">
-    <img src="${esc(p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}" loading="lazy" decoding="async" style="aspect-ratio:${p.ratio ? (1 / p.ratio).toFixed(4) : '0.8'}"><span class="lab-tl-title">${esc(p.title)}</span><span class="lab-tl-date">${esc(p.date || p.year)}</span></a>`;
+    ${cardPicture(p, `style="aspect-ratio:${p.ratio ? (1 / p.ratio).toFixed(4) : '0.8'}"`)}<span class="lab-tl-title">${esc(p.title)}</span><span class="lab-tl-date">${esc(p.date || p.year)}</span></a>`;
 
   function wireTimeline() {
     const input = $('#lab-timeline-q');
@@ -1928,7 +1916,7 @@ ${troyDailyReflection(p)}
       return [q, sc + (p.year && q.year ? 1 - Math.min(1, Math.abs(p.year - q.year) / 200) : 0)];
     }).filter(([, sc]) => sc >= 1.5).sort((a, b) => b[1] - a[1]).slice(0, 8);
     if (!scored.length) return '';
-    return `<div class="related"><h3>More like this</h3><div class="rel-row">${scored.map(([q]) => `<a href="/painting/${q.id}" data-open="${q.id}" title="${esc(q.title)}"><img src="${esc(q.thumb)}" alt="${esc(q.title)}" loading="lazy"></a>`).join('')}</div></div>`;
+    return `<div class="related"><h3>More like this</h3><div class="rel-row">${scored.map(([q]) => `<a href="/painting/${q.id}" data-open="${q.id}" title="${esc(q.title)}">${cardPicture(q)}</a>`).join('')}</div></div>`;
   }
 
   function wireInfoExtras(p) {
@@ -1978,7 +1966,7 @@ ${troyDailyReflection(p)}
   function openZoom(p) {
     closeZoom();
     const el = document.createElement('div'); el.className = 'zoom'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Zoomed painting');
-    el.innerHTML = `<img alt="${esc(p.title)}" draggable="false" src="${esc(p.thumb)}"><div class="zoom-ctl"><button data-z="out" aria-label="Zoom out">−</button><button data-z="in" aria-label="Zoom in">+</button><button data-z="reset">Reset</button><button data-z="close" aria-label="Close zoom">✕</button></div><p class="zoom-hint" id="zoom-hint">Scroll or pinch to zoom · drag to move · double-click to toggle</p>`;
+    el.innerHTML = `<img referrerpolicy="origin" alt="${esc(p.title)}" draggable="false" src="${esc(viewURL(p))}"><div class="zoom-ctl"><button data-z="out" aria-label="Zoom out">−</button><button data-z="in" aria-label="Zoom in">+</button><button data-z="reset">Reset</button><button data-z="close" aria-label="Close zoom">✕</button></div><p class="zoom-hint" id="zoom-hint">Scroll or pinch to zoom · drag to move · double-click to toggle</p>`;
     document.body.appendChild(el);
     const img = $('img', el); let s = 1, tx = 0, ty = 0;
     const apply = () => { img.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; };
@@ -1990,8 +1978,9 @@ ${troyDailyReflection(p)}
       apply();
     };
     const mid = () => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-    if (p.image && p.image !== p.thumb) { // swap in the museum's full-resolution file when it arrives
+    if (p.source !== 'wikimedia' && p.image && p.image !== viewURL(p)) { // swap in the museum's full-resolution file when it arrives
       const big = new Image();
+      big.referrerPolicy = 'origin';
       big.onload = () => { img.src = p.image; const h = $('#zoom-hint'); if (h) h.textContent = 'Full resolution · scroll or pinch to zoom · drag to move'; };
       big.onerror = () => { const h = $('#zoom-hint'); if (h) h.textContent = 'Showing the web version · scroll or pinch to zoom'; };
       big.src = p.image;
@@ -2027,7 +2016,7 @@ ${troyDailyReflection(p)}
     if (!list.length) return;
     closeSlideshow();
     const el = document.createElement('div'); el.className = 'show'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Slideshow');
-    el.innerHTML = `<img alt=""><div class="show-cap"><strong></strong><span></span></div>
+    el.innerHTML = `<img referrerpolicy="origin" alt=""><div class="show-cap"><strong></strong><span></span></div>
       <div class="show-ctl"><button data-s="prev" aria-label="Previous">‹</button><button data-s="play" aria-label="Pause">❚❚</button><button data-s="next" aria-label="Next">›</button><button data-s="close" aria-label="Close slideshow">✕</button></div>`;
     document.body.appendChild(el);
     const img = $('img', el), strong = $('strong', el), span = $('.show-cap span', el), playBtn = $('[data-s="play"]', el);
@@ -2035,8 +2024,8 @@ ${troyDailyReflection(p)}
     const draw = () => {
       const p = list[i]; strong.textContent = p.title; span.textContent = [p.artist, p.date].filter(Boolean).join(' · ');
       img.alt = `${p.title}${p.artist ? ' by ' + p.artist : ''}`;
-      const n = list[(i + 1) % list.length]; if (n) new Image().src = n.thumb;
-      img.src = p.thumb;
+      const n = list[(i + 1) % list.length]; if (n) preloadPainting(n);
+      img.src = viewURL(p);
     };
     const go = (n) => {
       i = (n + list.length) % list.length;
@@ -2086,7 +2075,7 @@ ${troyDailyReflection(p)}
     if (lite) fillMedia(lite);
     watchSwipe($('#m-media'));
     { const ids = ctxIds(), i = ids.indexOf(id); // warm the neighbours so stepping feels instant
-      [1, -1].forEach((d) => { const n = state.byId.get(ids[(i + d + ids.length) % ids.length]); if (n && i >= 0) new Image().src = n.thumb; }); }
+      [1, -1].forEach((d) => { const n = state.byId.get(ids[(i + d + ids.length) % ids.length]); if (n && i >= 0) preloadPainting(n); }); }
     let p = null;
     try { const r = await fetch(`/api/paintings/${id}`); if (r.ok) p = await r.json(); } catch { /* offline */ }
     if (state.modalId !== id) return; // closed while loading
@@ -2096,9 +2085,23 @@ ${troyDailyReflection(p)}
     document.title = `${p.title} · TROY`;
   }
 
+  // Both full and grid records use the same Commons size in large views.
+  function viewURL(p) {
+    const large = p.large || (p.source === 'wikimedia' && p.image);
+    // A small TIFF original has no browser-readable 960px rendition.
+    // Display its Commons PNG preview and keep the original for download.
+    return large && !/\.tiff?$/i.test(large) ? large : p.thumb;
+  }
+
+  function preloadPainting(p) {
+    const img = new Image();
+    img.referrerPolicy = 'origin';
+    img.src = viewURL(p);
+  }
+
   function fillMedia(p) {
     state.cur = p;
-    $('#m-media').innerHTML = `<button class="zoom-hit" data-zoom aria-label="Zoom in on the painting" title="Click to zoom"><img src="${esc(p.thumb)}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}"></button>`;
+    $('#m-media').innerHTML = `<button class="zoom-hit" data-zoom aria-label="Zoom in on the painting" title="Click to zoom"><img referrerpolicy="origin" src="${esc(viewURL(p))}" alt="${esc(p.title)}${p.artist ? ' by ' + esc(p.artist) : ''}"></button>`;
   }
 
   function paintingCredit(p) {
@@ -2137,7 +2140,7 @@ ${troyDailyReflection(p)}
         <button class="btn" data-share="painting">Share</button>
         <button class="btn" id="copy-link">Copy link</button>
         ${p.objectURL ? `<a class="btn" href="${esc(p.objectURL)}" target="_blank" rel="noopener">${p.source === 'wikimedia' ? 'View on Wikidata' : 'View at the museum'} ↗</a>` : ''}
-        ${p.image ? `<button class="btn" id="dl">Download</button><a class="btn" href="${esc(p.image)}" target="_blank" rel="noopener">Original file ↗</a>` : ''}
+        ${p.image ? `<button class="btn" id="dl">Download</button><a class="btn" href="${esc(p.image)}" target="_blank" rel="noopener">${p.source === 'wikimedia' ? 'Image file' : 'Original file'} ↗</a>` : ''}
         <button class="btn" id="print">Print</button>
         ${state.email ? `<a class="btn" href="mailto:${esc(state.email)}?subject=${encodeURIComponent('TROY painting ' + p.id)}&body=${encodeURIComponent(`I'd like to report a problem with: ${location.origin}/painting/${esc(p.id)}\n\nWhat's wrong:\n`)}">Report a problem</a>` : '<a class="btn" href="/contact" data-link data-close>Report a problem</a>'}
       </div>

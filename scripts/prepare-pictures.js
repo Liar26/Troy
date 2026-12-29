@@ -1,4 +1,5 @@
 // Separate, resumable maintenance task. Never runs on a visitor request.
+// ImageMagick is used only on the maintenance machine.
 // node scripts/prepare-pictures.js --collect   (writes only picture-results.json)
 // node scripts/prepare-pictures.js --apply     (apply reviewed results to the catalogue)
 const fs = require('node:fs');
@@ -24,7 +25,7 @@ function selectImage(info, size) {
   if (!Number.isInteger(info?.width) || info.width < 1) return;
   const small = info.width < size;
   const url = small ? info.url : info.thumburl;
-  if (!url || (!small && (info.thumbwidth !== size || url === info.url))) return;
+  if (!url || (!small && (info.thumbwidth !== size || (info.width > size && url === info.url)))) return;
   const u = checkURL(url);
   if (!u.hostname.endsWith('.wikimedia.org') || !u.pathname.startsWith('/wikipedia/commons/')) return;
   return url;
@@ -78,8 +79,9 @@ function dominant(d) {
 
 // Decode a 24 x 24 sample in memory. No image files or new runtime dependencies.
 function colours(bytes) {
-  const sample = spawnSync('convert', ['-limit','memory','128MiB','-limit','disk','0','-',
-    '-colorspace','sRGB','-resize','24x24!','-depth','8','rgba:-'], { input: bytes, timeout: 15000 });
+  const decoder = process.platform === 'win32' ? 'magick' : 'convert';
+  const sample = spawnSync(decoder, ['-limit','memory','128MiB','-limit','disk','0','-',
+    '-colorspace','sRGB','-resize','24x24!','-depth','8','rgba:-'], { input: bytes, timeout: 15000, windowsHide: true });
   if (sample.error) throw sample.error;
   if (sample.status !== 0 || sample.stdout.length !== 24 * 24 * 4) throw Error('Image decode failed');
   return dominant(sample.stdout);
@@ -167,20 +169,37 @@ async function collect(list, results) {
   console.log('Provider errors', Object.fromEntries(failures));
 }
 
+function reviewedURL(record, key, size) {
+  const url = checkURL(record[key]);
+  const parts = url.pathname.split('/');
+  const scaled = url.pathname.startsWith('/wikipedia/commons/thumb/');
+  const filename = parts.at(scaled ? -2 : -1);
+  const expected = new RegExp('^(?:(?:lossy|lossless)-page1-)?' + size + 'px-');
+  const width = record.width;
+  if (!url.hostname.endsWith('.wikimedia.org') || !url.pathname.startsWith('/wikipedia/commons/') ||
+      normalize('File:' + decodeURIComponent(filename)) !== record.title ||
+      !Number.isInteger(width) || width < 1 ||
+      (scaled ? width < size || !expected.test(parts.at(-1)) : width > size)) {
+    throw Error('Invalid image or width for ' + record.title);
+  }
+  // Commons returns thumbnail_unscaled for exact matches. Ask for that
+  // width explicitly instead of retaining a direct link to the original.
+  if (!scaled && width === size) {
+    return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + filename + '?width=' + size;
+  }
+  for (const key of ['utm_source', 'utm_campaign', 'utm_content']) url.searchParams.delete(key);
+  return url.href;
+}
+
 function apply(list, results) {
   for (const p of list) {
     const r = results[p.id];
-    if (!r) continue;
-    if (commons(p) && r.image) {
-      if (r.title !== titleOf(p)) throw Error('Different Commons file for ' + p.id);
-      for (const [key, size] of [['thumb', 500], ['image', 960]]) {
-        const u = checkURL(r[key]);
-        if (!u.hostname.endsWith('.wikimedia.org') || !Number.isInteger(r.width) || r.width < 1 ||
-            (r.width >= size && !u.pathname.includes('/' + size + 'px-'))) throw Error('Invalid width for ' + p.id);
-        p[key] = r[key];
-      }
+    if (commons(p)) {
+      if (r?.title !== titleOf(p)) throw Error('Missing or different Commons file for ' + p.id);
+      p.thumb = reviewedURL(r, 'thumb', 500);
+      p.image = reviewedURL(r, 'image', 960);
     }
-    if (Array.isArray(r.colours) && r.colours.length === 2 && r.colours.every(c =>
+    if (Array.isArray(r?.colours) && [1, 2].includes(r.colours.length) && r.colours.every(c =>
       ['red','orange','yellow','green','blue','purple','brown','dark','light','grey'].includes(c))) p.colours = r.colours;
   }
 }
@@ -189,7 +208,11 @@ async function main() {
   const db = JSON.parse(fs.readFileSync(file, 'utf8'));
   const results = fs.existsSync(resultsFile) ? JSON.parse(fs.readFileSync(resultsFile, 'utf8')) : {};
   if (process.argv[2] === '--collect') await collect(db.paintings, results);
-  else if (process.argv[2] === '--apply') { apply(db.paintings, results); save(file, db); }
+  else if (process.argv[2] === '--apply') {
+    if (!Object.keys(results).length) throw Error('Missing picture results');
+    apply(db.paintings, results);
+    save(file, db);
+  }
   else throw Error('Specify --collect or --apply');
   const rows = Object.values(results);
   console.log('Verified URL pairs:', rows.filter(p => p.image).length, 'Colour samples:', rows.filter(p => p.colours).length);

@@ -203,3 +203,9 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 - Framed the grounded statue at up to 88% of desktop height and 115% on scroll. Adjusted the camera through the turn, kept the stone visible behind the sections and set the Legends card backgrounds to 65% opacity. The Home header hides or has a solid background when scrolled.
 - Remapped the existing scan to Marie-Lan Nguyen’s public-domain photograph. Phones use a local 1320 × 2000 copy. Desktops can load the 2300 × 3485 original through a fixed, cached server request. The test network could not reach Commons, so visual checks used the local texture.
 - Checked forward and reverse scrolling at 1440 and 390 px in Edge at 1× and 2× density. The base stayed at the bottom and the desktop opening left 28 px of clearance. Checked narrow screens, reduced motion, the still fallback and server cache and error handling.
+
+## 2026-12-29 — Stage 3c pictures and marble
+
+- Resolved 3,016 Commons records in small imageinfo batches for 500 px cards and 960 px views. Kept direct originals only below the requested width. The one small TIFF uses its PNG preview for display. Measured colours once for all 4,231 paintings. The filter now uses the catalogue without fetching images for analysis.
+- Restricted the entrance and daily selections to the Met and Cleveland. Failed selections switch with their credits and links. Failed lazy cards keep a placeholder. Updated the image referrer policy, privacy text and Wikimedia request identity.
+- Kept the opening pose and gave the scan a brighter ivory finish. The lower view centres the wings at 135% height on desktop and 140% on phones. Checked Edge at 1440 and 390 px with cached museum images and simulated failures. The temporary read-only GitHub job fetched real images. Local DNS blocked direct museum access.

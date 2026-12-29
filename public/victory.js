@@ -43,10 +43,7 @@ const fragment = `#version 300 es
     float key = max(0.0, dot(n, normalize(vec3(-.62, .73, .60))));
     float fill = max(0.0, dot(n, normalize(vec3(.78, .35, .55))));
     float edge = pow(1.0 - abs(n.z), 3.0) * max(n.y, 0.0);
-    float light = (.33 + .57 * key + .25 * fill + .13 * edge) * (.24 + .76 * ambient);
-    float detail = .065 * grain(floor(stone * 1120.0)) + .025 * grain(floor(stone * 490.0));
-    vec3 marble = mix(vec3(.94,.78,.63), vec3(1.0,.95,.88), smoothstep(.2,1.0,light));
-    vec3 litStone = marble * light * (1.0 + detail);
+    float light = (.48 + .43 * key + .24 * fill + .10 * edge) * (.34 + .66 * ambient);
 
     // UVs follow the scan. Keep the folds and feathers crisp while letting
     // the moving light shade the stone, including surfaces behind the wing.
@@ -54,9 +51,16 @@ const fragment = `#version 300 es
     float pigment = dot(texture(photograph, mapping.xy, -.25).rgb, luminance);
     float soft = dot(texture(photograph, mapping.xy, 1.6).rgb, luminance);
     float relief = pigment + clamp(.5 * (pigment - soft), -.08, .08);
-    // Keep the gallery's neutral stone colour under the moving light.
-    vec3 engraved = vec3(1., .92, .82) * (.085 + .96 * relief);
-    color = vec4(mix(litStone, engraved, .82 * mapping.z), 1.0);
+    // Use the photograph for relief only. Cool reflected light in the folds
+    // gives way to soft ivory highlights on the raised marble.
+    float value = mix(light, .22 + .83 * relief, .66 * mapping.z);
+    value *= .78 + .22 * ambient;
+    vec3 marble = mix(vec3(.10,.125,.165), vec3(1.,.997,.956), smoothstep(.02, 1.02, value));
+    float line = dot(stone, vec3(24.,16.,-9.)) + .8 * sin(43. * stone.y + 12. * stone.z)
+               + .13 * sin(106. * (stone.x + stone.y));
+    float vein = (1. - smoothstep(.0,.07,abs(sin(line)))) * .022;
+    marble += .014 * grain(floor(stone * 1120.)) - vein;
+    color = vec4(marble, 1.);
   }`;
 
 export async function createVictory(photo, signal, phone, schedule) {

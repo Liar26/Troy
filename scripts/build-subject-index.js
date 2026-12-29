@@ -3,6 +3,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const { USER_AGENT } = require('../lib/http');
 const root = path.join(__dirname, '..');
 const database = path.join(root,'data','paintings.json');
 const out = path.join(root,'public','painting-subjects.json');
@@ -29,7 +30,7 @@ const labels = new Map();
 async function get(url) {
   for(let i=0;i<3;i++) {
     try {
-      const res = await fetch(url,{headers:{'User-Agent':'TROY-Subject-Index/1.0 (local art catalogue metadata builder; single sequential client)','Accept':'application/json'},signal:AbortSignal.timeout(20000)});
+      const res = await fetch(url,{headers:{'User-Agent':USER_AGENT,'Accept':'application/json'},signal:AbortSignal.timeout(20000)});
       if(!res.ok) { const error = new Error('HTTP '+res.status); if(res.status===429) await sleep(5000); throw error; }
       return await res.json();
     } catch(e) { if(i===2) throw e; await sleep(1000*(i+1)); }

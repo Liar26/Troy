@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..');
 const manifestPath = path.join(root, 'public', 'artist-portraits.json');
 const folder = path.join(root, 'public', 'artist-portraits');
 const reportPath = path.join(root, 'data', 'artist-portrait-report.json');
-const ua = 'TROYArtistPortraits/1.5 (https://github.com/Liar26/Troy; offline museum portrait builder)';
+const { USER_AGENT: ua } = require('../lib/http');
 const slug = n => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const norm = n => String(n || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
