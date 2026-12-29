@@ -78,7 +78,7 @@ function dominant(d) {
 
 // Decode a 24 x 24 sample in memory. No image files or new runtime dependencies.
 function colours(bytes) {
-  const sample = spawnSync('convert', ['-limit','memory','128MiB','-limit','disk','0','-[0]',
+  const sample = spawnSync('convert', ['-limit','memory','128MiB','-limit','disk','0','-',
     '-colorspace','sRGB','-resize','24x24!','-depth','8','rgba:-'], { input: bytes, timeout: 15000 });
   if (sample.error) throw sample.error;
   if (sample.status !== 0 || sample.stdout.length !== 24 * 24 * 4) throw Error('Image decode failed');
@@ -142,7 +142,7 @@ async function collect(list, results) {
         }
         errors = 0;
       } catch (e) { warn(e); if (++errors >= 3) break; }
-      if (i % 100 === 0) persist();
+      if (i % 100 === 0) { persist(); console.log('Commons requests processed', i + batch.length); }
       await sleep(1200);
     }
   }
