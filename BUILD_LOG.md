@@ -185,3 +185,15 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 - Balanced the quote and resized the heading. The sculpture clears the heading on tablets and desktops and switches to the still photograph on phones after sustained slow frames.
 - Used sentence case for interface labels, aligned the Home sections, softened the collection link and fitted the menu to short screens. The catalogue is unchanged.
 - Checked Home in Edge at 320, 360, 390 and 430 px in both orientations, plus tablet and desktop sizes. Tested the menu, link focus, 44 px targets, scroll reversal and simulated slow frames. The screenshot tests used cached copies of the two catalogue images.
+
+## 2026-12-29 — Gallery floor, sculpture zoom and rotating backgrounds
+
+- Anchored Winged Victory to a textured floor with a contact shadow. The camera now projects the existing scan directly into a screen-sized WebGL canvas, with sharper texture filtering through the turn.
+- Changed the heading to “Your Home, Your Museum.” Home advances through the five original quotes on reload. Other pages cycle through three watercolour washes and three painting glows. Both choices stay fixed during navigation, with no extra controls.
+- Tested seven loads in the same tab, including opening a painting and returning Home. Checked Edge layouts from 320 to 1920 px, both themes, reduced motion and the still-photo fallback using cached artwork for the visual checks.
+
+## 2026-12-29 — Home statue grounding and detail
+
+- Removed the floor, seam and shadow. The lowest point of the rotating plinth stays at the bottom of the continuous wall with a short fade.
+- Resized the WebGL buffer with the statue at up to 2× device density. Kept mipmaps and enabled up to 8× anisotropic filtering. Capped zoom at the existing 1086 × 1448 photo's resolution and made a 900 × 1200 copy for phones. No new external photo was used.
+- Checked bottom-row coverage during forward and reverse scrolls in Edge at 320, 390, 768 and 1440 px. Also checked reduced motion, the still photo, slow frames and landscape orientation.

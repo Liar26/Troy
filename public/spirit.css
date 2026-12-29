@@ -94,6 +94,62 @@ body:not(:has(.medusa-story)) .site-header[data-troy-auto-nav="hidden"]:not(:has
   .menu-saves, .lab-settings-links { padding-block: 0; }
 }
 
+/* Non-Home routes share one quiet backdrop until the next reload. A separate
+   layer keeps the wash and blur off the gallery images and the controls. */
+@media screen {
+  [data-wash] { isolation: isolate; }
+  [data-wash]::before,
+  [data-wash^="glow-"]::after {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  }
+  [data-wash]::before {
+    background: var(--pigment);
+    opacity: .28;
+    mask: url("/wash.svg") center / 100% 100% no-repeat;
+    transform: var(--orientation, none);
+  }
+  [data-wash="tide"] {
+    --pigment:
+      radial-gradient(ellipse at 92% 10%, #439789, transparent 57%),
+      radial-gradient(ellipse at 17% 78%, #496e92, transparent 65%),
+      radial-gradient(ellipse at 0% 10%, #977443, transparent 42%);
+  }
+  [data-wash="iris"] {
+    --orientation: scaleX(-1);
+    --pigment:
+      radial-gradient(ellipse at 95% 16%, #7e639f, transparent 62%),
+      radial-gradient(ellipse at 7% 78%, #387e8c, transparent 58%),
+      radial-gradient(ellipse at 35% 0%, #a06669, transparent 50%);
+  }
+  [data-wash="sienna"] {
+    --orientation: scaleY(-1);
+    --pigment:
+      radial-gradient(ellipse at 6% 93%, #bb6747, transparent 50%),
+      radial-gradient(ellipse at 77% 2%, #b79651, transparent 56%),
+      radial-gradient(ellipse at 94% 87%, #646f58, transparent 60%);
+  }
+  /* Painting light uses today's thumbnail. Each palette also works offline. */
+  [data-wash="glow-ochre"] {
+    --pigment: radial-gradient(ellipse 52% 68% at 66% 9%, #b58645, transparent),
+                radial-gradient(ellipse 48% 76% at 4% 63%, #814839, transparent);
+  }
+  [data-wash="glow-blue"] {
+    --pigment: radial-gradient(ellipse 64% 76% at 19% 8%, #456ca6, transparent),
+                radial-gradient(ellipse 45% 70% at 93% 62%, #3e8c87, transparent);
+  }
+  [data-wash="glow-rose"] {
+    --pigment: radial-gradient(ellipse 55% 80% at 91% 9%, #ac5164, transparent),
+                radial-gradient(ellipse 58% 65% at 11% 89%, #7761a0, transparent);
+  }
+  [data-wash^="glow-"]::before { mask: none; opacity: .17; }
+  [data-wash^="glow-"]::after {
+    inset: -12%; background: var(--glow-image, none) center / cover no-repeat;
+    opacity: .095; filter: blur(clamp(56px, 9vw, 140px)) saturate(1.35);
+  }
+  :root[data-theme="light"] [data-wash]::before { opacity: .17; }
+  :root[data-theme="light"] [data-wash^="glow-"]::after { opacity: .055; }
+}
+
 /* The wall stays behind all three transparent sections. */
 body.home-page {
   isolation: isolate; background: transparent; color: var(--ink);
@@ -140,15 +196,14 @@ body.home-page {
 .home-wall {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
   overflow: hidden; background: var(--bg);
+  /* Fade the wall and the grounded plinth together at the very bottom. */
+  mask-image: linear-gradient(to top, transparent, #000 clamp(12px, 2.4vh, 28px));
 }
 .home-light {
   --wall-image: url("/home-entrance/quiet-wall-dark.webp");
   --wall-fallback: #302b27;
-  --wall-fade: 88px;
   position: absolute; inset: 0;
-  background:
-    linear-gradient(transparent calc(100% - var(--wall-fade)), var(--bg)),
-    var(--wall-fallback) var(--wall-image) center top / 100% 100% no-repeat;
+  background: var(--wall-fallback) var(--wall-image) center top / 100% 100% no-repeat;
 }
 /* Brighten the three pools of light in the wall image, behind the statue. */
 .home-light::before {
@@ -161,25 +216,25 @@ body.home-page {
     radial-gradient(ellipse 10% 65% at 88% 22%, #000 16%, transparent);
 }
 .home-victory {
-  position: absolute; right: max(1vw,calc((100vw - 1400px)/2));
-  top: var(--opening-top, 0px); width: var(--opening-width, 30vw); aspect-ratio: 3 / 4;
-  --marble: .46; --arrival: 0; --pose: translate3d(0,0,0); --yaw: 0deg;
+  position: absolute; right: max(1vw,calc((100vw - 1400px)/2)); bottom: 0;
+  --width: var(--opening-width, 30vw);
+  width: min(var(--width), var(--limit, 100vw)); aspect-ratio: 3 / 4;
+  --marble: .53; --arrival: 0; --yaw: 0deg;
 }
-.home-victory > * {
-  position: absolute; inset: 0; width: 100%; height: 100%; max-width: none;
-  opacity: calc(var(--marble) * (1 - .34 * var(--arrival)));
-  transform-origin: top left; transform: var(--pose);
-  -webkit-mask-image: linear-gradient(transparent,#000 9%,#000 86%,transparent);
-  mask-image: linear-gradient(transparent,#000 9%,#000 86%,transparent);
+.home-victory :is(img, canvas) {
+  position: absolute; bottom: 0; left: var(--shift, 0px);
+  width: var(--size, 100%); height: auto; aspect-ratio: 3 / 4; max-width: none;
+  opacity: calc(var(--marble) * (1 - .32 * var(--arrival)));
 }
-.home-victory img { transform: var(--pose) perspective(1900px) rotateY(var(--yaw)); }
+/* The transparent margin below the photographed base is just under 2%. */
+.home-victory img { transform: translateY(2%) rotateY(var(--yaw)); }
 .home-victory canvas + img { visibility: hidden; }
 @media (max-width: 599px), (orientation: landscape) and (max-height: 480px) {
   .home-hero h1 { font-size: clamp(32px, 9vw, 36px); }
   .home-hero { gap: 22px; padding-block: 84px 32px; }
-  .home-light { --wall-fade: 64px; background-size: 100% 100%, cover; }
+  .home-light { background-size: cover; }
   .home-light::before { mask-image: radial-gradient(ellipse 75vh 76% at 50% 10%, #000 18%, transparent); }
-  .home-victory { top: auto; bottom: -2vh; right: auto; left: 50%; width: auto; margin-left: -37vh; height: 92vh; height: 92lvh; --marble: .26; }
+  .home-victory { right: 1vw; --marble: .26; }
 }
 
 :root[data-theme="light"] .home-light {

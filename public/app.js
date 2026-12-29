@@ -17,7 +17,8 @@
 
   const dateKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-  // Quotes are widely attributed; edit freely. (Not museum text, so safe to curate.)
+  // Keep the original five attributions. Advance only when a new document
+  // first shows Home, never on a timer or when returning from another route.
   const QUOTES = [
     ['Every child is an artist. The problem is how to remain an artist once we grow up.', 'Pablo Picasso (attributed)'],
     ['Art is not what you see, but what you make others see.', 'Edgar Degas (attributed)'],
@@ -25,6 +26,17 @@
     ['Creativity takes courage.', 'Henri Matisse (attributed)'],
     ['Painting is poetry that is seen rather than felt.', 'Leonardo da Vinci (attributed)'],
   ];
+
+  function nextInTab(key, choices) {
+    let index = Math.floor(Math.random() * choices.length);
+    try {
+      const previous = parseInt(sessionStorage.getItem(key), 10);
+      if (previous >= 0 && previous < choices.length) index = (previous + 1) % choices.length;
+      sessionStorage.setItem(key, String(index));
+    } catch { /* Storage is optional. */ }
+    return choices[index];
+  }
+  let homeQuote, galleryWash;
 
   /* ---------- state ---------- */
   const state = {
@@ -344,6 +356,18 @@
   // Local thumbnails need no proxy. External thumbnails use the gallery allowlist.
   const sameOriginImage = p => String(p.thumb || '').startsWith('/') && !String(p.thumb).startsWith('//')
     ? p.thumb : '/img?u=' + encodeURIComponent(p.thumb || '');
+
+  function setGalleryWash(layer) {
+    if (!galleryWash) {
+      galleryWash = nextInTab('troy.wash', ['tide', 'glow-ochre', 'iris', 'glow-blue', 'sienna', 'glow-rose']);
+      if (galleryWash.startsWith('glow-') && state.paintings.length) {
+        const today = troyCuratedToday(state.paintings);
+        if (today?.thumb) document.body.style.setProperty('--glow-image', `url(${JSON.stringify(sameOriginImage(today))})`);
+      }
+    }
+    layer.dataset.wash = galleryWash;
+  }
+
   function featuredFrame(p, hero = false) {
     const home = state.bgPath === '/';
     return `<a class="${home ? 'home-frame' : 'frame'}" href="/painting/${esc(p.id)}" data-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}">
@@ -651,6 +675,9 @@
 
   const artworkByline = p => [p.artist || 'Unidentified artist', p.date || p.year].filter(Boolean).map(esc).join(' · ');
 
+  const homePhone = matchMedia('(max-width: 599px), (orientation: landscape) and (max-height: 480px)');
+  const victoryPhoto = () => homePhone.matches ? '/home-entrance/victory-phone.webp' : '/home-entrance/victory-detail.webp';
+
   function homeView() {
     const list = state.paintings;
     if (!list.length) return emptyGallery();
@@ -658,8 +685,8 @@
     const date = new Date();
     const today = troyCuratedToday(list, date);
     const hero = troyChooseEntrance(list, today);
-    const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
-    const [quote, author] = QUOTES[((day % QUOTES.length) + QUOTES.length) % QUOTES.length];
+    homeQuote ??= nextInTab('troy.quote', QUOTES);
+    const [quote, author] = homeQuote;
     const label = date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     const note = troyDailyNote(today);
     const days = Math.max(1, Math.floor(Number(visit().streak) || 1));
@@ -668,12 +695,12 @@
       <div class="home-wall" aria-hidden="true">
         <div class="home-light"></div>
         <div class="home-victory">
-          <img src="/home-entrance/victory-detail.webp" alt="" width="1086" height="1448">
+          <img src="${victoryPhoto()}" alt="" width="1086" height="1448">
         </div>
       </div>
       <section class="home-hero" aria-labelledby="home-title">
         <div>
-          <h1 id="home-title">Your home, your museum.</h1>
+          <h1 id="home-title">Your Home, Your Museum.</h1>
           <blockquote>“${esc(quote)}”<cite>${esc(author)}</cite></blockquote>
         </div>
         ${hero ? `<figure>
@@ -721,9 +748,8 @@
     const light = $('.home-light', wall), statue = $('.home-victory', wall);
     const photo = $('img', statue), hero = $('.home-hero', view);
     const title = $('#home-title', hero);
-    const phone = matchMedia('(max-width: 599px), (orientation: landscape) and (max-height: 480px)');
     let frame = 0, last = 0, renderer, modelRequest, disposed = false;
-    let distance, dx, dy, zoom, hold, slowFrames = 0, useStill = false;
+    let distance, dx, targetWidth, hold, box, density, slowFrames = 0, useStill = false;
     const ease = value => {
       const x = Math.max(0, Math.min(1, value));
       return x * x * (3 - 2 * x);
@@ -751,28 +777,35 @@
     function measure() {
       const { width, height } = wall.getBoundingClientRect();
       if (!width || !height) return;
+      // Keep both the full silhouette and the texture's native pixel detail.
+      density = Math.min(window.devicePixelRatio || 1, 2);
+      const textureWidth = homePhone.matches ? 900 : 1086;
+      targetWidth = Math.min(textureWidth / density, height * .805, width * 1.14);
+      statue.style.setProperty('--limit', targetWidth + 'px');
       distance = Math.max(1, hero.offsetHeight);
+      const heading = title.getBoundingClientRect();
+      const picture = $('.home-frame', hero)?.getBoundingClientRect() || heading;
+      const top = hero.getBoundingClientRect().top;
+      const spaceBelow = (height - (picture.bottom - top) - 8) * .75;
       hold = 0;
-      if (!phone.matches) {
-        // Fit beside the actual rendered heading. On tall tablets the space
-        // below it accommodates the sculpture better than a narrow strip.
-        const heading = title.getBoundingClientRect();
-        const bottom = heading.bottom - hero.getBoundingClientRect().top;
-        const room = width - parseFloat(getComputedStyle(statue).right) - heading.right - 28;
-        const alongside = Math.min(height * .75, room / .89); // 11% transparent left margin
-        const below = alongside < height * .38;
-        const w = below ? Math.min(width * .58, (height - bottom - 28) * .75) : alongside;
+      if (homePhone.matches) {
+        // Start below the frame so the wing is visible even on narrow phones.
+        const w = Math.min(width * .52, height * .48, Math.max(width * .34, spaceBelow));
         statue.style.setProperty('--opening-width', w + 'px');
-        statue.style.setProperty('--opening-top', (below ? bottom + 28 : (height - w * 4 / 3) / 2) + 'px');
+      } else {
+        // On portrait tablets there is often more room below the painting
+        // than beside it. Leave clearance for the title in either placement.
+        const bottom = heading.bottom - top;
+        const edge = width - parseFloat(getComputedStyle(statue).right);
+        const alongside = (edge - Math.max(heading.right, picture.right) - 28) / .89;
+        const below = Math.min(width * .31, spaceBelow);
+        const w = Math.min(height * .66, Math.max(width * .16, alongside, below));
+        statue.style.setProperty('--opening-width', w + 'px');
         hold = bottom / distance;
       }
-      const box = statue.getBoundingClientRect();
+      box = statue.getBoundingClientRect();
       if (!box.width) return;
-      const targetWidth = Math.max(box.width, Math.min(1086, height * 1.45, Math.max(width * .9, height * .96)));
-      const centre = .44 + .06 * ease((width / height - .6) / .85);
-      dx = width / 2 - targetWidth * centre - box.left;
-      dy = height * .21 - targetWidth * .24 - box.top;
-      zoom = targetWidth / box.width;
+      dx = (width - targetWidth) / 2 - box.left;
       schedule();
     }
     function schedule() {
@@ -782,7 +815,7 @@
       frame = 0;
       const progress = window.scrollY / distance;
       // Only count consecutive slow frames during an active phone turn.
-      if (renderer && phone.matches && last && !document.hidden && now - last > 42) {
+      if (renderer && homePhone.matches && last && !document.hidden && now - last > 42) {
         if (++slowFrames === 8) {
           renderer.destroy();
           renderer = null;
@@ -795,13 +828,15 @@
       const arrival = glide(fade, dt), turn = rotate(yaw, dt);
       // Keep the heading clear even when reversing a fast scroll.
       const clearance = hold ? ease((progress - hold) / (1 - hold)) : 1;
-      const travel = still ? 0 : Math.min(arrival, clearance);
+      const travel = motionPreference.matches ? 0 : Math.min(arrival, clearance);
       const angle = still ? 0 : Math.min(turn, clearance);
       light.style.opacity = 1 - arrival;
+      const width = box.width + (targetWidth - box.width) * travel;
       statue.style.setProperty('--arrival', arrival);
-      statue.style.setProperty('--pose', `translate3d(${dx * travel}px, ${dy * travel}px, 0) scale(${1 + (zoom - 1) * travel})`);
+      statue.style.setProperty('--shift', dx * travel + 'px');
+      statue.style.setProperty('--size', width + 'px');
       statue.style.setProperty('--yaw', angle * 16 + 'deg');
-      renderer?.draw(angle);
+      renderer?.draw(angle, width, density);
       if (arrival !== fade || turn !== yaw) {
         last = now;
         schedule();
@@ -823,6 +858,11 @@
         schedule();
       } catch { /* Leave the photograph in place if the model is unavailable. */ }
     }
+    function switchTexture() {
+      photo.src = victoryPhoto();
+      measure();
+      prepareTurn();
+    }
     const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
     resize?.observe(hero);
     resize?.observe(title);
@@ -830,6 +870,7 @@
     resize?.observe(wall);
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', measure);
+    homePhone.addEventListener('change', switchTexture);
     motionPreference.addEventListener('change', schedule);
     motionPreference.addEventListener('change', prepareTurn);
     measure();
@@ -842,6 +883,7 @@
       resize?.disconnect();
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', measure);
+      homePhone.removeEventListener('change', switchTexture);
       motionPreference.removeEventListener('change', schedule);
       motionPreference.removeEventListener('change', prepareTurn);
     };
@@ -1803,6 +1845,8 @@ ${troyDailyReflection(p)}
     const page = lm ? { title: 'Legends · TROY', render: legendView, after: () => fillLegend(lm[1]) } : am ? { title: 'Artist · TROY', render: () => artistView(am[1]), after: wireArtist } : PAGES[path] || { title: 'Not found · TROY', render: () => '<div class="container empty">Page not found. <a href="/" data-link>Go home</a></div>', after() {} };
     state.bgPath = path; state.title = page.title;
     document.body.classList.toggle('home-page', path === '/');
+    if (path === '/') delete document.body.dataset.wash;
+    else setGalleryWash(document.body);
     $('#lab-settings').open = false;
     document.title = page.title;
     view.innerHTML = page.render();
@@ -2035,6 +2079,7 @@ ${troyDailyReflection(p)}
           <div class="modal-info" id="m-info"><h2 id="m-title">Loading…</h2></div>
         </article>
       </div>`;
+    setGalleryWash($('.modal-backdrop', modalRoot));
     $('.modal-close', modalRoot).focus({ preventScroll: true });
 
     const lite = state.byId.get(id);

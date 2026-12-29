@@ -6,26 +6,17 @@ const vertex = `#version 300 es
   layout(location=2) in float occlusion;
   layout(location=3) in vec2 photoUV;
   layout(location=4) in float coverage;
-  uniform float turn;
+  uniform mat3 view;
+  uniform vec2 origin;
   out vec3 stone, surface;
   out vec3 mapping;
   out float ambient;
 
-  vec3 view(vec3 p) {
-    // Convert the scan's left-handed coordinates to a slightly low camera.
-    float a = radians(184.0 - 34.0 * turn);
-    float x = -cos(a) * p.x - sin(a) * p.z;
-    float z = -sin(a) * p.x + cos(a) * p.z;
-    float tilt = radians(-8.5);
-    return vec3(x, p.y * cos(tilt) - z * sin(tilt), p.y * sin(tilt) + z * cos(tilt));
-  }
-
   void main() {
-    // Rotate about the plinth. Reframe as the far wing comes into view.
-    vec3 p = view(position - vec3(-.146, .5, -.235));
-    vec2 centre = vec2(-.28 + .28 * turn * turn, .03);
-    gl_Position = vec4(centre + 1.86 * p.xy * vec2(4.0 / 3.0, 1.0), -p.z, 1.0);
-    surface = view(normal);
+    vec3 p = view * (position - vec3(-.146, .5, -.235));
+    vec2 local = origin + 1.86 * p.xy * vec2(4.0 / 3.0, 1.0);
+    gl_Position = vec4(local, -p.z, 1.0);
+    surface = view * normal;
     stone = position;
     ambient = occlusion;
     mapping = vec3(photoUV, coverage);
@@ -58,12 +49,14 @@ const fragment = `#version 300 es
 
     // UVs follow the scan. Keep the folds and feathers crisp while letting
     // the moving light shade the stone, including surfaces behind the wing.
-    vec4 sampleColor = texture(photograph, mapping.xy);
-    vec4 soft = textureLod(photograph, mapping.xy, 3.0);
+    vec4 sampleColor = texture(photograph, mapping.xy, -.35);
+    vec4 soft = texture(photograph, mapping.xy, 1.7);
     float weight = mapping.z * smoothstep(.5, .98, sampleColor.a) * smoothstep(.3, .9, soft.a);
     vec3 pigment = sampleColor.rgb / max(sampleColor.a, .01);
     vec3 fine = pigment - soft.rgb / max(soft.a, .01);
-    color = vec4(mix(litStone, pigment + .45 * fine, .78 * weight), 1.0);
+    // Limit sharpening at the silhouette and keep the scan's moving shadows.
+    vec3 engraved = pigment + clamp(.65 * fine, -.10, .10);
+    color = vec4(mix(litStone, engraved, .84 * weight), 1.0);
   }`;
 
 export async function createVictory(photo, signal) {
@@ -76,8 +69,6 @@ export async function createVictory(photo, signal) {
   if (signal.aborted || data.byteLength !== vertices * stride + indices * 2) return null;
 
   const canvas = document.createElement('canvas');
-  canvas.width = photo.naturalWidth || 1086;
-  canvas.height = photo.naturalHeight || 1448;
   const gl = canvas.getContext('webgl2', { depth: true, antialias: true, powerPreference: 'low-power' });
   if (!gl) return null;
   const program = gl.createProgram();
@@ -100,6 +91,11 @@ export async function createVictory(photo, signal) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (aniso) {
+    const limit = gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+    gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, limit));
+  }
   if (decoded) {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo);
@@ -108,7 +104,8 @@ export async function createVictory(photo, signal) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
   }
   gl.generateMipmap(gl.TEXTURE_2D);
-  const turn = gl.getUniformLocation(program, 'turn');
+  const view = gl.getUniformLocation(program, 'view');
+  const origin = gl.getUniformLocation(program, 'origin');
   gl.bindBuffer(gl.ARRAY_BUFFER, points);
   gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(data, 0, vertices * stride), gl.STATIC_DRAW);
   gl.vertexAttribPointer(0, 3, gl.SHORT, true, stride, 0);
@@ -126,12 +123,40 @@ export async function createVictory(photo, signal) {
   }
 
   canvas.addEventListener('webglcontextlost', () => canvas.remove());
+  // Only the bottom tenth of the scan can touch the edge at this camera tilt.
+  // Use the same pivot and rotation as the shader to follow the lowest corner.
+  const packed = new Int16Array(data, 0, vertices * stride / 2);
+  const plinth = [];
+  for (let i = 0; i < packed.length; i += stride / 2) {
+    const y = packed[i + 1] / 32767;
+    if (y < .1) plinth.push(packed[i] / 32767 + .146, y - .5, packed[i + 2] / 32767 + .235);
+  }
+  const tilt = -8.5 * Math.PI / 180;
+  const ct = Math.cos(tilt), st = Math.sin(tilt);
+  const rotation = new Float32Array(9);
   let lastTurn;
-  function draw(amount) {
-    if (amount === lastTurn || gl.isContextLost()) return;
+  function draw(amount, width, density) {
+    if (gl.isContextLost() || signal.aborted) return;
+    const pw = Math.round(width * density), ph = Math.round(width * 4 / 3 * density);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      if (canvas.width !== pw) canvas.width = pw;
+      if (canvas.height !== ph) canvas.height = ph;
+      gl.viewport(0, 0, pw, ph);
+    } else if (amount === lastTurn) return;
     lastTurn = amount;
+    const a = (184 - 34 * amount) * Math.PI / 180;
+    const c = Math.cos(a), s = Math.sin(a);
+    rotation.set([-c, s * st, -s * ct, 0, ct, st, -s, -c * st, c * ct]);
+    let lowest = Infinity;
+    for (let i = 0; i < plinth.length; i += 3) {
+      const y = plinth[i] * rotation[1] + plinth[i + 1] * rotation[4] + plinth[i + 2] * rotation[7];
+      lowest = Math.min(lowest, y);
+    }
+    gl.uniformMatrix3fv(view, false, rotation);
+    // Keep the sloping underside of the plinth below the screen. The lowest
+    // corner extends 2.8% past the edge in every pose, independent of DPR.
+    gl.uniform2f(origin, -.28 + .28 * amount * amount, -1.056 - 1.86 * lowest);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniform1f(turn, amount);
     gl.drawElements(gl.TRIANGLES, indices, gl.UNSIGNED_SHORT, 0);
     if (!canvas.isConnected && !signal.aborted) photo.before(canvas);
   }
