@@ -315,7 +315,7 @@ async function imgProxy(req, res, url) {
   if (limited(req, 'img', 900) || imgActive >= 8) { res.writeHead(429); return res.end('Slow down'); }
   hiddenSet(); // Refresh the takedown list even when the catalogue hasn't changed.
   if (!imgSet || stamp !== imgStamp || hiddenStamp !== imgHiddenStamp) {
-    imgSet = new Set(visible().flatMap(p => [p.thumb, p.image]));
+    imgSet = new Set(visible().flatMap(p => p.zoom ? [p.thumb, p.image, p.zoom] : [p.thumb, p.image]));
     imgStamp = stamp;
     imgHiddenStamp = hiddenStamp;
   }

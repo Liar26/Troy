@@ -1936,13 +1936,37 @@ ${troyDailyReflection(p)}
     });
     $('#print')?.addEventListener('click', () => window.print());
     $('#dl')?.addEventListener('click', async (e) => {
-      const btn = e.currentTarget; flash(btn, 'Downloading…', 'Download');
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Downloading…';
       try {
-        const r = await fetch('/img?u=' + encodeURIComponent(p.image)); if (!r.ok) throw 0;
-        const ext = (r.headers.get('content-type') || '').includes('png') ? 'png' : 'jpg';
-        const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = `${slug(p.title) || 'painting'}-${esc(p.id)}.${ext}`; document.body.appendChild(a); a.click(); a.remove();
-      } catch { window.open(p.image, '_blank', 'noopener'); } // the museum's server may not allow in-page downloads
+        await downloadPainting(p);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Download';
+      }
     });
+  }
+
+  // Only the full painting record has a separate Commons zoom address.
+  // Grid images, neighbours and the slideshow never use this URL.
+  const detailURL = p => p.zoom || p.image;
+
+  async function downloadPainting(p) {
+    const fallback = p.source === 'wikimedia' ? viewURL(p) : p.image;
+    for (const url of new Set([detailURL(p), fallback])) {
+      try {
+        const response = await fetch('/img?u=' + encodeURIComponent(url));
+        if (!response.ok) continue;
+        const blob = await response.blob();
+        if (!blob.size || !blob.type.startsWith('image/')) continue;
+        const type = blob.type.split(';')[0];
+        const ext = type === 'image/jpeg' ? 'jpg' : type.slice(6);
+        download(`${slug(p.title) || 'painting'}-${p.id}.${ext}`, blob, type);
+        return;
+      } catch { /* Try the page image if the larger file is unavailable. */ }
+    }
+    window.open(fallback, '_blank', 'noopener');
   }
 
   function step(d) {
@@ -1968,7 +1992,7 @@ ${troyDailyReflection(p)}
     const el = document.createElement('div'); el.className = 'zoom'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Zoomed painting');
     el.innerHTML = `<img referrerpolicy="origin" alt="${esc(p.title)}" draggable="false" src="${esc(viewURL(p))}"><div class="zoom-ctl"><button data-z="out" aria-label="Zoom out">−</button><button data-z="in" aria-label="Zoom in">+</button><button data-z="reset">Reset</button><button data-z="close" aria-label="Close zoom">✕</button></div><p class="zoom-hint" id="zoom-hint">Scroll or pinch to zoom · drag to move · double-click to toggle</p>`;
     document.body.appendChild(el);
-    const img = $('img', el); let s = 1, tx = 0, ty = 0;
+    let img = $('img', el), s = 1, tx = 0, ty = 0;
     const apply = () => { img.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; };
     const zoomAt = (ns, cx, cy) => {
       ns = Math.min(8, Math.max(1, ns));
@@ -1978,13 +2002,25 @@ ${troyDailyReflection(p)}
       apply();
     };
     const mid = () => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-    if (p.source !== 'wikimedia' && p.image && p.image !== viewURL(p)) { // swap in the museum's full-resolution file when it arrives
+    function upgrade(full) {
+      const url = detailURL(full);
+      if (!url || url === viewURL(full) || full.id !== p.id) return;
       const big = new Image();
       big.referrerPolicy = 'origin';
-      big.onload = () => { img.src = p.image; const h = $('#zoom-hint'); if (h) h.textContent = 'Full resolution · scroll or pinch to zoom · drag to move'; };
-      big.onerror = () => { const h = $('#zoom-hint'); if (h) h.textContent = 'Showing the web version · scroll or pinch to zoom'; };
-      big.src = p.image;
+      big.alt = img.alt;
+      big.draggable = false;
+      const hint = $('#zoom-hint', el);
+      big.onload = () => {
+        if (!el.isConnected) return;
+        img.replaceWith(big);
+        img = big;
+        apply();
+        hint.textContent = 'Higher resolution · scroll or pinch to zoom · drag to move';
+      };
+      big.onerror = () => { hint.textContent = 'Showing the web version · scroll or pinch to zoom'; };
+      big.src = url;
     }
+    upgrade(p);
     const pts = new Map(); let d0 = 0, s0 = 1;
     el.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.zoom-ctl')) return;
@@ -2005,7 +2041,7 @@ ${troyDailyReflection(p)}
       if (z) { const [cx, cy] = mid(); ({ in: () => zoomAt(s * 1.5, cx, cy), out: () => zoomAt(s / 1.5, cx, cy), reset: () => zoomAt(1, cx, cy), close: closeZoom })[z.dataset.z](); }
       else if (e.target === el && s === 1) closeZoom();
     });
-    state.zoom = { close: closeZoom, zoomBy: (k) => { const [cx, cy] = mid(); zoomAt(s * k, cx, cy); }, el };
+    state.zoom = { close: closeZoom, upgrade, zoomBy: (k) => { const [cx, cy] = mid(); zoomAt(s * k, cx, cy); }, el };
     $('[data-z="close"]', el).focus();
   }
   function closeZoom() { if (!state.zoom) return; state.zoom.el.remove(); state.zoom = null; }
@@ -2082,6 +2118,8 @@ ${troyDailyReflection(p)}
     if (!p) { $('#m-info').innerHTML = '<h2 id="m-title">Painting not found</h2><p class="muted">We couldn’t load this painting. It may not be in the gallery yet.</p>'; return; }
     if (!lite) fillMedia(p);
     fillInfo(p);
+    // A click on the picture can open zoom before the full record arrives.
+    state.zoom?.upgrade(p);
     document.title = `${p.title} · TROY`;
   }
 

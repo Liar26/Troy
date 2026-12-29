@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { selectImage, apply, dominant, lookup } = require('../scripts/prepare-pictures');
+const { selectImage, apply, applyZoom, dominant, lookup } = require('../scripts/prepare-pictures');
 
 const base = 'https://upload.wikimedia.org/wikipedia/commons/';
 const url = base + '3/32/Example.jpg';
@@ -52,4 +52,35 @@ test('apply checks file and width, preserves provenance and never assigns a gues
 
 test('offline sample keeps the two strongest colour groups', () => {
   assert.deepEqual(dominant([255,0,0,255, 0,0,255,255, 255,0,0,255, 0,0,0,255]), ['red','blue']);
+});
+
+test('zoom lookup requests only imageinfo, never the image itself', async t => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async address => {
+    calls.push(new URL(address));
+    return Response.json({ query: { pages: [{ title: 'File:Example.jpg', imageinfo: [{
+      url, width: 3000, thumburl: scaled(1920), thumbwidth: 1920
+    }] }] } });
+  });
+  const files = await lookup([painting], 1920);
+  assert.equal(selectImage(files.get('File:Example.jpg'), 1920), scaled(1920));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].pathname, '/w/api.php');
+  assert.equal(calls[0].searchParams.get('prop'), 'imageinfo');
+  assert.equal(calls[0].searchParams.get('iiurlwidth'), '1920');
+});
+
+test('zoom metadata leaves card, page and museum images alone', () => {
+  const original = { ...painting, thumb: scaled(500), image: scaled(960) };
+  const met = { id: 2, image: 'museum.jpg' };
+  const list = [{ ...original }, { ...met }];
+  const row = { title: 'File:Example.jpg', width: 3300, zoom: scaled(1920) + '?utm_campaign=imageinfo' };
+  applyZoom(list, { 1: row });
+  assert.deepEqual(list, [{ ...original, zoom: scaled(1920) }, met]);
+  applyZoom(list, { 1: { ...row, width: 1320, zoom: url } });
+  assert.deepEqual(list[0], { ...original, zoom: url });
+  assert.throws(() => applyZoom(list, { 1: { ...row, zoom: scaled(960) } }));
+  assert.throws(() => applyZoom(list, { 1: { ...row, zoom: url } }));
+  assert.throws(() => applyZoom(list, { 1: { ...row, title: 'File:Other.jpg' } }));
+  assert.throws(() => applyZoom(list, {}));
 });

@@ -209,3 +209,8 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 - Resolved 3,016 Commons records in small imageinfo batches for 500 px cards and 960 px views. Kept direct originals only below the requested width. The one small TIFF uses its PNG preview for display. Measured colours once for all 4,231 paintings. The filter now uses the catalogue without fetching images for analysis.
 - Restricted the entrance and daily selections to the Met and Cleveland. Failed selections switch with their credits and links. Failed lazy cards keep a placeholder. Updated the image referrer policy, privacy text and Wikimedia request identity.
 - Kept the opening pose and gave the scan a brighter ivory finish. The lower view centres the wings at 135% height on desktop and 140% on phones. Checked Edge at 1440 and 390 px with cached museum images and simulated failures. The temporary read-only GitHub job fetched real images. Local DNS blocked direct museum access.
+
+## 2026-12-29 — Stage 3c Wikimedia zoom and downloads
+
+- Queried Commons imageinfo in batches of ten with a 1.2 second pause, fetching only metadata. Saved 1,817 addresses for 1920 px images and 1,199 for smaller originals. All card and painting page addresses stayed unchanged.
+- Zoom keeps the current image until the replacement loads. Download retries the page image on failure. Checked both paths in Edge at 1440 and 390 px using local fixtures, including early clicks, failures and smaller originals. No live image downloads were performed for this change.
