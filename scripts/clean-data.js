@@ -65,10 +65,18 @@ for (const {id, file, rights, basis, credit} of review.records) {
       '1b89371abacf105f1f28ef91a79567080c49bc6de894084db35910ac2493223f');
   } else {
     const image = new URL(p.image);
-    assert.equal(image.origin, 'https://commons.wikimedia.org');
     const prefix = '/wiki/Special:FilePath/';
-    assert.ok(image.pathname.startsWith(prefix));
-    assert.equal(decodeURIComponent(image.pathname.slice(prefix.length)).replaceAll(' ', '_'), file, 'Different file for ' + id);
+    let name;
+    if (image.origin === 'https://commons.wikimedia.org') {
+      assert.ok(image.pathname.startsWith(prefix));
+      name = image.pathname.slice(prefix.length);
+    } else {
+      assert.ok(['https://upload.wikimedia.org', 'https://thumb.wikimedia.org'].includes(image.origin));
+      const match = /^\/wikipedia\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/]+)(?:\/[^/]+)?$/.exec(image.pathname);
+      assert.ok(match, 'Unexpected Commons image for ' + id);
+      name = match[1];
+    }
+    assert.equal(decodeURIComponent(name).replaceAll(' ', '_'), file, 'Different file for ' + id);
   }
   const page = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file);
   if (p.sourceImagePage) assert.equal(p.sourceImagePage, page);

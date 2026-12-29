@@ -11,6 +11,7 @@ const vertex = `#version 300 es
   uniform float zoom;
   out vec3 stone, surface;
   out vec3 mapping;
+  out vec3 feather;
   out float ambient;
 
   void main() {
@@ -21,21 +22,50 @@ const vertex = `#version 300 es
     stone = position;
     ambient = occlusion;
     mapping = vec3(photoUV, coverage);
+    // The two wings run along different axes. Align the feather rows with
+    // the still photo in a 540 x 720 reference frame, before camera rotation.
+    vec2 nearWing = vec2(282. + 645. * stone.x, 53. + 590. * (.975 - stone.y) + 32. * (stone.z + .185));
+    vec2 farWing = vec2(311. + 515. * stone.z, 59. + 465. * (1. - stone.y));
+    float farSide = 1. - smoothstep(-.11, -.07, stone.x);
+    float wing = mix(smoothstep(-.095, -.02, stone.x), smoothstep(-.19, -.09, stone.z), farSide);
+    feather = vec3(mix(nearWing, farWing, farSide) / vec2(540.,720.), wing * smoothstep(.64,.76,stone.y));
   }`;
 
 const fragment = `#version 300 es
   precision highp float;
   in vec3 stone, surface;
   in vec3 mapping;
+  in vec3 feather;
   in float ambient;
   uniform sampler2D photograph;
+  uniform sampler2D stoneDetail;
+  uniform float mipOffset;
   out vec4 color;
 
-  // Sample grain in model space so it follows the stone through the turn.
-  float grain(vec3 p) {
-    p = fract(p * vec3(.1031, .11369, .13787));
-    p += dot(p, p.yzx + 19.19);
-    return fract((p.x + p.y) * p.z) - .5;
+  const vec3 luminance = vec3(.299, .587, .114);
+
+  // Separate fine chisel marks from wider folds. Use the same area of the
+  // photograph for comparison at both resolutions and taper strong edges.
+  float drapery() {
+    float pigment = dot(texture(photograph, mapping.xy, -.45).rgb, luminance);
+    float soft = dot(textureLod(photograph, mapping.xy, mipOffset + 2.35).rgb, luminance);
+    float broad = dot(textureLod(photograph, mapping.xy, mipOffset + 4.7).rgb, luminance);
+    float detail = (1.1 * (pigment - soft) + .35 * (soft - broad)) / (.32 + soft);
+    return pigment + detail / (1. + 8. * abs(detail));
+  }
+
+  // Reuse the still photo's feather grooves and the pitted surface of its
+  // plinth. Subtract the broad lighting and avoid the transparent outline.
+  float relief(float base, float up) {
+    vec2 rock = vec2(stone.x - .48 * stone.z, stone.y + .08 * (stone.z + .36) + .13 * stone.x * (1. - base));
+    vec2 grit = vec2(102.,689.) + abs(fract((rock + vec2(.22,0.)) * vec2(1.23,4.7) + .5) - .5) * vec2(440.,-72.);
+    vec2 uv = feather.z > .0 ? feather.xy : grit / vec2(540.,720.);
+    vec4 fine = texture(stoneDetail, uv, -.32);
+    vec4 local = textureLod(stoneDetail, uv, 3.35);
+    float ridges = dot(fine.rgb - local.rgb, luminance);
+    if (feather.z == 0.) return (.24 + base * .58) * clamp(ridges, -.18,.18);
+    float amount = feather.z * smoothstep(.74,1.,min(fine.a,local.a));
+    return amount * (.034 + clamp(1.15 * ridges, -.16, .17) * (1. - .5 * max(up,0.)));
   }
 
   void main() {
@@ -43,20 +73,19 @@ const fragment = `#version 300 es
     float key = max(0.0, dot(n, normalize(vec3(-.62, .73, .60))));
     float fill = max(0.0, dot(n, normalize(vec3(.78, .35, .55))));
     float edge = pow(1.0 - abs(n.z), 3.0) * max(n.y, 0.0);
-    float light = (.33 + .57 * key + .25 * fill + .13 * edge) * (.24 + .76 * ambient);
-    float detail = .065 * grain(floor(stone * 1120.0)) + .025 * grain(floor(stone * 490.0));
-    vec3 marble = mix(vec3(.94,.78,.63), vec3(1.0,.95,.88), smoothstep(.2,1.0,light));
-    vec3 litStone = marble * light * (1.0 + detail);
-
-    // UVs follow the scan. Keep the folds and feathers crisp while letting
-    // the moving light shade the stone, including surfaces behind the wing.
-    const vec3 luminance = vec3(.299, .587, .114);
-    float pigment = dot(texture(photograph, mapping.xy, -.25).rgb, luminance);
-    float soft = dot(texture(photograph, mapping.xy, 1.6).rgb, luminance);
-    float relief = pigment + clamp(.5 * (pigment - soft), -.08, .08);
-    // Keep the gallery's neutral stone colour under the moving light.
-    vec3 engraved = vec3(1., .92, .82) * (.085 + .96 * relief);
-    color = vec4(mix(litStone, engraved, .82 * mapping.z), 1.0);
+    float light = (.48 + .43 * key + .24 * fill + .10 * edge) * (.34 + .66 * ambient);
+    float value = mix(light, .22 + .83 * drapery(), .66 * mapping.z);
+    float base = 1. - smoothstep(.074,.115,stone.y);
+    value = mix(value, .12 + .74 * light, .78 * base) + relief(base, n.y);
+    value *= .78 + .22 * ambient;
+    // Warm umber folds and muted stone highlights.
+    float tone = pow(clamp(value, 0., 1.), 1.75);
+    vec3 marble = mix(vec3(.122,.086,.043), vec3(.635,.598,.546), tone);
+    float line = dot(stone, vec3(24.,16.,-9.)) + .8 * sin(43. * stone.y + 12. * stone.z)
+               + .13 * sin(106. * (stone.x + stone.y));
+    float vein = (1. - smoothstep(.0,.07,abs(sin(line)))) * .022;
+    marble -= vein;
+    color = vec4(marble, 1.);
   }`;
 
 export async function createVictory(photo, signal, phone, schedule) {
@@ -64,8 +93,9 @@ export async function createVictory(photo, signal, phone, schedule) {
   detail.src = '/home-entrance/victory-nguyen.jpg';
   const response = await fetch('/home-entrance/winged-victory.bin', { signal });
   if (!response.ok) return null;
-  const [data, decoded] = await Promise.all([
-    response.arrayBuffer(), detail.decode().then(() => true, () => false)
+  const [data, decoded, hasStill] = await Promise.all([
+    response.arrayBuffer(), detail.decode().then(() => true, () => false),
+    photo.decode().then(() => true, () => false)
   ]);
   const stride = 16, vertices = 25000, indices = 150000;
   if (!decoded || signal.aborted || data.byteLength !== vertices * stride + indices * 2) return null;
@@ -83,25 +113,36 @@ export async function createVictory(photo, signal, phone, schedule) {
   }
   gl.linkProgram(program);
   const points = gl.createBuffer(), faces = gl.createBuffer();
-  const texture = gl.createTexture();
+  const texture = gl.createTexture(), stoneDetail = gl.createTexture();
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     destroy();
     return null;
   }
   gl.useProgram(program);
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-  if (aniso) {
-    const limit = gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
-    gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, limit));
+  const mipOffset = gl.getUniformLocation(program, 'mipOffset');
+  function bindMap(unit, name, map) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, map);
+    gl.uniform1i(gl.getUniformLocation(program, name), unit);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    if (aniso) {
+      const limit = gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+      gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, limit));
+    }
   }
   function upload(image) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
+  // The fallback is already loaded by Home. A transparent texel leaves
+  // the main photograph and lighting intact if the fallback is missing.
+  bindMap(1, 'stoneDetail', stoneDetail);
+  if (hasStill) upload(photo);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  bindMap(0, 'photograph', texture);
   upload(detail);
   const view = gl.getUniformLocation(program, 'view');
   const origin = gl.getUniformLocation(program, 'origin');
@@ -154,6 +195,7 @@ export async function createVictory(photo, signal, phone, schedule) {
     try {
       if (signal.aborted || gl.isContextLost() || original.width !== 2300 || original.height !== 3485) return;
       upload(original);
+      gl.uniform1f(mipOffset, Math.log2(original.height / detail.naturalHeight));
       lastTurn = undefined;
       schedule();
     } finally { original.close(); }
@@ -190,6 +232,7 @@ export async function createVictory(photo, signal, phone, schedule) {
     gl.deleteBuffer(points);
     gl.deleteBuffer(faces);
     gl.deleteTexture(texture);
+    gl.deleteTexture(stoneDetail);
     gl.deleteProgram(program);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   }

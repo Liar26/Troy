@@ -5,6 +5,7 @@ const path = require('path');
 const net = require('net');
 const { gzip } = require('node:zlib');
 const db = require('./lib/db');
+const { USER_AGENT } = require('./lib/http');
 const met = require('./lib/met');
 const { region } = require('./lib/world');
 const { isFamous } = require('./lib/famous');
@@ -112,7 +113,8 @@ function json(res, code, data) {
 
 // Light record for the grid (full record is fetched on demand).
 const lite = (p) => ({ id: p.id, title: p.title, artist: p.artist, nationality: p.nationality,
-  date: p.date, year: p.year, medium: p.medium, museum: p.museum, region: region(p.nationality), famous: isFamous(p.artist) || undefined, thumb: p.thumb, ratio: p.ratio });
+  date: p.date, year: p.year, medium: p.medium, museum: p.museum, region: region(p.nationality), famous: isFamous(p.artist) || undefined,
+  thumb: p.thumb, large: p.source === 'wikimedia' ? p.image : undefined, ratio: p.ratio, colours: p.colours });
 
 // ---- Legends (trial section): entries live in data/legends.json (plain text, edit by hand) ----
 const LEGENDS_FILE = process.env.TROY_LEGENDS || path.join(path.dirname(db.FILE), 'legends.json');
@@ -284,10 +286,10 @@ function seo(req, res, url) {
   res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((x) => `  <url><loc>${esc(base + x)}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
 
-// Same-origin copy of a painting's image so the browser may read its pixels (colour filter).
+// Same-origin copy for featured paintings and downloads.
 // Only addresses that are already in the gallery are allowed, so this is not an open proxy. Nothing is stored.
 let imgSet = null, imgStamp = null, imgHiddenStamp = null, imgActive = 0;
-const IMAGE_HOSTS = new Set(['images.metmuseum.org', 'openaccess-cdn.clevelandart.org', 'commons.wikimedia.org', 'upload.wikimedia.org', 'www.artic.edu', 'iiif.artic.edu']);
+const IMAGE_HOSTS = new Set(['images.metmuseum.org', 'openaccess-cdn.clevelandart.org', 'commons.wikimedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org', 'www.artic.edu', 'iiif.artic.edu']);
 const RASTER_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/tiff']);
 function safeImageURL(raw) {
   try { const u = new URL(raw); return u.protocol === 'https:' && !u.username && !u.password && !u.port && IMAGE_HOSTS.has(u.hostname) ? u : null; } catch { return null; }
@@ -313,7 +315,7 @@ async function imgProxy(req, res, url) {
   if (limited(req, 'img', 900) || imgActive >= 8) { res.writeHead(429); return res.end('Slow down'); }
   hiddenSet(); // Refresh the takedown list even when the catalogue hasn't changed.
   if (!imgSet || stamp !== imgStamp || hiddenStamp !== imgHiddenStamp) {
-    imgSet = new Set(visible().flatMap(p => [p.thumb, p.image]));
+    imgSet = new Set(visible().flatMap(p => p.zoom ? [p.thumb, p.image, p.zoom] : [p.thumb, p.image]));
     imgStamp = stamp;
     imgHiddenStamp = hiddenStamp;
   }
@@ -321,7 +323,7 @@ async function imgProxy(req, res, url) {
   if (!imgSet.has(u) || !source) { res.writeHead(403); return res.end('Not a gallery image'); }
   imgActive++;
   try {
-    const signal = AbortSignal.timeout(10000), headers = { 'User-Agent': 'TROY-gallery/0.2' };
+    const signal = AbortSignal.timeout(10000), headers = { 'User-Agent': USER_AGENT };
     // Follow one museum/CDN redirect. The Met may only change the host of the exact catalogue image.
     let r = await fetch(source, { headers, signal, redirect: 'manual' });
     if ([301,302,303,307,308].includes(r.status)) {
@@ -330,7 +332,8 @@ async function imgProxy(req, res, url) {
       const metImage = source.hostname === 'images.metmuseum.org' && source.pathname.startsWith('/CRDImages/') &&
         target?.href === 'https://images2.metmuseum.org' + source.pathname;
       const commonsImage = source.hostname === 'commons.wikimedia.org' && source.pathname.startsWith('/wiki/Special:FilePath/') &&
-        target?.hostname === 'upload.wikimedia.org' && safeImageURL(target.href);
+        ['upload.wikimedia.org', 'thumb.wikimedia.org'].includes(target?.hostname) &&
+        target.pathname.startsWith('/wikipedia/commons/') && safeImageURL(target.href);
       if (!metImage && !commonsImage) throw new Error('Redirect refused');
       r = await fetch(target, { headers, signal, redirect: 'error' });
     }
@@ -352,7 +355,7 @@ async function victoryTexture(res) {
       const source = 'https://upload.wikimedia.org/wikipedia/commons/5/5f/Nike_of_Samothrake_Louvre_Ma2369_n4.jpg';
       const r = await fetch(source, {
         redirect: 'error', signal: AbortSignal.timeout(10000),
-        headers: { 'User-Agent': 'TROY-gallery/0.2 (https://github.com/Liar26/Troy)' }
+        headers: { 'User-Agent': USER_AGENT }
       });
       if (!r.ok || r.headers.get('content-type')?.split(';')[0] !== 'image/jpeg') {
         await r.body?.cancel();
