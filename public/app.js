@@ -703,18 +703,23 @@
       const label = $('figcaption', hero)?.getBoundingClientRect();
       // At rest the scan spans 12.9–96.8% of the canvas. Allow a little
       // extra room for the still photo and a margin beyond the wing tip.
-      const stacked = getComputedStyle(hero).getPropertyValue('--home-label-width');
+      const stacked = getComputedStyle(hero).getPropertyValue('--home-stacked');
       const margin = Math.max(12, width * .025);
-      const clear = stacked ? (label?.right ?? width * .53) : Math.max(
-        heading.right, picture.right, label?.right || 0, $('blockquote', hero).getBoundingClientRect().right
+      const link = $('.home-more', hero).getBoundingClientRect();
+      const minOpening = Math.min(width * .34, height * .21);
+      // On short phones the wing fits beside the centred link, below the caption.
+      const besideLink = stacked && height - (link.bottom - top) < minOpening;
+      // Preserve the original opening pose where the centred artwork leaves room.
+      const clear = stacked ? (besideLink ? link.right : width / 2) : Math.max(
+        heading.right - width * .08,
+        Math.max(picture.right, label?.right || 0, $('blockquote', hero).getBoundingClientRect().right) - margin
       );
       let opening = Math.min(canvasWidth * .88, (width - clear - 2 * margin) / .88);
       offset = 0;
       if (stacked) {
-        // Fit the taller still below the frame. On very short screens let
-        // the base enter with the caption rather than shrinking to a speck.
-        const below = height - (picture.bottom - top) - 20;
-        opening = Math.min(opening, Math.max(Math.min(width * .34, height * .21), below / 1.28));
+        const above = besideLink ? label || picture : link;
+        const below = height - (above.bottom - top) - 8;
+        opening = Math.min(opening, Math.max(minOpening, below / 1.28));
         offset = Math.max(0, opening * 1.28 - below);
       }
       const left = (width + clear) / 2 - opening * .55;

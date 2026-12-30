@@ -179,7 +179,7 @@ body.home-page {
 .home-hero {
   min-height: 100svh; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 28px;
-  padding: 96px 22vw 48px 6vw; text-align: center; position: relative;
+  padding: 96px 14vw 48px; text-align: center; position: relative;
 }
 .home-hero > * { max-width: 100%; position: relative; z-index: 1; }
 .home-hero h1 { width: fit-content; margin-inline: auto; font-size: clamp(40px, 4.2vw, 56px); font-weight: 300; }
@@ -197,18 +197,18 @@ body.home-page {
 }
 .home-hero .home-more:is(:hover, :focus-visible) { color: var(--ink); text-decoration: underline; }
 
-/* Stack the artwork above the label and sculpture when the room is narrow. */
+/* Keep the caption and link centred above the sculpture on narrow screens. */
 @media (max-width: 500px), (max-width: 1100px) and (orientation: portrait) {
   .home-hero {
-    gap: 22px; padding: 88px 5vw clamp(54px, 12svh, 150px);
-    --home-label-width: 50%;
+    gap: 22px; padding: 88px 5vw min(54vw, 26svh);
+    --home-stacked: 1;
   }
   .home-hero h1 { font-size: clamp(32px, 9vw, 44px); }
   .home-hero figure { width: 100%; }
   .home-light { --wall-size: cover; }
   .home-hero .home-frame img { max-width: calc(90vw - 16px); max-height: 34svh; }
-  .home-hero figcaption { width: var(--home-label-width); margin: 22px 0 0; text-align: left; }
-  .home-hero .home-more { align-self: flex-start; max-width: calc(var(--home-label-width) + 10px); text-align: left; gap: 8px; }
+  .home-hero figcaption { margin-top: 22px; }
+  .home-hero .home-more { gap: 8px; }
 }
 @media (max-width: 370px) {
   .home-hero .home-more { gap: 6px; font-size: 13px; }

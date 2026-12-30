@@ -249,3 +249,8 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 - Reused the textured wall in both themes and lit it in warm ivory for light mode. Removed the separate light wall, old mobile navigation layouts and unused theme icon rules.
 - Fitted the whole opening wing beside the artwork on desktop and beside its label on phones. Adjusted the stone lighting and shadow, then softened the statue behind Today's reading. Kept the scan, photographs and reduced-motion fallback.
 - Checked Edge layouts from 320 to 1920 px, including long captions and landscape phones. Tested both themes at 1440 and 390 px, scrolling, reduced motion, a blocked model, slow loads and the dust intro. Confirmed all 220 portraits and five dynamic Legends scenes are used. Museum requests used cached examples. No physical phone test.
+
+## 2026-12-30 - Centre the Home introduction
+
+- Centred the tagline, quote, painting, caption and Explore link. Kept the wing clear of the centred content, including on short phones.
+- Measured alignment in Edge from 320 to 1920 px with cached artwork. Checked both themes at 390 and 1440 px and the reduced-motion layout.
