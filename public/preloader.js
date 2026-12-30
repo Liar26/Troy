@@ -26,6 +26,7 @@
   behind.forEach(el => { el.inert = true; });
   document.documentElement.classList.add('intro-playing');
   pre.hidden = false;
+  document.documentElement.classList.remove('intro-pending');
   // Count from navigation, including script download and parsing time.
   const deadline = setTimeout(hide, Math.max(0, 10000 - performance.now()));
   window.addEventListener('pagehide', hide, { once: true });
