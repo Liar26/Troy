@@ -650,10 +650,10 @@
   }
 
   function wireHome() {
-    fillHomeLegends();
     const wall = $('.home-wall', view);
     if (!wall) return window.troyIntro?.ready(); // The catalogue error view is ready.
     const paintings = wireFeaturedImages();
+    const legends = fillHomeLegends();
     let firstFrame;
     const statueReady = new Promise(resolve => { firstFrame = resolve; });
     const light = $('.home-light', wall), statue = $('.home-victory', wall);
@@ -806,11 +806,18 @@
     motionPreference.addEventListener('change', schedule);
     motionPreference.addEventListener('change', prepareTurn);
     measure(); // Force layout so fonts.ready includes the newly inserted Home text.
-    const homeReady = Promise.all([paintings, document.fonts.ready, statueReady]);
-    homeReady.then(() => { if (!disposed) window.troyIntro?.ready(); });
+    // The catalogue can insert Home and its wall after the window load event.
+    const wallImage = new Image();
+    const wallURL = getComputedStyle(light).backgroundImage.match(/^url\("(.+)"\)$/)?.[1];
+    if (wallURL) wallImage.src = wallURL;
     const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise(resolve =>
       window.addEventListener('load', resolve, { once: true }));
-    const canUpgrade = Promise.all([homeReady, loaded, window.troyIntro?.finished]);
+    const homeReady = Promise.all([
+      loaded, paintings, legends, document.fonts.ready, statueReady,
+      wallURL && wallImage.decode().catch(() => {}) // CSS supplies a fallback colour.
+    ]);
+    homeReady.then(() => { if (!disposed) window.troyIntro?.ready(); });
+    const canUpgrade = Promise.all([homeReady, window.troyIntro?.finished]);
     prepareTurn();
     state.cleanup = () => {
       disposed = true;
@@ -872,7 +879,7 @@ ${troyDailyReflection(p)}
       }
       box.innerHTML = featured.map(e => `
         <a class="home-legend-card" href="/legends/${esc(e.slug)}" data-link>
-          <img src="/legend-covers/${esc(e.slug)}.webp?v=4" alt="" width="768" height="892" loading="lazy" decoding="async">
+          <img src="/legend-covers/${esc(e.slug)}.webp?v=4" alt="" width="768" height="892" fetchpriority="low" decoding="async">
           <div class="home-legend-label">
             <div>
               <h3>${esc(e.title)}</h3>
@@ -881,10 +888,8 @@ ${troyDailyReflection(p)}
             <span aria-hidden="true">↗</span>
           </div>
         </a>`).join('');
-      box.querySelectorAll('img').forEach(img => {
-        if (img.complete && !img.naturalWidth) img.remove();
-        else img.addEventListener('error', () => img.remove(), { once: true });
-      });
+      await Promise.all(Array.from(box.querySelectorAll('img'), img =>
+        img.decode().catch(() => img.remove())));
     } catch {
       box.textContent = 'The previews could not load. Explore legends to try again.';
     } finally {

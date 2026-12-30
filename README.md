@@ -41,7 +41,7 @@ The mock returns placeholder "Test Painting" items only. Never use it for real d
 - **Aspect ratio:** the import stores `ratio` (height/width) from the museum's measurements to reserve space in the grid; the real image ratio takes over as soon as it loads.
 - **Nationality:** uses `artistNationality`; if the museum leaves it blank, the first word of `artistDisplayBio` ("French, Paris 1832...") is used.
 - **Today's Selection** rotates through curated artworks and readings. The homepage hero is selected independently and prefers landscape-format artwork.
-- **Home** plays the full dust introduction once per local day. The browser stores the theme and last introduction date in local storage. Other fresh Home loads show the finished mark until ready, with a ten-second limit.
+- **Home** plays the dust introduction for at least five seconds on the first visit of each local day and three seconds on refresh or later loads. Reduced motion shows a still mark. The mark stays until Home is ready, with a ten-second safety limit from navigation. The browser stores the theme and last introduction date in local storage.
 - **Quotes** in the slider are widely attributed lines marked "(attributed)". Edit `QUOTES` in `app.js`.
 - The search URL is `v1.1/search?...departmentId=11&medium=Paintings` exactly as in the brief. The cloud sandbox I built this in could not reach the Met, so the live import is untested here; if the first run fails, the error message names the URL and status.
 

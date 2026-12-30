@@ -11,10 +11,15 @@
   try {
     first = localStorage.getItem(key) !== today;
     localStorage.setItem(key, today);
-  } catch { /* With storage disabled, each new document is a first visit. */ }
+  } catch {
+    // A refresh can still use the shorter intro when storage is unavailable.
+    first = performance.getEntriesByType('navigation')[0]?.type !== 'reload';
+  }
 
-  let animation, solidTimer, endTimer, removalTimer, dismissed = false;
-  let ready = false, animated = first && !motion.matches, complete = !animated;
+  const duration = first ? 5000 : 3000;
+  const gatherTime = duration - 700; // Leave the final 700 ms for the mark's crossfade.
+  let start, animation, endTimer, removalTimer, dismissed = false;
+  let ready = false, animated = !motion.matches, complete = false;
   let resolveIntro;
   const finished = new Promise(resolve => { resolveIntro = resolve; });
   window.troyIntro = {
@@ -36,13 +41,9 @@
   function leaveHome() {
     if (location.pathname !== '/') hide();
   }
-  function stopDust() {
-    cancelAnimationFrame(animation);
-    clearTimeout(solidTimer);
-    clearTimeout(endTimer);
-  }
   function hide() {
-    stopDust();
+    cancelAnimationFrame(animation);
+    clearTimeout(endTimer);
     clearTimeout(removalTimer);
     clearTimeout(deadline);
     window.removeEventListener('pagehide', hide);
@@ -60,13 +61,20 @@
     pre.classList.add('gone');
     removalTimer = setTimeout(hide, 460);
   }
+  // Time the minimum from the first frame, independently of Home's load time.
+  function begin(now) {
+    start = now;
+    endTimer = setTimeout(() => {
+      complete = true;
+      check();
+    }, duration);
+  }
   function still() {
-    stopDust();
+    cancelAnimationFrame(animation);
     animated = false;
-    complete = true;
     pre.classList.add('solid', 'still');
+    if (start === undefined) begin(performance.now());
     if (dismissed) hide();
-    else check();
   }
 
   // Sample only the wordmark area. Clip each path to its SVG viewport, including
@@ -133,9 +141,12 @@
       delay: .7 + Math.random() * 1.1, phase: Math.random() * 2 * Math.PI,
       drift: 14 + Math.random() * 34, size: .8 + Math.random() * 1.7, colour: palette[i % 4]
     }));
-    const start = performance.now();
-    function draw(now) {
-      const t = (now - start) / 1000;
+    function draw() {
+      const now = performance.now();
+      if (start === undefined) begin(now);
+      const elapsed = now - start;
+      // The last particle starts at 1.8 and takes 1.9 to reach the mark.
+      const t = elapsed * 3.7 / gatherTime;
       const fade = Math.min(1, t / .8);
       ctx.clearRect(0, 0, width, height);
       for (const p of dust) {
@@ -158,13 +169,9 @@
         ctx.globalAlpha = fade * (.15 + .35 * Math.abs(Math.sin(t + j)));
         ctx.fillRect(x, (y % height + height) % height, 1 + j % 2, 1 + j % 2);
       }
-      if (t < 4.55) animation = requestAnimationFrame(draw);
+      if (elapsed >= gatherTime && !pre.classList.contains('solid')) pre.classList.add('solid');
+      if (elapsed < duration) animation = requestAnimationFrame(draw);
     }
     animation = requestAnimationFrame(draw);
-    solidTimer = setTimeout(() => pre.classList.add('solid'), 3600);
-    endTimer = setTimeout(() => {
-      complete = true;
-      check();
-    }, 4550);
   } catch { still(); }
 })();

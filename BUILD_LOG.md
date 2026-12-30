@@ -237,3 +237,9 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 
 - The first inline script covers Home before the deferred preloader runs. The cover clears when the preloader takes over or after ten seconds if the script is blocked.
 - Tested in Edge at 1440 and 390 px with a throttled connection and a 2.3-second script delay. No header or footer flashed, Explore stayed uncovered and reduced motion kept the mark still. With the script blocked, Home appeared after ten seconds and the Explore link worked.
+
+## 2026-12-30 - Dust timing on Home
+
+- The dust plays on every fresh Home load. The first visit each local day runs for five seconds and later loads, including refreshes, run for three. Reduced motion keeps a still mark for the same interval.
+- The mark waits for the page load, both paintings, the wall, fonts, the statue or its fallback and all three Legends covers. The ten-second safety limit still takes precedence.
+- Checked first visits and refreshes in Edge at 1440 and 390 px. Tested delayed assets, early taps, reduced motion, Explore, a blocked preloader script and the ten-second limit with a stalled request.
