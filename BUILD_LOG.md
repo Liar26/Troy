@@ -232,3 +232,8 @@ Added Privacy & safety, Terms and Contact pages (footer links), a Report a probl
 - Kept Timeline’s Show more beside its own scroll strip. Removed saves, collections and visit streaks. Old /saves and /c links lead to Explore. Today still has its painting and reading.
 - Removed two old wall files, the silhouette and two duplicate portraits. Kept the five scene JPEGs after confirming all five load on their respective Legends pages.
 - Checked Edge at 1440 and 390 px with cached artwork, slow and failed loads, reduced motion, WebGL fallback and Timeline layouts from 320 to 1440 px. Repeat Home requests transferred about 6 KB from TROY including headers, down from about 2.4 MB. The full Commons texture and live museum delivery could not be compared locally.
+
+## 2026-12-30 - Home preloader flash
+
+- The first inline script covers Home before the deferred preloader runs. The cover clears when the preloader takes over or after ten seconds if the script is blocked.
+- Tested in Edge at 1440 and 390 px with a throttled connection and a 2.3-second script delay. No header or footer flashed, Explore stayed uncovered and reduced motion kept the mark still. With the script blocked, Home appeared after ten seconds and the Explore link worked.

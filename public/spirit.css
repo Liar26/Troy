@@ -15,9 +15,10 @@ html { background: var(--bg); }
 .mark svg { display: block; height: 100%; width: auto; fill: none; stroke: currentColor; stroke-width: 15; overflow: hidden; }
 .mark i { display: block; width: calc(var(--h) * .5); height: calc(var(--h) * .13); background: currentColor; }
 
-/* The page remains visible when the optional intro script is unavailable. */
+/* Cover Home until the intro starts or the ten-second fallback expires. */
 html.intro-playing { overflow: hidden; }
 #pre[hidden], img[data-featured][hidden] { display: none; }
+html.intro-pending #pre[hidden] { display: grid; }
 #pre {
   position: fixed; inset: 0; z-index: 1000;
   background: #000; display: grid; place-items: center;

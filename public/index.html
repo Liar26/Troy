@@ -14,6 +14,10 @@
   <script>
     // Apply the saved theme before first paint (dark is the default).
     try { var t = JSON.parse(localStorage.getItem('troy.theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+    if (location.pathname === '/') {
+      document.documentElement.classList.add('intro-pending');
+      setTimeout(function () { document.documentElement.classList.remove('intro-pending'); }, 10000);
+    }
   </script>
   <link rel="stylesheet" href="/spirit.css">
 </head>
