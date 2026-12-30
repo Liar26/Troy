@@ -167,7 +167,7 @@ body.home-page {
 .home-hero h1, .home-head h2 { font-weight: 200; letter-spacing: -.035em; line-height: 1.08; text-wrap: balance; }
 .home-frame {
   display: inline-flex; max-width: 100%; padding: 5px; border: 3px solid #493221; background: #9c784a;
-  box-shadow: inset 0 0 0 1px #d1ac70, inset 0 0 0 3px #795435, 0 18px 34px #0008;
+  box-shadow: inset 0 0 0 1px #d1ac70, inset 0 0 0 3px #795435, 0 2px 4px #160e0866, 0 13px 25px #160e0854;
 }
 .home-frame img { min-width: 0; max-width: 100%; height: auto; width: auto; object-fit: contain; border: 1px solid #312619; }
 .home-frame span, .frame [data-featured] + span { padding: 20px; background: var(--bg); color: var(--text); }
@@ -179,22 +179,53 @@ body.home-page {
 .home-hero {
   min-height: 100svh; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 28px;
-  padding: 96px 20px 48px; text-align: center; position: relative;
+  padding: 96px 22vw 48px 6vw; text-align: center; position: relative;
 }
 .home-hero > * { max-width: 100%; position: relative; z-index: 1; }
 .home-hero h1 { width: fit-content; margin-inline: auto; font-size: clamp(40px, 4.2vw, 56px); font-weight: 300; }
 .home-hero blockquote { max-width: 500px; margin: 12px auto 0; font-size: 16px; line-height: 1.55; text-wrap: balance; }
 .home-hero cite { display: block; font-style: normal; font-size: 13px; color: var(--sub); margin-top: 4px; }
-.home-hero .home-frame img { max-height: 42svh; width: auto; max-width: min(560px,calc(100vw - 56px)); }
-.home-hero figcaption { margin-top: 14px; font-size: 14px; color: var(--sub); }
+.home-hero .home-frame img { max-height: 42svh; width: auto; max-width: min(560px, calc(64vw - 16px)); }
+.home-hero figcaption { max-width: 560px; margin: 14px auto 0; text-wrap: balance; font-size: 14px; color: var(--sub); }
 .home-hero figcaption b { display: block; color: var(--ink); font-weight: 500; }
 .home-hero .home-more {
   display: inline-flex; align-items: center; min-height: 44px; font-size: 14px;
-  color: #b5b1a8; text-decoration: none; text-underline-offset: 5px;
+  gap: 12px; color: var(--ink); text-underline-offset: 5px;
 }
-:root[data-theme="dark"] .home-more { text-shadow: 0 1px 3px #000, 0 0 6px #000; }
-:root[data-theme="light"] .home-more { color: var(--sub); }
+.home-hero .home-more::after {
+  content: "\2192" / ""; font-size: 20px; font-weight: 300;
+}
 .home-hero .home-more:is(:hover, :focus-visible) { color: var(--ink); text-decoration: underline; }
+
+/* Stack the artwork above the label and sculpture when the room is narrow. */
+@media (max-width: 500px), (max-width: 1100px) and (orientation: portrait) {
+  .home-hero {
+    gap: 22px; padding: 88px 5vw clamp(54px, 12svh, 150px);
+    --home-label-width: 50%;
+  }
+  .home-hero h1 { font-size: clamp(32px, 9vw, 44px); }
+  .home-hero figure { width: 100%; }
+  .home-light { --wall-size: cover; }
+  .home-hero .home-frame img { max-width: calc(90vw - 16px); max-height: 34svh; }
+  .home-hero figcaption { width: var(--home-label-width); margin: 22px 0 0; text-align: left; }
+  .home-hero .home-more { align-self: flex-start; max-width: calc(var(--home-label-width) + 10px); text-align: left; gap: 8px; }
+}
+@media (max-width: 370px) {
+  .home-hero .home-more { gap: 6px; font-size: 13px; }
+  .home-hero .home-more::after { font-size: 16px; }
+}
+@media (max-height: 700px) {
+  .home-hero { gap: 16px; padding-block: 80px 32px; }
+  .home-hero blockquote { font-size: 14px; margin-top: 8px; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .home-hero { gap: 12px; padding-bottom: 16px; }
+  .home-hero .home-frame img { max-height: 26svh; }
+  .home-hero figcaption { font-size: 13px; margin-top: 16px; line-height: 1.45; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .home-hero h1 { font-size: clamp(27px, 5vw, 36px); }
+}
 
 .home-wall {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -203,63 +234,39 @@ body.home-page {
   mask-image: linear-gradient(to top, transparent, #000 clamp(12px, 2.4vh, 28px));
 }
 .home-light {
-  --wall-image: url("/home-entrance/quiet-wall-dark.webp?v=4");
-  --wall-fallback: #302b27;
   position: absolute; inset: 0;
-  background: var(--wall-fallback) var(--wall-image) center top / 100% 100% no-repeat;
+  background: #302b27 url("/home-entrance/quiet-wall-dark.webp?v=4") center top / var(--wall-size, 100% 100%) no-repeat;
 }
-/* Brighten the three pools of light in the wall image, behind the statue. */
-.home-light::before {
-  content: ""; position: absolute; inset: 0;
-  background: inherit;
-  filter: brightness(1.1);
-  mask-image:
-    radial-gradient(ellipse 24% 76% at 50% 10%, #000 18%, transparent),
-    radial-gradient(ellipse 10% 65% at 11% 22%, #000 16%, transparent),
-    radial-gradient(ellipse 10% 65% at 88% 22%, #000 16%, transparent);
+/* Both rooms use the same plaster and pools of light. */
+:root[data-theme="light"] .home-light {
+  background-color: #aea89d;
+  background-blend-mode: screen;
+  filter: contrast(1.3) brightness(1.06);
 }
+
 .home-victory {
   position: absolute; left: 69vw; bottom: 0;
   width: var(--opening-width, 30vw); aspect-ratio: 3 / 4;
-  --marble: .94; --yaw: 0deg;
+  --exposure: 1.43; --yaw: 0deg;
 }
-.home-victory :is(img, canvas) {
+:root[data-theme="light"] .home-victory { --exposure: 1.36; }
+.home-victory::before {
+  content: "";
+  background: radial-gradient(ellipse 46% 80% at 54% 92%, #24170942, transparent),
+              radial-gradient(ellipse 45% 7% at 48% 100%, #140e07a6, transparent);
+}
+.home-victory::before, .home-victory :is(img, canvas) {
   position: absolute; bottom: var(--base, 0px); left: var(--shift, 0px);
   width: var(--size, 100%); height: auto; aspect-ratio: 3 / 4; max-width: none;
-  opacity: var(--marble);
 }
+.home-victory canvas { filter: brightness(var(--exposure)) saturate(.78); }
 /* The transparent margin below the photographed base is just under 2%. */
 .home-victory img {
-  filter: brightness(.63) contrast(.85) sepia(.09);
+  filter: brightness(calc(.65 * var(--exposure))) contrast(.92) sepia(.06);
   transform: translateY(2%) rotateY(var(--yaw));
 }
 .home-victory canvas + img { visibility: hidden; }
-@media (max-width: 599px), (orientation: landscape) and (max-height: 480px) {
-  .home-hero h1 { font-size: clamp(32px, 9vw, 36px); }
-  .home-hero { gap: 22px; padding-block: 84px 32px; }
-  .home-light { background-size: cover; }
-  .home-light::before { mask-image: radial-gradient(ellipse 75vh 76% at 50% 10%, #000 18%, transparent); }
-  .home-victory { --marble: .79; }
-}
 
-:root[data-theme="light"] .home-light {
-  --wall-image: url("/home-entrance/quiet-wall-light.webp?v=4");
-  --wall-fallback: #d9d2c6;
-}
-:root[data-theme="dark"] .home-page :is(.home-head, .home-today > div, .home-visit, .home-outro .section-head, .home-hero figcaption) {
-  text-shadow: 0 1px 3px #000, 0 0 9px #0009;
-}
-.home-page :is(.home-today > div, .home-head > *, .home-visit p, .home-outro .section-head h2, .home-hero figcaption, .home-more) {
-  position: relative; isolation: isolate;
-}
-.home-page :is(.home-today > div, .home-head > *, .home-visit p, .home-outro .section-head h2, .home-hero figcaption, .home-more)::before {
-  content: ""; position: absolute; inset: -14px -16px; z-index: -1; pointer-events: none;
-  background: var(--bg); opacity: .75; filter: blur(17px);
-}
-.home-page :is(.home-hero figcaption, .home-more)::before { inset: -3px -10px; opacity: .65; filter: blur(12px); }
-@media (min-width: 1000px) {
-  .home-page :is(.home-hero figcaption, .home-more)::before { content: none; }
-}
 .home-page :is(.home-button, .home-outro .btn):not(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--bg) 72%, transparent);
 }

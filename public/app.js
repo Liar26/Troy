@@ -660,7 +660,7 @@
     const photo = $('img', statue), hero = $('.home-hero', view);
     const title = $('#home-title', hero);
     let frame = 0, last = 0, renderer, modelRequest, disposed = false;
-    let distance, dx, drop, targetWidth, hold, box, density, slowFrames = 0, useStill = false;
+    let distance, dx, drop, targetWidth, hold, offset, box, density, slowFrames = 0, useStill = false;
     const ease = value => {
       const x = Math.max(0, Math.min(1, value));
       return x * x * (3 - 2 * x);
@@ -700,23 +700,25 @@
       const heading = title.getBoundingClientRect();
       const picture = $('.home-frame', hero)?.getBoundingClientRect() || heading;
       const top = hero.getBoundingClientRect().top;
-      const spaceBelow = Math.max(0, height - (picture.bottom - top) - 26) * .75;
-      hold = 0;
-      let opening, left;
-      if (homePhone.matches) {
-        opening = Math.min(width * .56, height * .60);
-        left = width - opening * .91;
-      } else {
-        // At the starting angle the left edge of the plinth is 12.9% into
-        // the canvas. Keep the whole base in view, allowing the wing to bleed.
-        const clear = Math.max(heading.right, picture.right) + 26;
-        const edge = width - width * .01;
-        const beside = Math.max(0, (edge - clear) / .5);
-        const below = Math.min(width * .42, spaceBelow);
-        opening = Math.min(canvasWidth * .88, Math.max(beside, below));
-        left = Math.max(edge - opening, opening > beside ? 0 : clear - opening * .125);
-        hold = (heading.bottom - top) / distance;
+      const label = $('figcaption', hero)?.getBoundingClientRect();
+      // At rest the scan spans 12.9–96.8% of the canvas. Allow a little
+      // extra room for the still photo and a margin beyond the wing tip.
+      const stacked = getComputedStyle(hero).getPropertyValue('--home-label-width');
+      const margin = Math.max(12, width * .025);
+      const clear = stacked ? (label?.right ?? width * .53) : Math.max(
+        heading.right, picture.right, label?.right || 0, $('blockquote', hero).getBoundingClientRect().right
+      );
+      let opening = Math.min(canvasWidth * .88, (width - clear - 2 * margin) / .88);
+      offset = 0;
+      if (stacked) {
+        // Fit the taller still below the frame. On very short screens let
+        // the base enter with the caption rather than shrinking to a speck.
+        const below = height - (picture.bottom - top) - 20;
+        opening = Math.min(opening, Math.max(Math.min(width * .34, height * .21), below / 1.28));
+        offset = Math.max(0, opening * 1.28 - below);
       }
+      const left = (width + clear) / 2 - opening * .55;
+      hold = Math.min(.6, (stacked ? offset : heading.bottom - top) / distance);
       statue.style.setProperty('--opening-width', opening + 'px');
       statue.style.left = left + 'px';
       box = statue.getBoundingClientRect();
@@ -742,14 +744,17 @@
       const dt = last ? Math.min(64, now - last) : 16;
       const arrival = glide(fade, dt), turn = rotate(yaw, dt);
       // Keep the heading clear even when reversing a fast scroll.
-      const clearance = hold ? ease((progress - hold) / (1 - hold)) : 1;
+      const advance = (progress - hold) / (1 - hold);
+      const clearance = ease(advance);
       const travel = motionPreference.matches ? 0 : Math.min(arrival, clearance);
       const angle = still ? 0 : Math.min(turn, clearance);
       light.style.opacity = 1 - arrival;
+      // Let the stone recede behind the reading as it moves into the centre.
+      statue.style.opacity = 1 - .78 * ease(advance / .74);
       // The still photo occupies 95.5% of its frame after the base offset.
       const endWidth = renderer ? targetWidth : targetWidth * .885 / .955;
       const width = box.width + (endWidth - box.width) * travel;
-      statue.style.setProperty('--base', -drop * travel + 'px');
+      statue.style.setProperty('--base', -Math.max(0, offset - window.scrollY) - drop * travel + 'px');
       statue.style.setProperty('--shift', (dx + (targetWidth - endWidth) / 2) * travel + 'px');
       statue.style.setProperty('--size', width + 'px');
       statue.style.setProperty('--yaw', angle * 16 + 'deg');

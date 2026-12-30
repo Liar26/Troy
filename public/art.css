@@ -218,8 +218,6 @@ h1, h2, h3, .page-head h1, .section-head h2, .today-info h3, .modal-info h2, .pr
 .lp-go { color: var(--accent); font-size: .85rem; margin-top: 4px; }
 @media (max-width: 700px) { .legend-plate { grid-template-columns: 1fr; } .lp-text { padding: 20px; } }
 mark.verify { background: transparent; color: var(--accent); border: 1px dashed var(--line); border-radius: 4px; padding: 0 4px; font-size: .85em; }
-@media (max-width: 560px) { .nav { flex-wrap: wrap; gap: 4px 20px; } }
-
 /* TROY LAB TYPOGRAPHY 02 */
 
 :root[data-theme="dark"] {
@@ -1230,32 +1228,6 @@ textarea.field {
         height: 44px;
     }
 
-    .site-header .nav,
-    body.hdr-searching .site-header .nav {
-        display: flex;
-        order: 2;
-        width: 100%;
-        min-width: 0;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        gap: 20px;
-        padding: 2px 4px 6px;
-        scrollbar-width: thin;
-    }
-
-    .site-header .nav a {
-        display: inline-flex;
-        align-items: center;
-        flex-shrink: 0;
-        min-height: 44px;
-        white-space: nowrap;
-        font-size: .85rem;
-    }
-
-    .nav a::after {
-        bottom: 4px;
-    }
-
     .hdr-search:not([hidden]) {
         order: 3;
         flex: 1 1 100%;
@@ -1437,31 +1409,6 @@ textarea.field {
         height: 44px;
     }
 
-    /* Fit every navigation link */
-
-    .site-header .nav,
-    body.hdr-searching .site-header .nav {
-        display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 0;
-        padding: 0;
-        overflow: visible;
-        width: 100%;
-    }
-
-    .site-header .nav a {
-        font-size: .75rem;
-        justify-content: center;
-        min-height: 44px;
-        padding-inline: 2px;
-    }
-
-    .site-header .nav a::after {
-        left: 8px;
-        right: 8px;
-        bottom: 3px;
-    }
-
     /* Compact page introductions */
 
     #view .page-head {
@@ -1640,11 +1587,6 @@ textarea.field {
 
 @media screen and (max-width: 374px) {
 
-    .site-header .nav,
-    body.hdr-searching .site-header .nav {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
     .container:has(> .lab-explore-tools) .masonry {
         columns: 1;
     }
@@ -1793,29 +1735,6 @@ textarea.field {
         padding: 0;
     }
 
-    .site-header .nav,
-    body.hdr-searching .site-header .nav {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0;
-        width: 100%;
-        padding: 0;
-        overflow: visible;
-    }
-
-    .site-header .nav a {
-        min-height: 40px;
-        font-size: .78rem;
-        justify-content: center;
-        padding-inline: 2px;
-    }
-
-    .site-header .nav a::after {
-        left: 8px;
-        right: 8px;
-        bottom: 3px;
-    }
-
     #view .page-head {
         padding-block: 20px 14px;
     }
@@ -1863,23 +1782,9 @@ textarea.field {
     }
 }
 
-/* Extra small phones */
-
-@media screen and (max-width: 374px) {
-    .site-header .nav,
-    body.hdr-searching .site-header .nav {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
 /* END TROY LAB CLEAN 13B */
 
 /* TROY LAB MINIMAL 13C */
-
-/* Hide secondary nav items from header */
-.site-header .nav a.lab-nav-hidden {
-    display: none !important;
-}
 
 /* Desktop */
 .site-header .header-inner {
@@ -1959,29 +1864,6 @@ textarea.field {
         padding-inline: 10px;
     }
 
-    .site-header .nav,
-    body.hdr-searching .site-header .nav {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0;
-        width: 100%;
-        padding: 0;
-        overflow: visible;
-    }
-
-    .site-header .nav a {
-        min-height: 38px;
-        font-size: .76rem;
-        justify-content: center;
-        padding-inline: 2px;
-    }
-
-    .site-header .nav a::after {
-        left: 10px;
-        right: 10px;
-        bottom: 2px;
-    }
-
     #view .page-head {
         padding-block: 16px 10px;
     }
@@ -2023,19 +1905,11 @@ textarea.field {
     }
 }
 
-@media screen and (max-width: 374px) {
-    .site-header .nav,
-    body.hdr-searching .site-header .nav {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
 /* END TROY LAB MINIMAL 13C */
 
 /* TROY LAB SETTINGS 13D */
 
-.site-header .nav a[hidden],
-.site-header .nav a.lab-nav-hidden {
+.site-header .nav a[hidden] {
     display: none !important;
 }
 
@@ -2169,17 +2043,6 @@ textarea.field {
         gap: 0;
     }
 
-    .site-header .nav,
-    body.hdr-searching .site-header .nav {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        width: 100%;
-    }
-
-    .site-header .nav a {
-        min-height: 44px;
-        font-size: .76rem;
-    }
-
     .lab-settings-panel {
         position: fixed;
         top: 56px;
@@ -2267,29 +2130,9 @@ textarea.field {
 
 }
 
-/* Mobile search and five navigation links */
+/* Mobile search */
 
 @media (max-width: 760px) {
-
-    .site-header .nav,
-    body.hdr-searching .site-header .nav {
-        grid-template-columns:
-            repeat(5, minmax(0, 1fr));
-        gap: 0;
-        overflow: visible;
-    }
-
-    .site-header .nav a {
-        font-size: clamp(.7rem, 2.8vw, .8rem);
-        min-height: 44px;
-        padding-inline: 0;
-        justify-content: center;
-    }
-
-    .site-header .nav a::after {
-        left: 6px;
-        right: 6px;
-    }
 
     .lab-index-search,
     .legend-toolbar {
@@ -2318,7 +2161,6 @@ textarea.field {
   .toolbar.lab-explore-tools { grid-template-columns: minmax(0, 1fr); }
   .lab-explore-tools .field, .lab-refine summary { min-height: 44px; }
   .lab-explore-tools #q, .lab-explore-tools select.field { font-size: 1rem; }
-  .site-header .nav a { min-height: 44px; }
   .container:has(> .lab-explore-tools) .chip { width: 44px; height: 44px; }
   .site-header .lab-controls { flex: 0 0 auto; }
   .site-header .lab-settings-panel { max-height: calc(100dvh - 72px); }

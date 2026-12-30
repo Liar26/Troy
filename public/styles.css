@@ -50,7 +50,6 @@ b, strong { font-weight: 500; }
 .controls { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: .9375rem; }
 @media (max-width: 640px) {
   .header-inner { gap: 0 16px; padding-block: 10px 6px; }
-  .nav { order: 3; width: 100%; padding: 6px 0 4px; }
 }
 
 /* buttons */
@@ -66,7 +65,6 @@ b, strong { font-weight: 500; }
 .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; transition: color .2s; }
 .icon-btn:hover { color: var(--accent); }
-:root[data-theme="dark"] .i-moon, :root[data-theme="light"] .i-sun { display: none; }
 
 /* views */
 #view { outline: none; min-height: 70vh; animation: fade .4s var(--ease); }
